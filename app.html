@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KFG Ops Hub</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><div class="logo">K</div><div><b>Fawzy Workspace</b><span>Data &amp; Reporting</span></div></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="tools">
+    <div class="pillbox" id="period">—</div>
+    <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
+    <button class="signout" id="signout">Sign out</button>
+  </div>
+</div>
+<div class="wrap">
+  <div class="banner" id="banner"><span class="dotb"></span><div id="bannerText">Connecting…</div></div>
+
+  <!-- PROJECT -->
+  <section id="v-project" class="view">
+    <div class="grid2">
+      <div class="col">
+        <section class="card">
+          <div class="hd"><h3>Performance summary</h3><span class="hint">13 days</span></div>
+          <div class="empty">Waiting for the first import.<br>This gauge fills with the project score once rows land.</div>
+        </section>
+        <section class="card">
+          <div class="hd"><h3>Key highlights</h3><span class="hint">13 days</span></div>
+          <div class="empty">No figures yet.</div>
+        </section>
+      </div>
+      <div class="col">
+        <div class="kpis" id="pkpis"></div>
+        <section class="card">
+          <div class="hd"><h3>FTE % by queue</h3><span class="hint">target 99% each · per queue, per day</span></div>
+          <div class="qrow" id="fte"></div>
+          <div class="empty" style="margin-top:11px">Per-queue requirement and logged hours are imported per day. No combined FTE, no averaging across queues or days.</div>
+        </section>
+        <section class="card">
+          <div class="hd"><h3>GCA by brand</h3><span class="hint">target 100% each</span></div>
+          <div id="gca"></div>
+        </section>
+        <section class="card">
+          <div class="hd"><h3>Performance over time</h3><span class="hint">daily</span></div>
+          <div class="empty" style="padding:34px 16px">The trend draws itself as soon as daily rows exist.</div>
+        </section>
+        <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <section class="card"><div class="hd"><h3>Top teams</h3><span class="hint">by TL</span></div><div class="empty">No data yet.</div></section>
+          <section class="card"><div class="hd"><h3>Activity log</h3><span class="hint">brands</span></div><div class="empty">No data yet.</div></section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AM -->
+  <section id="v-am" class="view hidden">
+    <div class="kpis" id="akpis"></div>
+    <div class="grid2" style="margin-top:13px">
+      <section class="card"><div class="hd"><h3>Your portfolio</h3><span class="hint">people</span></div><div class="empty">Waiting for data.</div></section>
+      <section class="card"><div class="hd"><h3>Team leaders under you</h3><span class="hint">own numbers vs project</span></div><div class="empty">Waiting for data.</div></section>
+    </div>
+  </section>
+
+  <!-- TL -->
+  <section id="v-tl" class="view hidden">
+    <div class="kpis" id="tkpis"></div>
+    <div class="card" style="margin-top:13px">
+      <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
+      <div class="empty">Waiting for data.</div>
+    </div>
+  </section>
+
+  <!-- AGENT -->
+  <section id="v-agent" class="view hidden">
+    <div class="kpis" id="gkpis"></div>
+    <div class="card" style="margin-top:13px">
+      <div class="hd"><h3>Your day by day</h3><span class="hint">only your own numbers</span></div>
+      <div class="empty" style="padding:34px 16px">Your daily series appears here once data is imported.</div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>KFG Ops · private</span>
+    <span id="footright">—</span>
+  </div>
+</div>
+<script src="config.js"></script>
+<script>
+const CFG = window.KFG_CONFIG || {};
+const S = JSON.parse(localStorage.getItem('kfg_session') || 'null');
+if(!S || !S.access_token){ location.replace('index.html'); }
+const $ = id => document.getElementById(id);
+const VIEWS = ['project','am','tl','agent'];
+const TABDEF = [
+  {k:'project', label:'Project Level', short:'Project', min:['admin']},
+  {k:'am',      label:'AM Level',      short:'AM',      min:['admin','account_manager']},
+  {k:'tl',      label:'TL Level',      short:'TL',      min:['admin','account_manager','team_leader']},
+  {k:'agent',   label:'Agent Level',   short:'Agent',   min:['admin','account_manager','team_leader','agent']}
+];
+const state = { role:null, me:null, reachable:[], rows:0 };
+
+function api(path, opts){
+  return fetch(CFG.supabaseUrl + path, Object.assign({
+    headers:{ 'apikey':CFG.publishableKey, 'Authorization':'Bearer '+S.access_token, 'Content-Type':'application/json' }
+  }, opts||{}));
+}
+async function probeTable(name){
+  try{
+    const r = await api('/rest/v1/' + name + '?select=*&limit=1');
+    if(r.status === 404) return null;
+    if(!r.ok) return null;
+    const j = await r.json();
+    return { name, rows: Array.isArray(j) ? j.length : 0, sample: Array.isArray(j) ? j[0] : null };
+  }catch(e){ return null; }
+}
+function renderTabs(){
+  const allowed = TABDEF.filter(t => !state.role || t.min.includes(state.role));
+  $('tabs').innerHTML = allowed.map(t =>
+    `<button class="tab" data-k="${t.k}"><span class="tl">${t.label}</span><span class="ts">${t.short}</span></button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = ()=> go(b.dataset.k));
+  go(location.hash.replace('#','') || allowed[0].k);
+}
+function go(k){
+  if(!VIEWS.includes(k)) k = 'project';
+  const allowed = TABDEF.filter(t => !state.role || t.min.includes(state.role)).map(t=>t.k);
+  if(!allowed.includes(k)) k = allowed[0];
+  VIEWS.forEach(v => $('v-'+v).classList.toggle('hidden', v!==k));
+  $('tabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k===k));
+  history.replaceState(null,'','#'+k);
+}
+function kpiRow(el, cards){
+  $(el).innerHTML = cards.map(c => `
+    <section class="card kpi">
+      <div class="klbl">${c.l}</div>
+      <div class="kval">${c.v}</div>
+      <div class="kfoot">${c.f}</div>
+    </section>`).join('');
+}
+function renderEmpty(){
+  kpiRow('pkpis', [
+    {l:'Offered calls', v:'—', f:'waiting for data'},
+    {l:'Answered (ACD)', v:'—', f:'waiting for data'},
+    {l:'AHT without CDM', v:'—', f:'waiting for data'}
+  ]);
+  kpiRow('akpis', [
+    {l:'Your agents', v:'—', f:'waiting for data'},
+    {l:'Calls answered', v:'—', f:'waiting for data'},
+    {l:'Adherence', v:'—', f:'waiting for data'}
+  ]);
+  kpiRow('tkpis', [
+    {l:'Agents under you', v:'—', f:'waiting for data'},
+    {l:'Calls answered', v:'—', f:'waiting for data'},
+    {l:'Adherence', v:'—', f:'waiting for data'}
+  ]);
+  kpiRow('gkpis', [
+    {l:'Your calls answered', v:'—', f:'waiting for data'},
+    {l:'Your AHT', v:'—', f:'waiting for data'},
+    {l:'Your adherence', v:'—', f:'waiting for data'}
+  ]);
+  $('fte').innerHTML = ['AR','EN','CDM','OBS','WA','SU'].map(q =>
+    `<div class="qcell"><b>${q}</b><div class="qv">—</div><div class="qt">target 99%</div></div>`).join('');
+  $('gca').innerHTML = ['PH','BK','KB&amp;FF','TB','SW','APB'].map(b =>
+    `<div class="row"><span class="n">${b}</span><span class="v">— <span style="font-weight:400;color:#b8ae9d">/ 100%</span></span></div>`).join('');
+}
+function renderIdentity(){
+  const email = (state.me && state.me.email) || (S.user && S.user.email) || 'signed in';
+  const name = (state.me && (state.me.display_name || state.me.name)) || email.split('@')[0];
+  $('uname').textContent = name;
+  $('urole').textContent = state.role ? state.role.replace('_',' ') : 'role not assigned';
+  $('avatar').textContent = (name[0] || '?').toUpperCase();
+}
+async function boot(){
+  if(!CFG.publishableKey || CFG.publishableKey.indexOf('__') === 0){
+    $('bannerText').innerHTML = '<b>Not connected.</b> This build has no Supabase key, so nothing can load.';
+    renderEmpty(); renderTabs(); return;
+  }
+  // who am I
+  try{
+    const r = await api('/auth/v1/user');
+    if(r.ok){ const u = await r.json(); S.user = u; }
+  }catch(e){}
+  // role + profile, tolerant of whichever table the schema uses
+  for(const t of ['app_users','users','profiles','kfg_users']){
+    const res = await probeTable(t);
+    if(res){
+      state.reachable.push(t);
+      if(res.rows > 0){
+        const row = res.sample || {};
+        state.role = (row.role || '').toString().toLowerCase() || null;
+        state.me = row;
+        break;
+      }
+    }
+  }
+  // is there any metric data yet?
+  const dataTables = ['daily_agent_metrics','agent_daily_metrics','daily_metrics','fte_daily','gca_daily'];
+  let ready = false;
+  for(const t of dataTables){
+    const res = await probeTable(t);
+    if(res && res.rows > 0){ ready = true; state.reachable.push(t); break; }
+  }
+  renderIdentity(); renderEmpty(); renderTabs();
+  $('period').textContent = 'Dec 2026';
+  const who = state.role ? ('Signed in as ' + state.role.replace('_',' ') + '.') : 'Signed in, role not assigned yet.';
+  $('bannerText').innerHTML = '<b>' + (ready ? 'Connected to kfg-ops.' : 'Connected to kfg-ops · no data imported yet.') + '</b> ' +
+    who + ' The layout is live; every number stays a dash until the import runs, and row-level security decides who sees what.';
+  $('footright').textContent = ready ? 'live' : 'empty state';
+}
+$('signout').onclick = ()=>{ localStorage.removeItem('kfg_session'); location.replace('index.html'); };
+boot();
+</script>
+</body>
+</html>
