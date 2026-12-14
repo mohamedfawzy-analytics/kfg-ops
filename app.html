@@ -528,7 +528,7 @@ function renderProject(){
   const opRange = dateRange(op);
   kpiRow('wakpis', [
     { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:waRange ? 'range ' + waRange : 'no WhatsApp rows yet', spark:dailySeries(wa, d => sumBy(d, r => n(r.answered))) },
-    { l:'Avg Responded Per Reply (Sec)', v:waReply === null ? '—' : '<span ' + ahtAttr100(waReply) + '>' + waReply.toFixed(2) + 's</span>', f:'target 100s · range ' + (waRange || '—'), spark:dailySeries(wa, d => { const a = sumBy(d, r => n(r.answered)); return a ? sumBy(d, r => n(r.agent_respond_sec_total)) / a : null; }) },
+    { l:'Avg Responded Per Reply (Sec)', v:'—', f:'reply-per-message basis is not in the import · target 100s' },
     { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'target 30s · range ' + (waRange || '—'), spark:dailySeries(wa, d => { const a = sumBy(d, r => n(r.answered)); return a ? sumBy(d, r => n(r.first_response_sec_total)) / a : null; }) }
   ]);
   kpiRow('opkpis', [
