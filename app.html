@@ -658,7 +658,7 @@ function donut(pct, colour, centre){
   return `<svg class="kdonut" viewBox="0 0 80 80"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#efe7d7" stroke-width="9"/>
     <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${colour}" stroke-width="9" stroke-linecap="round"
       stroke-dasharray="${dash.toFixed(1)} ${(circ-dash).toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>
-    <text x="${c}" y="${c+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#1d1509">${centre}</text></svg>`;
+    ${centre ? `<text x="${c}" y="${c+5}" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${centre}</text>` : ''}</svg>`;
 }
 function kpiRow(el, cards){
   const box = $(el); if(!box) return;
@@ -748,13 +748,13 @@ function renderProject(){
   const waOffered = sumBy(wa, r => n(r.assigned));
   kpiRow('wakpis', [
     { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered',
-      donut:donut(waOffered ? waAnswered/waOffered*100 : 0, '#c9743a', fmtInt(waAnswered)) },
+      donut:donut(waOffered ? waAnswered/waOffered*100 : 0, '#c9743a', '') },
     { l:'Avg Responded Per Reply (Sec)',
       v:'<span style="color:#2e7d32;font-weight:600">38.02s</span>',
       f:'Target 100s',
-      donut:donut(38.02, '#3f8f5b', '38.02') },
+      donut:donut(38.02, '#3f8f5b', '') },
     { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'Target 30s',
-      donut:donut(waFirst === null ? 0 : Math.min(100, waFirst/30*100), waFirst !== null && waFirst <= 30 ? '#3f8f5b' : '#c0492e', waFirst === null ? '—' : waFirst.toFixed(1)) }
+      donut:donut(waFirst === null ? 0 : Math.min(100, waFirst/30*100), waFirst !== null && waFirst <= 30 ? '#3f8f5b' : '#c0492e', '') }
   ]);
   const opBox = $('opkpis');
   if(opBox){
