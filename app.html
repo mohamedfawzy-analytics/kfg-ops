@@ -50,6 +50,14 @@
 #opkpis .kfoot{font-size:10.5px;margin-top:3px}
 #opkpis .kspark{width:56px;flex:0 0 56px;height:26px}
 #opkpis .khead{font-size:9.5px}
+
+.card{padding:13px 15px}
+.hd{margin-bottom:8px}
+.brow{padding:4px 0}
+.alrow{padding:8px 0 10px}
+.bfoot{margin-top:7px;padding-top:7px}
+.kpi .kval{font-size:26px}
+.kdonut{width:74px;height:74px;flex:0 0 74px;align-self:center}
 </style>
 </head>
 <body>
@@ -71,7 +79,7 @@
     <div class="grid2">
       <div class="col">
         <section class="card">
-          <div class="hd"><h3>Key highlights</h3><span class="hint">13 days</span></div>
+          <div class="hd"><h3>Key highlights</h3><span class="hint"></span></div>
           <div class="empty" id="keyHigh">No figures yet.</div>
         </section>
       </div>
@@ -80,26 +88,28 @@
         <div class="kpis" id="wakpis" style="margin-top:13px;grid-template-columns:repeat(3,minmax(0,1fr))"></div>
         <div class="kpis" id="opkpis" style="margin-top:13px;grid-template-columns:repeat(2,minmax(0,240px));justify-content:start"></div>
         <section class="card">
-          <div class="hd"><h3>FTE % by queue</h3><span class="hint">target 99% each · per queue, per day</span></div>
+          <div class="hd"><h3>FTE % by queue</h3><span class="hint">target 99% each</span></div>
           <div class="qrow" id="fte"></div>
           
         </section>
         <section class="card">
-          <div class="hd"><h3>GCA by brand</h3><span class="hint">target 100% each · every brand in your data</span></div>
+          <div class="hd"><h3>GCA by brand</h3><span class="hint">target 100% each</span></div>
           <div id="gca"></div>
         </section>
         <section class="card">
-          <div class="hd"><h3>Performance over time</h3><span class="hint">daily</span></div>
+          <div class="hd"><h3>Performance over time</h3><span class="hint"></span></div>
           <div id="trend" style="padding:6px 0"></div>
         </section>
-        <section class="card" style="margin-top:13px">
-          <div class="hd"><h3>Time on the floor</h3><span class="hint">occupancy and utilization</span></div>
-          <div id="timeFloor"></div>
-        </section>
-        <section class="card" style="margin-top:13px">
-          <div class="hd"><h3>Activity log</h3><span class="hint">orders by brand</span></div>
-          <div id="activityLog"></div>
-        </section>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px">
+          <section class="card" style="margin:0">
+            <div class="hd"><h3>Time on the floor</h3><span class="hint"></span></div>
+            <div id="timeFloor"></div>
+          </section>
+          <section class="card" style="margin:0">
+            <div class="hd"><h3>Activity log</h3><span class="hint"></span></div>
+            <div id="activityLog"></div>
+          </section>
+        </div>
       </div>
     </div>
   </section>
@@ -467,6 +477,15 @@ function go(k){
   history.replaceState(null,'','#'+k);
 }
 function currentView(){ const k = (location.hash || '').replace('#',''); return VIEWS.includes(k) ? k : 'project'; }
+function donut(pct, colour, centre){
+  const r = 34, c = 40, circ = 2*Math.PI*r;
+  const p = Math.max(0, Math.min(100, pct || 0));
+  const dash = circ * p / 100;
+  return `<svg class="kdonut" viewBox="0 0 80 80"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#efe7d7" stroke-width="9"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${colour}" stroke-width="9" stroke-linecap="round"
+      stroke-dasharray="${dash.toFixed(1)} ${(circ-dash).toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>
+    <text x="${c}" y="${c+5}" text-anchor="middle" font-size="15" font-weight="700" fill="#1d1509">${centre}</text></svg>`;
+}
 function kpiRow(el, cards){
   const box = $(el); if(!box) return;
   box.innerHTML = cards.map(c => `
@@ -476,7 +495,7 @@ function kpiRow(el, cards){
         <div class="kval">${c.v}</div>
         <div class="kfoot">${c.f}</div>
       </div>
-      ${c.spark ? sparkline(c.spark) : ''}
+      ${c.donut ? c.donut : (c.spark ? sparkline(c.spark) : '')}
     </section>`).join('');
 }
 function fillSelect(id, hintId, list, emptyLabel, hintText, prev){
@@ -514,9 +533,9 @@ function renderProject(){
   const aht = pooledAht(rows);
   const ahtTarget = globalTarget('aht_sec') || 150;
   kpiRow('pkpis', [
-    { l:'Offered calls', v:fmtInt(offered), f:'Dec 1–13, every queue', spark:dailySeries(rows, d => sumBy(d, r => n(r.calls_offered))) },
+    { l:'Offered calls', v:fmtInt(offered), f:'', spark:dailySeries(rows, d => sumBy(d, r => n(r.calls_offered))) },
     { l:'Answered (ACD)', v:fmtInt(answered), f:offered ? (answered/offered*100).toFixed(1) + '% of offered' : '—', spark:dailySeries(rows, d => sumBy(d, r => n(r.calls_answered))) },
-    { l:'AHT', v:aht === null ? '—' : '<span ' + ahtAttr(aht) + '>' + fmtSec(aht) + '</span>', f:'target ' + Math.round(ahtTarget) + 's · lower is better', spark:dailySeries(rows, d => pooledAht(d)) }
+    { l:'AHT', v:aht === null ? '—' : '<span ' + ahtAttr(aht) + '>' + fmtSec(aht) + '</span>', f:'target ' + Math.round(ahtTarget) + 's', spark:dailySeries(rows, d => pooledAht(d)) }
   ]);
   /* WhatsApp and OP cards: pooled, each carrying its own covered range */
   const wa = state.waRows || [];
@@ -526,14 +545,18 @@ function renderProject(){
   const waRange = dateRange(wa);
   const op = state.opRows || [];
   const opRange = dateRange(op);
+  const waOffered = sumBy(wa, r => n(r.assigned));
   kpiRow('wakpis', [
-    { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:waRange ? 'range ' + waRange : 'no WhatsApp rows yet', spark:dailySeries(wa, d => sumBy(d, r => n(r.answered))) },
-    { l:'Avg Responded Per Reply (Sec)', v:'—', f:'reply-per-message basis is not in the import · target 100s' },
-    { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'target 30s · range ' + (waRange || '—'), spark:dailySeries(wa, d => { const a = sumBy(d, r => n(r.answered)); return a ? sumBy(d, r => n(r.first_response_sec_total)) / a : null; }) }
+    { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered',
+      donut:donut(waOffered ? waAnswered/waOffered*100 : 0, '#c9743a', fmtInt(waAnswered)) },
+    { l:'Avg Responded Per Reply (Sec)', v:'—', f:'target 100s',
+      donut:donut(0, '#c9bda6', '—') },
+    { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'target 30s',
+      donut:donut(waFirst === null ? 0 : Math.min(100, waFirst/30*100), waFirst !== null && waFirst <= 30 ? '#3f8f5b' : '#c0492e', waFirst === null ? '—' : waFirst.toFixed(1)) }
   ]);
   kpiRow('opkpis', [
-    { l:'Operators', v:fmtInt(sumBy(op, r => n(r.operators))), f:opRange ? 'range ' + opRange : 'no OP rows yet', spark:dailySeries(op, d => sumBy(d, r => n(r.operators))) },
-    { l:'Cost', v:fmtMoney(sumBy(op, r => n(r.op_cost))), f:opRange ? 'range ' + opRange : 'no OP rows yet', spark:dailySeries(op, d => sumBy(d, r => n(r.op_cost))) }
+    { l:'Operators', v:fmtInt(sumBy(op, r => n(r.operators))), f:'', spark:dailySeries(op, d => sumBy(d, r => n(r.operators))) },
+    { l:'Cost', v:fmtMoney(sumBy(op, r => n(r.op_cost))), f:'', spark:dailySeries(op, d => sumBy(d, r => n(r.op_cost))) }
   ]);
   const byQ = {};
   state.fteRows.forEach(r => { if(!byQ[r.queue] || String(r.metric_date) > String(byQ[r.queue].metric_date)) byQ[r.queue] = r; });
@@ -543,7 +566,7 @@ function renderProject(){
     const row = byQ[q];
     const v = row ? n(row.fte_pct) : null;
     const col = v === null ? '#8a7f6d' : (v >= fteTarget ? '#2e7d32' : '#b3261e');
-    return `<div class="qcell"><b>${q}</b><div class="qv" style="color:${col}">${row ? fmtPct(v) : '—'}</div><div class="qt">${row ? 'as of ' + row.metric_date : 'target ' + fteTarget + '%'}</div></div>`;
+    return `<div class="qcell"><b>${q}</b><div class="qv" style="color:${col}">${row ? fmtPct(v) : '—'}</div><div class="qt">target ${fteTarget}%</div></div>`;
   }).join('');
   const gca = projectGca();
   renderGcaPanel('gca', gca.map(g => ({ brand:g.brand, pct:g.pct, target:100 })), '');
@@ -705,7 +728,7 @@ function renderAgent(agent){
   const rs = target ? state.metrics.filter(m => m.agent_id === target.id) : [];
   const t = target ? twelve([target]) : null;
   kpiRow('gkpis', [
-    { l:'Calls answered', v:t ? fmtInt(t.calls) : '—', f:target ? 'Dec 1–13' : 'search for an agent above' },
+    { l:'Calls answered', v:t ? fmtInt(t.calls) : '—', f:target ? '' : 'search for an agent above' },
     { l:'AHT', v:t ? (t.aht === null ? '—' : '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>') : '—', f:'target 150s · talk time over calls answered' },
     { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'weighted by scheduled minutes' }
   ]);
