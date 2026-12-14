@@ -79,6 +79,11 @@
 
   <!-- TL -->
   <section id="v-tl" class="view hidden">
+    <div class="amhead">
+      <label for="tlSelect">Team leader</label>
+      <select id="tlSelect" disabled><option>Loading team leaders…</option></select>
+      <span class="amhint" id="tlHint">The list comes from your data, so no names sit in the page.</span>
+    </div>
     <div class="kpis" id="tkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
@@ -180,14 +185,24 @@ function renderEmpty(){
   $('gca').innerHTML = ['PH','BK','KB&amp;FF','TB','SW','APB'].map(b =>
     `<div class="row"><span class="n">${b}</span><span class="v">— <span style="font-weight:400;color:#b8ae9d">/ 100%</span></span></div>`).join('');
 }
-function renderAmSelect(){
-  const sel = document.getElementById('amSelect');
+function fillSelect(id, hintId, list, emptyLabel, hintText){
+  const sel = document.getElementById(id);
   if(!sel) return;
-  const list = (state.ams && state.ams.length) ? state.ams : [];
-  if(!list.length){ sel.innerHTML = '<option>No account managers loaded</option>'; sel.disabled = true; return; }
+  if(!list || !list.length){
+    sel.innerHTML = '<option>' + emptyLabel + '</option>';
+    sel.disabled = true;
+    document.getElementById(hintId).textContent = 'The list comes from your data, so no names sit in the page.';
+    return;
+  }
   sel.disabled = false;
   sel.innerHTML = list.map(a => `<option value="${a}">${a}</option>`).join('');
-  document.getElementById('amHint').textContent = 'Portfolio below follows the selected account manager.';
+  document.getElementById(hintId).textContent = hintText;
+}
+function renderPickers(){
+  fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
+    'Portfolio below follows the selected account manager.');
+  fillSelect('tlSelect','tlHint', state.tls, 'No team leaders loaded',
+    'The agents below follow the selected team leader.');
 }
 function renderIdentity(){
   const email = (state.me && state.me.email) || (S.user && S.user.email) || 'signed in';
@@ -226,7 +241,7 @@ async function boot(){
     const res = await probeTable(t);
     if(res && res.rows > 0){ ready = true; state.reachable.push(t); break; }
   }
-  renderIdentity(); renderEmpty(); renderAmSelect(); renderTabs();
+  renderIdentity(); renderEmpty(); renderPickers(); renderTabs();
   $('period').textContent = 'Dec 2026';
   const who = state.role ? ('Signed in as ' + state.role.replace('_',' ') + '.') : 'Signed in, role not assigned yet.';
   $('bannerText').innerHTML = '<b>' + (ready ? 'Connected to kfg-ops.' : 'Connected to kfg-ops · no data imported yet.') + '</b> ' +
