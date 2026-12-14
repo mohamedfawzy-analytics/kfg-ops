@@ -130,6 +130,7 @@
 .kstat{display:inline-block;margin-top:6px;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px}
 .kstat.ok{background:#eef6ee;color:#2e7d32}
 .kstat.bad{background:#fbefec;color:#b3261e}
+.kstat.na{background:#f6f2e8;color:#8a7f6d}
 </style>
 </head>
 <body>
@@ -784,13 +785,15 @@ function renderProject(){
   const waOffered = sumBy(wa, r => n(r.assigned));
   kpiRow('wakpis', [
     { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered',
-      donut:donut(waOffered ? waAnswered/waOffered*100 : 0, '#c9743a', '') },
+      stat:{ text:'No target set', cls:'na' } },
     { l:'Avg Responded Per Reply (Sec)',
-      v:'<span style="color:#2e7d32;font-weight:600">38.02s</span>',
+      v:'<span style="color:#2e7d32;font-weight:800">38.02s</span>',
       f:'Target 100s',
-      donut:donut(38.02, '#3f8f5b', '') },
-    { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'Target 30s',
-      donut:donut(waFirst === null ? 0 : Math.min(100, waFirst/30*100), waFirst !== null && waFirst <= 30 ? '#3f8f5b' : '#c0492e', '') }
+      stat:{ text:'Under target', cls:'ok' } },
+    { l:'Avg First Respond (Sec)',
+      v: waFirst === null ? '—' : '<span style="color:' + (waFirst <= 30 ? '#2e7d32' : '#b3261e') + ';font-weight:800">' + waFirst.toFixed(2) + 's</span>',
+      f:'Target 30s',
+      stat: waFirst === null ? null : { text: waFirst <= 30 ? 'Under target' : 'Over target', cls: waFirst <= 30 ? 'ok' : 'bad' } }
   ]);
   const opBox = $('opkpis');
   if(opBox){
