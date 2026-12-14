@@ -13,6 +13,7 @@
   <div class="tools">
     <div class="pillbox" id="period">—</div>
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
+    <button class="signout" id="refresh" title="Reload the numbers on this screen">↻ Refresh</button>
     <button class="signout" id="signout">Sign out</button>
   </div>
 </div>
@@ -25,7 +26,7 @@
       <div class="col">
         <section class="card">
           <div class="hd"><h3>Performance summary</h3><span class="hint">13 days</span></div>
-          <div class="empty">Waiting for the first import.<br>This gauge fills with the project score once rows land.</div>
+          <div class="empty">Waiting for the first import.<br>This gauge fills with the project score once rows land. Press <b>Refresh</b> in the header after the import and it fills in place.</div>
         </section>
         <section class="card">
           <div class="hd"><h3>Key highlights</h3><span class="hint">13 days</span></div>
@@ -40,7 +41,7 @@
           <div class="empty" style="margin-top:11px">Per-queue requirement and logged hours are imported per day. No combined FTE, no averaging across queues or days.</div>
         </section>
         <section class="card">
-          <div class="hd"><h3>GCA by brand</h3><span class="hint">target 100% each</span></div>
+          <div class="hd"><h3>GCA by brand</h3><span class="hint">target 100% each · every brand in your data</span></div>
           <div id="gca"></div>
         </section>
         <section class="card">
@@ -63,17 +64,10 @@
       <span class="amhint" id="amHint">The list comes from your data, so no names sit in the page.</span>
     </div>
     <div class="kpis" id="akpis"></div>
-    <div style="display:flex;flex-direction:column;gap:13px;margin-top:13px">
-      <section class="card">
-        <div class="hd"><h3>Your portfolio</h3><span class="hint">only your people</span></div>
-        <table class="tbl"><thead><tr><th>Account manager</th><th class="r">Agents</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">AHT Without CDM</th><th class="r">Addh</th><th class="r">Conf</th></tr></thead>
-        <tbody><tr><td class="none" colspan="7">No rows yet. They appear once the import runs and row-level security lets you see your own portfolio.</td></tr></tbody></table>
-      </section>
-      <section class="card">
-        <div class="hd"><h3>Team leaders under you</h3><span class="hint">their numbers vs the project</span></div>
-        <table class="tbl"><thead><tr><th>Team leader</th><th class="r">Agents</th><th class="r">Answered</th><th class="r">AHT Without CDM</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-        <tbody><tr><td class="none" colspan="7">No rows yet.</td></tr></tbody></table>
-      </section>
+    <div class="card" style="margin-top:13px">
+      <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint">one row per team leader</span></div>
+      <table class="tbl"><thead><tr><th>Team leader</th><th class="r">AHT</th><th class="r">GCA</th><th class="r">Absence count</th><th class="r">Adherence</th><th class="r">Conformance</th><th class="r">Occupancy %</th><th class="r">Utilization %</th><th class="r">OP Mistakes</th><th class="r">OP Mistakes Amount</th><th class="r">Short Call %</th><th class="r">HOLD %</th></tr></thead>
+      <tbody><tr><td class="none" colspan="12">No rows yet. Each team leader under the selected account manager gets one row once the import runs and row-level security lets you see them.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -87,8 +81,12 @@
     <div class="kpis" id="tkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
-      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT Without CDM</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
+      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
       <tbody><tr><td class="none" colspan="8">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
+    </div>
+    <div class="card" style="margin-top:13px">
+      <div class="hd"><h3>GCA by brand</h3><span class="hint">target 100% each · every brand in your data</span></div>
+      <div id="tlgca"></div>
     </div>
   </section>
 
@@ -97,7 +95,7 @@
     <div class="kpis" id="gkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Your day by day</h3><span class="hint">only your own numbers</span></div>
-      <table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT Without CDM</th><th class="r">Addh</th></tr></thead>
+      <table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT</th><th class="r">Addh</th></tr></thead>
       <tbody><tr><td class="none" colspan="4">Your daily rows appear here once data is imported. Nobody else's numbers are on this screen.</td></tr></tbody></table>
     </div>
   </section>
@@ -113,6 +111,7 @@ const CFG = window.KFG_CONFIG || {};
 const S = JSON.parse(localStorage.getItem('kfg_session') || 'null');
 if(!S || !S.access_token){ location.replace('index.html'); }
 const $ = id => document.getElementById(id);
+const enc = encodeURIComponent;
 const VIEWS = ['project','am','tl','agent'];
 const TABDEF = [
   {k:'project', label:'Project Level', short:'Project', min:['admin']},
@@ -120,28 +119,134 @@ const TABDEF = [
   {k:'tl',      label:'TL Level',      short:'TL',      min:['admin','account_manager','team_leader']},
   {k:'agent',   label:'Agent Level',   short:'Agent',   min:['admin','account_manager','team_leader','agent']}
 ];
-const state = { role:null, me:null, reachable:[], rows:0 };
+const BRAND_ORDER = ['PH','BK','KB&FF','TB','SW','APB'];
+const PROFILE_TABLES = ['app_users','users','profiles','kfg_users'];
+const DATA_TABLES = ['daily_agent_metrics','agent_daily_metrics','daily_metrics','fte_daily','gca_daily',
+                     'daily_brand_metrics','daily_queue_fte','targets'];
+const state = { role:null, me:null, reachable:[], ready:false, dataTables:[], ams:[], tls:[],
+                amsFromAgents:[], brands:[], lastUpdate:null, busy:false };
 
 function api(path, opts){
   return fetch(CFG.supabaseUrl + path, Object.assign({
     headers:{ 'apikey':CFG.publishableKey, 'Authorization':'Bearer '+S.access_token, 'Content-Type':'application/json' }
   }, opts||{}));
 }
-async function probeTable(name){
+async function restGet(path){
   try{
-    const r = await api('/rest/v1/' + name + '?select=*&limit=1');
-    if(r.status === 404) return null;
-    if(!r.ok) return null;
-    const j = await r.json();
-    return { name, rows: Array.isArray(j) ? j.length : 0, sample: Array.isArray(j) ? j[0] : null };
-  }catch(e){ return null; }
+    const r = await api(path);
+    let j = null; try{ j = await r.json(); }catch(e){ j = null; }
+    return { ok:r.ok, status:r.status, json:j };
+  }catch(e){ return { ok:false, status:0, json:null }; }
 }
-function renderTabs(){
+function keyMap(row){
+  const m = {};
+  Object.keys(row || {}).forEach(k => { m[k.toLowerCase()] = row[k]; });
+  return m;
+}
+function firstString(row, keys){
+  const m = keyMap(row);
+  for(const k of keys){
+    const v = m[k];
+    if(typeof v === 'string' && v.trim()) return v.trim();
+  }
+  for(const k in m){
+    const v = m[k];
+    if(typeof v === 'string' && v.trim().length > 2 && !/^[0-9a-f]{8}-[0-9a-f]{4}/i.test(v)) return v.trim();
+  }
+  return '';
+}
+function cleanPeople(list){
+  const seen = {}, out = [];
+  list.forEach(v => {
+    const t = (v || '').trim();
+    if(!t) return;
+    if(/^(qa|tr|q\.a\.?|t\.r\.?)$/i.test(t)) return;
+    const k = t.toLowerCase();
+    if(seen[k]) return;
+    seen[k] = 1; out.push(t);
+  });
+  return out.sort((a,b) => a.localeCompare(b));
+}
+
+/* who is signed in: match the profile row to this user's id (or email), never "the first row" */
+async function findMyProfile(uid, email){
+  for(const t of PROFILE_TABLES){
+    const probe = await restGet('/rest/v1/' + t + '?select=*&limit=1');
+    if(!probe.ok) continue;
+    state.reachable.push(t);
+    const filters = [];
+    if(uid){ filters.push('user_id=eq.' + enc(uid), 'id=eq.' + enc(uid), 'auth_user_id=eq.' + enc(uid)); }
+    if(email){ filters.push('email=eq.' + enc(email)); }
+    for(const f of filters){
+      const r = await restGet('/rest/v1/' + t + '?select=*&' + f + '&limit=1');
+      if(r.ok && Array.isArray(r.json) && r.json.length) return { table:t, row:r.json[0] };
+    }
+  }
+  return null;
+}
+async function loadAms(){
+  let list = [];
+  const r = await restGet('/rest/v1/account_managers?select=*&limit=500');
+  if(r.ok && Array.isArray(r.json)){
+    state.reachable.push('account_managers');
+    list = r.json.map(row => firstString(row, ['name','account_manager','account_manager_name','am_name','manager_name','manager','full_name','title','label']));
+  }
+  if(!list.filter(Boolean).length && state.amsFromAgents && state.amsFromAgents.length) list = state.amsFromAgents;
+  return cleanPeople(list);
+}
+async function loadTls(){
+  const r = await restGet('/rest/v1/agents?select=*&limit=5000');
+  if(!r.ok || !Array.isArray(r.json)) return [];
+  state.reachable.push('agents');
+  const tls = [], ams = [];
+  r.json.forEach(row => {
+    const tl = firstString(row, ['team_leader','team_leader_name','tl','tl_name','teamlead','team_lead','leader','supervisor']);
+    if(tl) tls.push(tl);
+    const am = firstString(row, ['account_manager','account_manager_name','am','am_name']);
+    if(am) ams.push(am);
+  });
+  state.amsFromAgents = cleanPeople(ams);
+  return cleanPeople(tls);
+}
+async function loadBrands(){
+  const r = await restGet('/rest/v1/daily_brand_metrics?select=*&limit=5000');
+  if(!r.ok || !Array.isArray(r.json)) return [];
+  state.reachable.push('daily_brand_metrics');
+  const found = [];
+  r.json.forEach(row => {
+    const b = firstString(row, ['brand','brand_name','brands','gca_brand','name']);
+    if(b) found.push(b);
+  });
+  const uniq = cleanPeople(found);
+  uniq.sort((a,b) => {
+    const ia = BRAND_ORDER.findIndex(x => x.toLowerCase() === a.toLowerCase());
+    const ib = BRAND_ORDER.findIndex(x => x.toLowerCase() === b.toLowerCase());
+    if(ia >= 0 && ib >= 0) return ia - ib;
+    if(ia >= 0) return -1;
+    if(ib >= 0) return 1;
+    return a.localeCompare(b);
+  });
+  return uniq;
+}
+async function checkData(){
+  state.ready = false; state.dataTables = [];
+  for(const t of DATA_TABLES){
+    const r = await restGet('/rest/v1/' + t + '?select=*&limit=1');
+    if(r.ok && Array.isArray(r.json)){
+      state.reachable.push(t);
+      if(r.json.length){ state.ready = true; state.dataTables.push(t); }
+    }
+  }
+}
+function currentView(){ const k = (location.hash || '').replace('#',''); return VIEWS.includes(k) ? k : 'project'; }
+
+function renderTabs(keep){
   const allowed = TABDEF.filter(t => !state.role || t.min.includes(state.role));
   $('tabs').innerHTML = allowed.map(t =>
     `<button class="tab" data-k="${t.k}"><span class="tl">${t.label}</span><span class="ts">${t.short}</span></button>`).join('');
   $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = ()=> go(b.dataset.k));
-  go(location.hash.replace('#','') || allowed[0].k);
+  const want = keep || currentView();
+  go(allowed.some(t => t.k === want) ? want : allowed[0].k);
 }
 function go(k){
   if(!VIEWS.includes(k)) k = 'project';
@@ -163,91 +268,108 @@ function renderEmpty(){
   kpiRow('pkpis', [
     {l:'Offered calls', v:'—', f:'waiting for data'},
     {l:'Answered (ACD)', v:'—', f:'waiting for data'},
-    {l:'AHT Without CDM', v:'—', f:'waiting for data'}
+    {l:'AHT', v:'—', f:'waiting for data'}
   ]);
   kpiRow('akpis', [
-    {l:'Your agents', v:'—', f:'waiting for data'},
-    {l:'Calls answered', v:'—', f:'waiting for data'},
-    {l:'Adherence', v:'—', f:'waiting for data'}
+    {l:'AHT', v:'—', f:'your team leaders\u2019 agents, pooled · waiting for data'}
   ]);
+  $('akpis').style.gridTemplateColumns = '1fr';
   kpiRow('tkpis', [
-    {l:'Agents under you', v:'—', f:'waiting for data'},
-    {l:'Calls answered', v:'—', f:'waiting for data'},
-    {l:'Adherence', v:'—', f:'waiting for data'}
+    {l:'AHT', v:'—', f:'your agents, pooled · waiting for data'}
   ]);
+  $('tkpis').style.gridTemplateColumns = '1fr';
   kpiRow('gkpis', [
     {l:'Your calls answered', v:'—', f:'waiting for data'},
-    {l:'Your AHT Without CDM', v:'—', f:'waiting for data'},
+    {l:'Your AHT', v:'—', f:'waiting for data'},
     {l:'Your adherence', v:'—', f:'waiting for data'}
   ]);
   $('fte').innerHTML = ['AR','EN','CDM','OBS','WA','SU'].map(q =>
     `<div class="qcell"><b>${q}</b><div class="qv">—</div><div class="qt">target 99%</div></div>`).join('');
-  $('gca').innerHTML = ['PH','BK','KB&amp;FF','TB','SW','APB'].map(b =>
-    `<div class="row"><span class="n">${b}</span><span class="v">— <span style="font-weight:400;color:#b8ae9d">/ 100%</span></span></div>`).join('');
+  renderGca();
 }
-function fillSelect(id, hintId, list, emptyLabel, hintText){
+function renderGca(){
+  const brands = (state.brands && state.brands.length) ? state.brands : BRAND_ORDER;
+  const html = brands.map(b =>
+    `<div class="row"><span class="n">${b.replace(/&/g,'&amp;')}</span><span class="v">— <span style="font-weight:400;color:#b8ae9d">/ 100%</span></span></div>`).join('');
+  ['gca','agca','tlgca'].forEach(id => { const el = $(id); if(el) el.innerHTML = html; });
+}
+function fillSelect(id, hintId, list, emptyLabel, hintText, prev){
   const sel = document.getElementById(id);
   if(!sel) return;
   if(!list || !list.length){
     sel.innerHTML = '<option>' + emptyLabel + '</option>';
     sel.disabled = true;
-    document.getElementById(hintId).textContent = 'The list comes from your data, so no names sit in the page.';
+    document.getElementById(hintId).textContent = 'Nothing to list yet. This list is read from your data, never typed into the page.';
     return;
   }
   sel.disabled = false;
   sel.innerHTML = list.map(a => `<option value="${a}">${a}</option>`).join('');
-  document.getElementById(hintId).textContent = hintText;
+  if(prev && list.indexOf(prev) >= 0) sel.value = prev;
+  document.getElementById(hintId).textContent = hintText.replace('%n%', list.length);
 }
-function renderPickers(){
+function renderPickers(prevAm, prevTl){
   fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
-    'Portfolio below follows the selected account manager.');
+    '%n% account managers loaded from your data. The portfolio below follows the one you pick.', prevAm);
   fillSelect('tlSelect','tlHint', state.tls, 'No team leaders loaded',
-    'The agents below follow the selected team leader.');
+    '%n% team leaders loaded from your data. The agents below follow the one you pick.', prevTl);
 }
 function renderIdentity(){
   const email = (state.me && state.me.email) || (S.user && S.user.email) || 'signed in';
-  const name = (state.me && (state.me.display_name || state.me.name)) || email.split('@')[0];
+  const name = (state.me && (state.me.display_name || state.me.name || state.me.full_name)) || email.split('@')[0];
   $('uname').textContent = name;
-  $('urole').textContent = state.role ? state.role.replace('_',' ') : 'role not assigned';
+  $('urole').textContent = state.role ? state.role.replace(/_/g,' ') : 'role not assigned';
   $('avatar').textContent = (name[0] || '?').toUpperCase();
+}
+function updateBanner(){
+  const who = state.role ? ('Signed in as ' + state.role.replace(/_/g,' ') + '.') : 'Signed in, but no role row matches your account yet.';
+  const when = state.lastUpdate ? state.lastUpdate.toLocaleTimeString() : '';
+  const head = state.ready
+    ? '<b>Connected to kfg-ops · data loaded.</b>'
+    : '<b>Connected to kfg-ops · no data imported yet.</b>';
+  const tail = state.ready
+    ? ' Last refreshed ' + when + '.'
+    : ' Nothing is broken: every number stays a dash until the import runs, and row-level security decides who sees what.';
+  $('bannerText').innerHTML = head + ' ' + who + tail +
+    ' <b>Refresh</b> in the header reloads the numbers without leaving this screen, and keeps the level and pickers you have open.';
+  $('footright').textContent = state.ready ? ('live · ' + when) : 'empty state';
+}
+async function refreshAll(){
+  if(state.busy) return;
+  state.busy = true;
+  const prevAm = ($('amSelect') || {}).value;
+  const prevTl = ($('tlSelect') || {}).value;
+  const keep = currentView();
+  state.reachable = [];
+  let email = (S.user && S.user.email) || null, uid = (S.user && S.user.id) || null;
+  const ur = await restGet('/auth/v1/user');
+  if(ur.ok && ur.json){ S.user = ur.json; email = ur.json.email || email; uid = ur.json.id || uid; }
+  const prof = await findMyProfile(uid, email);
+  state.me = prof ? prof.row : null;
+  state.role = prof && prof.row.role ? prof.row.role.toString().toLowerCase() : null;
+  await checkData();
+  state.ams = await loadAms();
+  state.tls = await loadTls();
+  state.brands = await loadBrands();
+  if(!state.ams.length && state.amsFromAgents.length) state.ams = state.amsFromAgents;
+  state.lastUpdate = new Date();
+  renderIdentity(); renderEmpty(); renderPickers(prevAm, prevTl); renderTabs(keep);
+  $('period').textContent = 'Dec 2026';
+  updateBanner();
+  state.busy = false;
 }
 async function boot(){
   if(!CFG.publishableKey || CFG.publishableKey.indexOf('__') === 0){
     $('bannerText').innerHTML = '<b>Not connected.</b> This build has no Supabase key, so nothing can load.';
     renderEmpty(); renderTabs(); return;
   }
-  // who am I
-  try{
-    const r = await api('/auth/v1/user');
-    if(r.ok){ const u = await r.json(); S.user = u; }
-  }catch(e){}
-  // role + profile, tolerant of whichever table the schema uses
-  for(const t of ['app_users','users','profiles','kfg_users']){
-    const res = await probeTable(t);
-    if(res){
-      state.reachable.push(t);
-      if(res.rows > 0){
-        const row = res.sample || {};
-        state.role = (row.role || '').toString().toLowerCase() || null;
-        state.me = row;
-        break;
-      }
-    }
-  }
-  // is there any metric data yet?
-  const dataTables = ['daily_agent_metrics','agent_daily_metrics','daily_metrics','fte_daily','gca_daily'];
-  let ready = false;
-  for(const t of dataTables){
-    const res = await probeTable(t);
-    if(res && res.rows > 0){ ready = true; state.reachable.push(t); break; }
-  }
-  renderIdentity(); renderEmpty(); renderPickers(); renderTabs();
-  $('period').textContent = 'Dec 2026';
-  const who = state.role ? ('Signed in as ' + state.role.replace('_',' ') + '.') : 'Signed in, role not assigned yet.';
-  $('bannerText').innerHTML = '<b>' + (ready ? 'Connected to kfg-ops.' : 'Connected to kfg-ops · no data imported yet.') + '</b> ' +
-    who + ' The layout is live; every number stays a dash until the import runs, and row-level security decides who sees what.';
-  $('footright').textContent = ready ? 'live' : 'empty state';
+  await refreshAll();
 }
+$('refresh').onclick = async ()=>{
+  const b = $('refresh');
+  if(b.disabled) return;
+  b.disabled = true; b.textContent = 'Refreshing…';
+  try{ await refreshAll(); } finally { b.textContent = '↻ Refresh'; b.disabled = false; }
+};
 $('signout').onclick = ()=>{ localStorage.removeItem('kfg_session'); location.replace('index.html'); };
 boot();
 </script>
