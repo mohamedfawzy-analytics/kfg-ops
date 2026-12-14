@@ -58,6 +58,20 @@
 .bfoot{margin-top:7px;padding-top:7px}
 .kpi .kval{font-size:26px}
 .kdonut{width:74px;height:74px;flex:0 0 74px;align-self:center}
+
+.calwrap{position:relative}
+.calpop{position:absolute;right:0;top:38px;z-index:40;background:#fffdf7;border:1px solid #e6dcc8;border-radius:12px;box-shadow:0 10px 30px rgba(60,45,25,.14);padding:10px;width:250px}
+.calpop.hidden{display:none}
+.calhead{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#2b2118;margin-bottom:6px}
+.calnav{border:none;background:#f5efe2;border-radius:6px;width:22px;height:22px;cursor:pointer;color:#4a3f30}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.caldow{font-size:9.5px;color:#9a8f7c;text-align:center}
+.cald{border:none;background:#f7f2e7;border-radius:6px;height:26px;font-size:11.5px;color:#2b2118;cursor:pointer}
+.cald:hover{background:#efe3cc}
+.cald.sel{background:#c9743a;color:#fff;font-weight:700}
+.cald.nodata{opacity:.28;cursor:default}
+.calfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#8a7f6d}
+.calclear{border:1px solid #e6dcc8;background:#fff;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:#4a3f30}
 </style>
 </head>
 <body>
@@ -65,14 +79,14 @@
   <div class="brand"><div class="logo">K</div><div><b>Fawzy Workspace</b><span>Data &amp; Reporting</span></div></div>
   <nav class="tabs" id="tabs"></nav>
   <div class="tools">
-    <div class="pillbox" id="period">—</div>
+    <div class="calwrap"><button class="pillbox" id="calBtn">All days</button><div class="calpop hidden" id="calPop"></div></div>
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
     <button class="signout" id="refresh" title="Reload the numbers on this screen">↻ Refresh</button>
     <button class="signout" id="signout">Sign out</button>
   </div>
 </div>
 <div class="wrap">
-  <div class="banner" id="banner"><span class="dotb"></span><div id="bannerText">Connecting…</div></div>
+  <div class="banner" id="banner" style="display:none"><span class="dotb"></span><div id="bannerText"></div></div>
 
   <!-- PROJECT -->
   <section id="v-project" class="view">
@@ -195,7 +209,79 @@ const TABDEF = [
 const PROFILE_TABLES = ['app_users','users','profiles','kfg_users'];
 const state = { role:null, me:null, reachable:[], ready:false, ams:[], tls:[], brands:[],
                 agents:[], metrics:[], brandRows:[], agentBrand:[], fteRows:[], targets:[],
-                lastUpdate:null, busy:false };
+                lastUpdate:null, busy:false, days:new Set(), calMonth:null };
+
+/* ---- date filter ---- */
+function inRange(d){ if(!state.days || !state.days.size) return true; return state.days.has(String(d)); }
+function M(){ return state.metrics.filter(r => inRange(r.metric_date)); }
+function B(){ return state.brandRows.filter(r => inRange(r.metric_date)); }
+function AB(){ return state.agentBrand.filter(r => inRange(r.metric_date)); }
+function FT(){ return state.fteRows.filter(r => inRange(r.metric_date)); }
+function WA(){ return (state.waRows || []).filter(r => inRange(r.metric_date)); }
+function OP(){ return (state.opRows || []).filter(r => inRange(r.metric_date)); }
+function allDates(){
+  const set = {};
+  state.metrics.forEach(r => { set[String(r.metric_date)] = 1; });
+  state.brandRows.forEach(r => { set[String(r.metric_date)] = 1; });
+  return Object.keys(set).sort();
+}
+function calLabel(){
+  if(!state.days || !state.days.size) return 'All days';
+  const d = [...state.days].sort();
+  if(d.length === 1) return d[0].slice(5);
+  return d.length + ' days';
+}
+function renderCalendar(){
+  const pop = $('calPop'); if(!pop) return;
+  const dates = allDates();
+  if(!dates.length){ pop.innerHTML = ''; return; }
+  if(!state.calMonth) state.calMonth = dates[dates.length-1].slice(0,7);
+  const [y, mo] = state.calMonth.split('-').map(Number);
+  const first = new Date(Date.UTC(y, mo-1, 1));
+  const startDow = first.getUTCDay();
+  const daysInMonth = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const withData = {}; dates.forEach(d => { withData[d] = 1; });
+  const cells = [];
+  for(let i=0;i<startDow;i++) cells.push('<span></span>');
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = state.calMonth + '-' + String(d).padStart(2,'0');
+    const has = !!withData[iso];
+    const sel = state.days.has(iso);
+    cells.push(`<button class="cald${sel?' sel':''}${has?'':' nodata'}" data-d="${iso}" ${has?'':'disabled'}>${d}</button>`);
+  }
+  const monthName = first.toLocaleString('en-US',{month:'long', year:'numeric', timeZone:'UTC'});
+  pop.innerHTML = `
+    <div class="calhead"><button class="calnav" data-nav="-1">‹</button><b>${monthName}</b><button class="calnav" data-nav="1">›</button></div>
+    <div class="calgrid">${['S','M','T','W','T','F','S'].map(x=>`<span class="caldow">${x}</span>`).join('')}${cells.join('')}</div>
+    <div class="calfoot"><button class="calclear" id="calClear">Clear</button><span>${state.days.size ? state.days.size + ' selected' : 'all days'}</span></div>`;
+  pop.querySelectorAll('.cald').forEach(b => b.onclick = () => {
+    const d = b.dataset.d;
+    if(state.days.has(d)) state.days.delete(d); else state.days.add(d);
+    afterFilterChange();
+  });
+  pop.querySelectorAll('.calnav').forEach(b => b.onclick = () => {
+    const step = Number(b.dataset.nav);
+    const dt = new Date(Date.UTC(y, mo-1+step, 1));
+    state.calMonth = dt.toISOString().slice(0,7);
+    renderCalendar();
+  });
+  const clr = $('calClear');
+  if(clr) clr.onclick = () => { state.days.clear(); afterFilterChange(); };
+}
+function afterFilterChange(){
+  const btn = $('calBtn'); if(btn) btn.textContent = calLabel();
+  renderCalendar();
+  renderAll();
+}
+function wireCalendar(){
+  const btn = $('calBtn'), pop = $('calPop');
+  if(!btn || !pop) return;
+  btn.textContent = calLabel();
+  btn.onclick = (e) => { e.stopPropagation(); pop.classList.toggle('hidden'); renderCalendar(); };
+  document.addEventListener('click', (ev) => {
+    if(!pop.contains(ev.target) && ev.target !== btn) pop.classList.add('hidden');
+  });
+}
 
 function api(path, opts){
   return fetch(CFG.supabaseUrl + path, Object.assign({
@@ -322,7 +408,7 @@ function agentsOfAm(am){ if(!am) return []; return state.agents.filter(a => a.ac
 function agentsOfTl(tl){ if(!tl) return []; return state.agents.filter(a => a.team_leader_id === tl.id); }
 function metricsFor(agentList){
   const ids = {}; agentList.forEach(a => { ids[a.id] = 1; });
-  return state.metrics.filter(m => ids[m.agent_id]);
+  return M().filter(m => ids[m.agent_id]);
 }
 function brandTarget(brand){
   const daily = state.brandRows.filter(r => r.brand === brand && n(r.gca_target) !== null);
@@ -346,7 +432,7 @@ function globalTarget(metric){
 /* GCA per brand for a set of agents: rate = sales/orders, percent = rate/target*100 */
 function gcaForAgents(agentList){
   const ids = {}; agentList.forEach(a => { ids[a.id] = 1; });
-  const rows = state.agentBrand.filter(r => ids[r.agent_id]);
+  const rows = AB().filter(r => ids[r.agent_id]);
   const byBrand = {};
   rows.forEach(r => { (byBrand[r.brand] = byBrand[r.brand] || []).push(r); });
   const out = [];
@@ -362,7 +448,7 @@ function gcaForAgents(agentList){
 }
 function projectGca(){
   const byBrand = {};
-  state.brandRows.forEach(r => { (byBrand[r.brand] = byBrand[r.brand] || []).push(r); });
+  B().forEach(r => { (byBrand[r.brand] = byBrand[r.brand] || []).push(r); });
   const out = [];
   Object.keys(byBrand).forEach(brand => {
     const rs = byBrand[brand];
@@ -527,7 +613,7 @@ function renderGcaPanel(elId, rows, note){
   ).join('') + `<div class="bfoot"><b>${under.length} of ${sorted.length}</b> brands under target. Dashed marker is the 100% target.${note ? ' ' + note : ''}</div>`;
 }
 function renderProject(){
-  const rows = state.metrics;
+  const rows = M();
   const offered = sumBy(rows, r => n(r.calls_offered));
   const answered = sumBy(rows, r => n(r.calls_answered));
   const aht = pooledAht(rows);
@@ -538,12 +624,12 @@ function renderProject(){
     { l:'AHT', v:aht === null ? '—' : '<span ' + ahtAttr(aht) + '>' + fmtSec(aht) + '</span>', f:'target ' + Math.round(ahtTarget) + 's', spark:dailySeries(rows, d => pooledAht(d)) }
   ]);
   /* WhatsApp and OP cards: pooled, each carrying its own covered range */
-  const wa = state.waRows || [];
+  const wa = WA();
   const waAnswered = sumBy(wa, r => n(r.answered));
   const waFirst = waAnswered ? sumBy(wa, r => n(r.first_response_sec_total)) / waAnswered : null;
   const waReply = waAnswered ? sumBy(wa, r => n(r.agent_respond_sec_total)) / waAnswered : null;
   const waRange = dateRange(wa);
-  const op = state.opRows || [];
+  const op = OP();
   const opRange = dateRange(op);
   const waOffered = sumBy(wa, r => n(r.assigned));
   kpiRow('wakpis', [
@@ -559,7 +645,7 @@ function renderProject(){
     { l:'Cost', v:fmtMoney(sumBy(op, r => n(r.op_cost))), f:'', spark:dailySeries(op, d => sumBy(d, r => n(r.op_cost))) }
   ]);
   const byQ = {};
-  state.fteRows.forEach(r => { if(!byQ[r.queue] || String(r.metric_date) > String(byQ[r.queue].metric_date)) byQ[r.queue] = r; });
+  FT().forEach(r => { if(!byQ[r.queue] || String(r.metric_date) > String(byQ[r.queue].metric_date)) byQ[r.queue] = r; });
   const qs = Object.keys(byQ).sort();
   const fteTarget = globalTarget('fte_pct') || 99;
   $('fte').innerHTML = (qs.length ? qs : ['AR','EN','CDM','OBS','WA','SU']).map(q => {
@@ -608,10 +694,10 @@ function renderProject(){
   if(insEl) insEl.innerHTML = ins.length ? ins.slice(0, 2).join(' ') : 'Nothing is off target in the selected range.';
   if($('trend')){
     const days = {};
-    state.metrics.forEach(r => { days[String(r.metric_date)] = 1; });
+    M().forEach(r => { days[String(r.metric_date)] = 1; });
     const dayKeys = Object.keys(days).sort();
-    const ahtSeries = dayKeys.map(d => pooledAht(state.metrics.filter(r => String(r.metric_date) === d)));
-    const gcaSeries = dayKeys.map(d => { const rs = state.brandRows.filter(b => String(b.metric_date) === d); return rs.length ? wavg(rs, b => n(b.gca_pct), b => n(b.orders)) : null; });
+    const ahtSeries = dayKeys.map(d => pooledAht(M().filter(r => String(r.metric_date) === d)));
+    const gcaSeries = dayKeys.map(d => { const rs = B().filter(b => String(b.metric_date) === d); return rs.length ? wavg(rs, b => n(b.gca_pct), b => n(b.orders)) : null; });
     $('trend').innerHTML =
       `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
          <div><div class="khead" style="margin-bottom:4px">AHT · seconds, lower is better</div>${lineChart(ahtSeries, dayKeys, '#c0492e')}</div>
@@ -698,7 +784,7 @@ function renderTl(tlName){
     if(!agents.length){ body.innerHTML = '<tr><td class="none" colspan="8">No agents under this team leader.</td></tr>'; }
     else {
       body.innerHTML = agents.map(a => {
-        const rs = state.metrics.filter(m => m.agent_id === a.id);
+        const rs = M().filter(m => m.agent_id === a.id);
         const offered = sumBy(rs, r => n(r.calls_offered));
         const answered = sumBy(rs, r => n(r.calls_answered));
         const adh = wavg(rs, r => n(r.adherence_pct), r => n(r.schedule_minutes));
@@ -725,7 +811,7 @@ function agentMatches(q){
 function renderAgent(agent){
   const mine = state.me && state.me.agent_id;
   const target = agent || (mine ? state.agents.filter(a => a.id === mine)[0] : null);
-  const rs = target ? state.metrics.filter(m => m.agent_id === target.id) : [];
+  const rs = target ? M().filter(m => m.agent_id === target.id) : [];
   const t = target ? twelve([target]) : null;
   kpiRow('gkpis', [
     { l:'Calls answered', v:t ? fmtInt(t.calls) : '—', f:target ? '' : 'search for an agent above' },
@@ -761,12 +847,8 @@ function renderAll(){
   renderAm(amSel); renderTl(tlSel); renderAgent(picked);
 }
 function updateBanner(){
-  const who = state.role ? ('Signed in as ' + state.role.replace(/_/g,' ') + '.') : 'Signed in, but no role row matches your account yet.';
-  const when = state.lastUpdate ? state.lastUpdate.toLocaleTimeString() : '';
-  const head = state.ready ? '<b>Connected to kfg-ops · data loaded.</b>' : '<b>Connected to kfg-ops · no data imported yet.</b>';
-  const tail = state.ready ? ' Last refreshed ' + when + '.' : ' Every number stays a dash until the import runs, and row-level security decides who sees what.';
-  $('bannerText').innerHTML = head + ' ' + who + tail + ' <b>Refresh</b> in the header reloads the numbers without leaving this screen, and keeps the level and pickers you have open.';
-  $('footright').textContent = state.ready ? ('live · ' + when) : 'empty state';
+  const b = $('banner'); if(b) b.style.display = 'none';
+  const f = $('footright'); if(f) f.textContent = '';
 }
 async function refreshAll(){
   if(state.busy) return;
@@ -792,7 +874,7 @@ async function refreshAll(){
   renderTabs(keep);
   wireAgentSearch();
   renderAll();
-  $('period').textContent = 'Dec 2026';
+  wireCalendar(); renderCalendar();
   updateBanner();
   state.busy = false;
 }
