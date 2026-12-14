@@ -78,6 +78,15 @@
 .krows span i{font-style:normal;color:#6b5f4d}
 .krows span b{color:#1d1509}
 .tbl td{vertical-align:top}
+
+.chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start}
+.chip{display:inline-flex;align-items:baseline;gap:5px;font-size:11px;line-height:1.35;padding:2px 7px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.chip i{font-style:normal;font-weight:500;opacity:.72;letter-spacing:.2px}
+.chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.chip.ok{background:#eef6ee;border-color:#d9e9d9;color:#2e7d32}
+.chip.bad{background:#fbefec;border-color:#f1dcd7;color:#b3261e}
+.chip.na{background:#f6f2e8;border-color:#ece2cf;color:#8a7a5f}
+.alshare{font-size:11px;color:#6b5f4d;margin-left:6px;min-width:52px;text-align:right}
 </style>
 </head>
 <body>
@@ -122,11 +131,11 @@
             <div id="ahtBrand"></div>
           </section>
         </div>
-        <section class="card">
-          <div class="hd"><h3>Performance over time</h3><span class="hint"></span></div>
-          <div id="trend" style="padding:6px 0"></div>
-        </section>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-top:13px">
+          <section class="card" style="margin:0">
+            <div class="hd"><h3>Performance over time</h3><span class="hint"></span></div>
+            <div id="trend" style="padding:2px 0"></div>
+          </section>
           <section class="card" style="margin:0">
             <div class="hd"><h3>Time on the floor</h3><span class="hint"></span></div>
             <div id="timeFloor"></div>
@@ -173,8 +182,8 @@
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
-      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-      <tbody id="tlAgentsBody"><tr><td class="none" colspan="8">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
+      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
+      <tbody id="tlAgentsBody"><tr><td class="none" colspan="9">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -551,8 +560,30 @@ function twelve(agentList){
     holdPct: logged ? sumBy(rs, r => n(r.hold_time_sec)) / logged * 100 : null
   };
 }
-function twelveCells(t){
-  return `<td class="r" ${ahtAttr(t.aht)}>${fmtSec(t.aht)}</td><td class="r">${fmtPct(t.gca)}</td><td class="r">—</td>
+function chipRows(rows){
+  if(!rows.length) return '—';
+  return '<div class="chips">' + rows.map(r => {
+    const cls = (r.v === null || !isFinite(r.v)) ? 'na' : (r.ok ? 'ok' : 'bad');
+    return `<span class="chip ${cls}"><i>${r.k.replace(/&/g,'&amp;')}</i><b>${r.v === null || !isFinite(r.v) ? '—' : r.txt}</b></span>`;
+  }).join('') + '</div>';
+}
+function gcaChips(agentList){
+  return chipRows(gcaForAgents(agentList).map(g => ({ k:g.brand, v:g.pct, ok: g.pct !== null && g.pct >= 100, txt: g.pct === null ? '—' : g.pct.toFixed(1) + '%' })));
+}
+function ahtChips(agentList){
+  const ids = {}; agentList.forEach(a => { ids[a.id] = 1; });
+  const by = {};
+  AB().forEach(r => { if(!ids[r.agent_id]) return; const b = by[r.brand] = by[r.brand] || { t:0, c:0 };
+    b.t += n(r.aht_talk_sec) || 0; b.c += n(r.aht_calls) || 0; });
+  const order = gcaForAgents(agentList).map(g => g.brand);
+  const list = Object.keys(by).filter(b => by[b].c).sort((x, y) => order.indexOf(x) - order.indexOf(y))
+    .map(b => ({ k:b, v: by[b].t / by[b].c, ok: (by[b].t / by[b].c) <= 150, txt: (by[b].t / by[b].c).toFixed(1) + 's' }));
+  return chipRows(list);
+}
+function twelveCells(t, agentList){
+  const ahtCell = agentList && agentList.length ? ahtChips(agentList) : fmtSec(t.aht);
+  const gcaCell = agentList && agentList.length ? gcaChips(agentList) : fmtPct(t.gca);
+  return `<td class="r">${ahtCell}</td><td>${gcaCell}</td><td class="r">—</td>
     <td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td><td class="r">${fmtPct(t.occ)}</td><td class="r">${fmtPct(t.util)}</td>
     <td class="r">${fmtInt(t.opm)}</td><td class="r">${fmtMoney(t.opc)}</td><td class="r">${fmtPct(t.shortPct)}</td><td class="r">${fmtPct(t.holdPct)}</td>`;
 }
@@ -766,8 +797,9 @@ function renderProject(){
   if($('activityLog')){
     const sorted = sortBrands(gca).slice(0, 6);
     const maxOrders = Math.max.apply(null, sorted.map(g => g.orders || 0).concat([1]));
+    const totalOrders = sumBy(gca, g => g.orders) || 0;
     $('activityLog').innerHTML = sorted.length ? sorted.map(g =>
-      `<div class="alrow"><span class="alname">${g.brand.replace(/&/g,'&amp;')}</span><span class="alnum">${fmtInt(g.orders)}<span>orders</span></span>
+      `<div class="alrow"><span class="alname">${g.brand.replace(/&/g,'&amp;')}</span><span class="alnum">${fmtInt(g.orders)}<span>orders</span></span><span class="alshare">${totalOrders ? ((g.orders || 0) / totalOrders * 100).toFixed(2) + '%' : '—'}</span>
         <div class="albar" style="width:${Math.max(2, (g.orders || 0) / maxOrders * 100)}%"></div></div>`).join('')
       : '<div class="empty">No data yet.</div>';
   }
@@ -792,8 +824,8 @@ function renderAm(amName){
     } else {
       body.innerHTML = tls.map(tl => {
         const t = twelve(agentsOfTl(tl));
-        const brands = gcaForAgents(agentsOfTl(tl)).map(g => `${g.brand} ${g.pct === null ? '—' : g.pct.toFixed(1) + '%'}`).join(' · ');
-        return `<tr><td>${tl.name}</td><td class="r" ${ahtAttr(t.aht)}>${fmtSec(t.aht)}</td><td>${brands || '—'}</td>
+        const team = agentsOfTl(tl);
+        return `<tr><td>${tl.name}</td><td>${ahtChips(team)}</td><td>${gcaChips(team)}</td>
           <td class="r">—</td><td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td></tr>`;
       }).join('');
     }
@@ -815,7 +847,7 @@ function renderTl(tlName){
   $('tkpis').style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))';
   const body = $('tlAgentsBody');
   if(body){
-    if(!agents.length){ body.innerHTML = '<tr><td class="none" colspan="8">No agents under this team leader.</td></tr>'; }
+    if(!agents.length){ body.innerHTML = '<tr><td class="none" colspan="9">No agents under this team leader.</td></tr>'; }
     else {
       body.innerHTML = agents.map(a => {
         const rs = M().filter(m => m.agent_id === a.id);
@@ -826,6 +858,7 @@ function renderTl(tlName){
         const occ = wavg(rs, r => n(r.occupancy_pct), r => n(r.schedule_minutes));
         return `<tr><td>${a.name || a.login_id || '—'}</td><td class="r">${fmtInt(offered)}</td><td class="r">${fmtInt(answered)}</td>
           <td class="r">${offered ? (answered/offered*100).toFixed(1) + '%' : '—'}</td><td class="r" ${ahtAttr(pooledAht(rs))}>${fmtSec(pooledAht(rs))}</td>
+          <td>${gcaChips([a])}</td>
           <td class="r">${fmtPct(adh)}</td><td class="r">${fmtPct(util)}</td><td class="r">${fmtPct(occ)}</td></tr>`;
       }).join('');
     }
@@ -855,7 +888,7 @@ function renderAgent(agent){
   const rb = $('agentRowBody');
   if(rb){
     rb.innerHTML = target
-      ? `<tr><td>${target.name || '—'}<span style="color:#8a7f6d;font-weight:400"> · ${target.login_id || ''}</span></td>` + twelveCells(t) + `</tr>`
+      ? `<tr><td>${target.name || '—'}<span style="color:#8a7f6d;font-weight:400"> · ${target.login_id || ''}</span></td>` + twelveCells(t, [target]) + `</tr>`
       : '<tr><td class="none" colspan="12">Type a login id or name above to pick an agent.</td></tr>';
   }
   const body = $('agentDailyBody');
