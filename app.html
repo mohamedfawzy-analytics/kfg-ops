@@ -99,38 +99,59 @@
 .qcell b{font-size:13px}
 .qcell .qv{font-size:17px}
 [data-theme="dark"]{
-  --bg:#151210; --card:#1d1915; --ink:#f2ece2; --ink2:#c2b6a5; --ink3:#8e8373;
-  --line:#2f2721; --line2:#26201b; --okbg:#16241a; --badbg:#2a1714;
-  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 26px rgba(0,0,0,.35);
+  --bg:#0b1f3a; --card:rgba(255,255,255,.075); --ink:#f4f8fc; --ink2:#b6cee4; --ink3:#8aa7c4;
+  --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.08);
+  --ok:#8fe3b0; --okbg:rgba(70,180,120,.16); --bad:#ff9f8b; --badbg:rgba(210,80,60,.18);
+  --or1:#f2a869; --or2:#e07f3a;
+  --shadow:0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,10,25,.35);
 }
-[data-theme="dark"] body{background:#151210;color:#f2ece2}
-[data-theme="dark"] .topbar{background:#1a1612;border-color:#2f2721}
+[data-theme="dark"] body{
+  background:#0b1f3a;
+  background-image:linear-gradient(165deg,#0a1c33 0%,#12365c 42%,#1b5285 78%,#20608f 100%);
+  background-attachment:fixed;
+  color:#f4f8fc;
+}
+[data-theme="dark"] .topbar{background:rgba(7,20,38,.72);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+[data-theme="dark"] .topbar .brand b{color:#f4f8fc}
+[data-theme="dark"] .topbar .brand span{color:#9dbbd8}
 [data-theme="dark"] .card,[data-theme="dark"] .kpi,[data-theme="dark"] .qcell,[data-theme="dark"] .calpop,
-[data-theme="dark"] .pillbox,[data-theme="dark"] .userchip{background:#1d1915;border-color:#2f2721;color:#f2ece2}
-[data-theme="dark"] .empty{background:#191510;border-color:#2f2721;color:#a99c8a}
+[data-theme="dark"] .pillbox,[data-theme="dark"] .userchip{
+  background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.14);color:#f4f8fc;
+  box-shadow:0 1px 2px rgba(0,10,25,.25), 0 10px 26px rgba(0,10,25,.22);
+}
+[data-theme="dark"] .empty{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.12);color:#9dbbd8}
 [data-theme="dark"] .card h3,[data-theme="dark"] .kval,[data-theme="dark"] .tbl td,[data-theme="dark"] .alnum,
-[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b{color:#f2ece2 !important}
+[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b{color:#f4f8fc !important}
 [data-theme="dark"] .khead,[data-theme="dark"] .tbl th,[data-theme="dark"] .kfoot,[data-theme="dark"] .hint,
 [data-theme="dark"] .brow .bname,[data-theme="dark"] .bfoot,[data-theme="dark"] .krows span,[data-theme="dark"] .krows span i,
 [data-theme="dark"] .alshare,[data-theme="dark"] .qcell b,[data-theme="dark"] .qcell .qt,[data-theme="dark"] .brand span,
-[data-theme="dark"] .userchip span,[data-theme="dark"] .hlrow .lbl em{color:#a99c8a}
-[data-theme="dark"] .tbl tr,[data-theme="dark"] .tbl td,[data-theme="dark"] .tbl th,[data-theme="dark"] .row,[data-theme="dark"] .hlrow{border-color:#2b241e}
-[data-theme="dark"] .btrack,[data-theme="dark"] .hlbar{background:#2b241d}
-[data-theme="dark"] .chip.ok{background:#16241a;border-color:#265030;color:#7ed3a0}
-[data-theme="dark"] .chip.bad{background:#2a1714;border-color:#4c251d;color:#f2967e}
-[data-theme="dark"] .chip.na{background:#241e19;border-color:#3a3128;color:#a99c8a}
-[data-theme="dark"] .chip i{color:#c2b6a5}
-[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .signout{background:#241e19;color:#f2ece2;border-color:#3a3128}
-[data-theme="dark"] .tabs .tab{color:#a99c8a}
-[data-theme="dark"] .tabs .tab.on{background:#2a211a;color:#f2ece2}
-[data-theme="dark"] .cald{color:#c2b6a5}
-[data-theme="dark"] .cald.sel{background:#3a2a1d;color:#f2ece2}
-[data-theme="dark"] .login-card{background:#1d1915;border-color:#2f2721}
-[data-theme="dark"] .albar{background:#8a4a24}
-.kstat{display:inline-block;margin-top:6px;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px}
-.kstat.ok{background:#eef6ee;color:#2e7d32}
-.kstat.bad{background:#fbefec;color:#b3261e}
-.kstat.na{background:#f6f2e8;color:#8a7f6d}
+[data-theme="dark"] .userchip span,[data-theme="dark"] .hlrow .lbl em{color:#9dbbd8}
+[data-theme="dark"] .khead .ico{background:#f2a869}
+[data-theme="dark"] .tbl tr,[data-theme="dark"] .tbl td,[data-theme="dark"] .tbl th,[data-theme="dark"] .row,[data-theme="dark"] .hlrow{border-color:rgba(255,255,255,.10)}
+[data-theme="dark"] .btrack,[data-theme="dark"] .hlbar{background:rgba(255,255,255,.13)}
+[data-theme="dark"] .chip.ok{background:rgba(70,180,120,.18);border-color:rgba(120,220,160,.35);color:#8fe3b0}
+[data-theme="dark"] .chip.bad{background:rgba(210,80,60,.20);border-color:rgba(255,150,130,.35);color:#ff9f8b}
+[data-theme="dark"] .chip.na{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:#a8c2dc}
+[data-theme="dark"] .chip i{color:#b6cee4}
+[data-theme="dark"] .kstat.ok{background:rgba(70,180,120,.18);color:#8fe3b0}
+[data-theme="dark"] .kstat.bad{background:rgba(210,80,60,.20);color:#ff9f8b}
+[data-theme="dark"] .kstat.na{background:rgba(255,255,255,.08);color:#a8c2dc}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .signout{background:rgba(255,255,255,.10);color:#f4f8fc;border-color:rgba(255,255,255,.16)}
+[data-theme="dark"] .tabs{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}
+[data-theme="dark"] .tab{color:#a8c2dc}
+[data-theme="dark"] .tab.on{background:linear-gradient(150deg,#f2a869,#e07f3a);color:#1a1206;box-shadow:0 2px 8px rgba(224,127,58,.35)}
+[data-theme="dark"] .avatar{background:rgba(242,168,105,.25);color:#ffd7ae}
+[data-theme="dark"] .cald{color:#c2d6e8}
+[data-theme="dark"] .cald.sel{background:rgba(242,168,105,.28);color:#fff}
+[data-theme="dark"] .login-card{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+[data-theme="dark"] .albar{background:#e07f3a}
+[data-theme="dark"] svg text{fill:#f4f8fc}
+[data-theme="dark"] .kspark polygon{fill:rgba(242,168,105,.22)}
+[data-theme="dark"] .kspark polyline{stroke:#f2a869}
+[data-theme="dark"] .btrack .bmark{background:rgba(255,255,255,.55)}
+[data-theme="dark"] .hlbar i,[data-theme="dark"] .bfill{filter:saturate(1.05)}
+[data-theme="dark"] .banner{background:rgba(255,200,120,.12);border-color:rgba(255,200,120,.3);color:#ffd9a8}
+[data-theme="dark"] .foot,[data-theme="dark"] .footright,[data-theme="dark"] .wrap > .foot{color:#7f9cba}
 </style>
 </head>
 <body>
