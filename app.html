@@ -441,21 +441,22 @@ async function loadReference(){
   const targets = await restAll('/rest/v1/targets?select=scope_type,scope_value,metric,target_value,valid_from,valid_to');
   state.agents = agents;
   state.targets = targets;
-  state.ams = cleanPeople(ams.map(a => a.name));
   state.amsMeta = ams;
+  state.ams = ams.map(a => ({ v: a.id, l: a.name }));
   const isTl = a => (a.staff_role || '').toLowerCase().indexOf('team leader') === 0;
   const byId = {}; agents.forEach(a => { byId[a.id] = a; });
   const withAgents = {};
   agents.forEach(a => { if(a.team_leader_id) withAgents[a.team_leader_id] = 1; });
   /* anyone another agent reports to is a team leader, whatever their staff_role says
      (Martin is flagged QA in the Master Sheet but leads 15 agents) */
-  let tls = agents.filter(a => withAgents[a.id]).map(a => a.name).filter(Boolean);
-  if(!tls.length) tls = agents.filter(isTl).map(a => a.name).filter(Boolean);
-  if(!tls.length){
+  let tlRows = agents.filter(a => withAgents[a.id]);
+  if(!tlRows.length) tlRows = agents.filter(isTl);
+  if(!tlRows.length){
     const ids = {}; agents.forEach(a => { if(a.team_leader_id) ids[a.team_leader_id] = 1; });
-    tls = Object.keys(ids).map(id => (byId[id] && byId[id].name) || '').filter(Boolean);
+    tlRows = Object.keys(ids).map(id => byId[id]).filter(Boolean);
   }
-  state.tls = cleanPeople(tls);
+  const tlKey = a => String(a.login_id || a.legacy_login_id || a.id);
+  state.tls = tlRows.map(a => ({ v: tlKey(a), l: (a.name || a.login_id || '—') + ' · ' + (a.login_id || a.legacy_login_id || '') }));
   state.brands = cleanPeople(state.brandRows.map(b => b.brand).concat(state.agentBrand.map(b => b.brand)));
 }
 async function loadData(){
@@ -469,8 +470,17 @@ async function loadData(){
 }
 
 /* ---------- lookups ---------- */
-function amByName(name){ return (state.amsMeta || []).filter(a => a.name === name)[0] || null; }
-function tlByName(name){ return state.agents.filter(a => a.name === name)[0] || null; }
+function amByKey(key){
+  const list = state.amsMeta || [];
+  return list.filter(a => String(a.id) === String(key))[0]
+      || list.filter(a => String(a.code) === String(key))[0] || null;
+}
+function tlByKey(key){
+  const k = String(key);
+  return state.agents.filter(a => String(a.login_id) === k)[0]
+      || state.agents.filter(a => String(a.legacy_login_id) === k)[0]
+      || state.agents.filter(a => String(a.id) === k)[0] || null;
+}
 function agentsOfAm(am){ if(!am) return []; return state.agents.filter(a => a.account_manager_id === am.id); }
 function agentsOfTl(tl){ if(!tl) return []; return state.agents.filter(a => a.team_leader_id === tl.id); }
 function metricsFor(agentList){
@@ -684,8 +694,8 @@ function fillSelect(id, hintId, list, emptyLabel, hintText, prev){
     return;
   }
   sel.disabled = false;
-  sel.innerHTML = list.map(a => `<option value="${a.replace(/"/g,'&quot;')}">${a}</option>`).join('');
-  if(prev && list.indexOf(prev) >= 0) sel.value = prev;
+  sel.innerHTML = list.map(a => `<option value="${String(a.v).replace(/"/g,'&quot;')}">${a.l}</option>`).join('');
+  if(prev && list.some(a => String(a.v) === String(prev))) sel.value = prev;
   const h = document.getElementById(hintId); if(h) h.textContent = hintText.replace('%n%', list.length);
 }
 function renderIdentity(){
@@ -866,8 +876,8 @@ function renderProject(){
       : '<div class="empty">No data yet.</div>';
   }
 }
-function renderAm(amName){
-  const am = amByName(amName);
+function renderAm(amKey){
+  const am = amByKey(amKey);
   const agents = agentsOfAm(am);
   const t = agents.length ? twelve(agents) : null;
   kpiRow('akpis', [
@@ -895,8 +905,8 @@ function renderAm(amName){
   renderGcaPanel('agca', gcaForAgents(agents), 'Scoped to this account manager’s agents. Brands with no target show a dash.');
   const hint = $('agcaHint'); if(hint) hint.textContent = 'target per brand · this AM only';
 }
-function renderTl(tlName){
-  const tl = tlByName(tlName);
+function renderTl(tlKey){
+  const tl = tlByKey(tlKey);
   const agents = agentsOfTl(tl);
   const t = agents.length ? twelve(agents) : null;
   kpiRow('tkpis', [
