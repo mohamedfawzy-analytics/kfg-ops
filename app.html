@@ -90,11 +90,7 @@
         </section>
         <section class="card">
           <div class="hd"><h3>Performance over time</h3><span class="hint">daily</span></div>
-          <div class="empty" id="trend" style="padding:34px 16px">The trend draws itself as soon as daily rows exist.</div>
-        </section>
-        <section class="card" style="margin-top:13px">
-          <div class="hd"><h3>Brand comparison</h3><span class="hint">GCA against 100%</span></div>
-          <div id="brandCompare"></div>
+          <div id="trend" style="padding:6px 0"></div>
         </section>
         <section class="card" style="margin-top:13px">
           <div class="hd"><h3>Time on the floor</h3><span class="hint">occupancy and utilization</span></div>
@@ -391,6 +387,29 @@ function sparkline(values){
   const area = pts.join(' ') + ' ' + (w-pad) + ',' + (h-pad) + ' ' + pad + ',' + (h-pad);
   return `<svg class="kspark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="${area}" fill="#f6dcc2" opacity=".85"/><polyline points="${pts.join(' ')}" fill="none" stroke="#c9743a" stroke-width="1.6"/></svg>`;
 }
+function lineChart(values, labels, colour, unit){
+  const pts = values.map((v,i) => ({v, d:labels[i]})).filter(p => p.v !== null && isFinite(p.v));
+  if(pts.length < 2) return '<div class="empty">Not enough days in range to draw a line.</div>';
+  const w = 520, h = 150, padL = 42, padR = 10, padT = 12, padB = 22;
+  const min = Math.min.apply(null, pts.map(p => p.v));
+  const max = Math.max.apply(null, pts.map(p => p.v));
+  const span = (max - min) || 1;
+  const x = i => padL + (i * (w - padL - padR) / (pts.length - 1));
+  const y = v => h - padB - ((v - min) / span) * (h - padT - padB);
+  const poly = pts.map((p,i) => x(i).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ');
+  const area = poly + ' ' + x(pts.length-1).toFixed(1) + ',' + (h-padB) + ' ' + padL + ',' + (h-padB);
+  const dots = pts.map((p,i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${colour}"/>`).join('');
+  const first = pts[0], last = pts[pts.length-1];
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px">
+    <polygon points="${area}" fill="${colour}" opacity=".10"/>
+    <polyline points="${poly}" fill="none" stroke="${colour}" stroke-width="2"/>
+    ${dots}
+    <text x="${padL-6}" y="${y(max).toFixed(1)+3}" text-anchor="end" font-size="10" fill="#8a7f6d">${max.toFixed(1)}</text>
+    <text x="${padL-6}" y="${y(min).toFixed(1)+3}" text-anchor="end" font-size="10" fill="#8a7f6d">${min.toFixed(1)}</text>
+    <text x="${padL}" y="${h-6}" font-size="10" fill="#8a7f6d">${first.d.slice(5)}</text>
+    <text x="${w-padR}" y="${h-6}" text-anchor="end" font-size="10" fill="#8a7f6d">${last.d.slice(5)}</text>
+  </svg>`;
+}
 function dailySeries(rows, key){
   const byDate = {};
   rows.forEach(r => { const d = String(r.metric_date); (byDate[d] = byDate[d] || []).push(r); });
@@ -564,6 +583,18 @@ function renderProject(){
   if(aht !== null) ins.push(aht <= ahtTarget ? `AHT is ${fmtSec(aht)}, inside the ${Math.round(ahtTarget)}s target.` : `AHT is ${fmtSec(aht)}, ${(aht - ahtTarget).toFixed(1)}s over the ${Math.round(ahtTarget)}s target.`);
   const insEl = $('insightLine');
   if(insEl) insEl.innerHTML = ins.length ? ins.slice(0, 2).join(' ') : 'Nothing is off target in the selected range.';
+  if($('trend')){
+    const days = {};
+    state.metrics.forEach(r => { days[String(r.metric_date)] = 1; });
+    const dayKeys = Object.keys(days).sort();
+    const ahtSeries = dayKeys.map(d => pooledAht(state.metrics.filter(r => String(r.metric_date) === d)));
+    const gcaSeries = dayKeys.map(d => { const rs = state.brandRows.filter(b => String(b.metric_date) === d); return rs.length ? wavg(rs, b => n(b.gca_pct), b => n(b.orders)) : null; });
+    $('trend').innerHTML =
+      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+         <div><div class="khead" style="margin-bottom:4px">AHT · seconds, lower is better</div>${lineChart(ahtSeries, dayKeys, '#c0492e')}</div>
+         <div><div class="khead" style="margin-bottom:4px">GCA · against 100%</div>${lineChart(gcaSeries, dayKeys, '#3f8f5b')}</div>
+       </div>`;
+  }
   if($('brandCompare')){
     $('brandCompare').innerHTML = withTarget.length ? withTarget.map(g =>
       `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${bar(g.pct, 100, 140)}<span class="bval" style="color:${g.pct >= 100 ? '#2e7d32' : '#b3261e'}">${fmtPct(g.pct)}</span></div>`
