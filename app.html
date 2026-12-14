@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KFG Ops Hub</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c0392b'/%3E%3Ctext x='32' y='47' font-family='Helvetica,Arial,sans-serif' font-size='44' font-weight='900' fill='%23ffffff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23c0392b'/%3E%3Ctext x='90' y='132' font-family='Helvetica,Arial,sans-serif' font-size='124' font-weight='900' fill='%23ffffff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem('kfg_theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 <link rel="stylesheet" href="styles.css">
 <style>
 /* high-contrast ink for the numbers he reads at a glance */
@@ -92,6 +95,38 @@
 .chip.bad{background:#fbefec;border-color:#f1dcd7;color:#b3261e}
 .chip.na{background:#f6f2e8;border-color:#ece2cf;color:#8a7a5f}
 .alshare{font-size:11px;color:#6b5f4d;margin-left:6px;min-width:52px;text-align:right}
+
+.qcell b{font-size:13px}
+.qcell .qv{font-size:17px}
+[data-theme="dark"]{
+  --bg:#151210; --card:#1d1915; --ink:#f2ece2; --ink2:#c2b6a5; --ink3:#8e8373;
+  --line:#2f2721; --line2:#26201b; --okbg:#16241a; --badbg:#2a1714;
+  --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 26px rgba(0,0,0,.35);
+}
+[data-theme="dark"] body{background:#151210;color:#f2ece2}
+[data-theme="dark"] .topbar{background:#1a1612;border-color:#2f2721}
+[data-theme="dark"] .card,[data-theme="dark"] .kpi,[data-theme="dark"] .qcell,[data-theme="dark"] .calpop,
+[data-theme="dark"] .pillbox,[data-theme="dark"] .userchip{background:#1d1915;border-color:#2f2721;color:#f2ece2}
+[data-theme="dark"] .empty{background:#191510;border-color:#2f2721;color:#a99c8a}
+[data-theme="dark"] .card h3,[data-theme="dark"] .kval,[data-theme="dark"] .tbl td,[data-theme="dark"] .alnum,
+[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b{color:#f2ece2 !important}
+[data-theme="dark"] .khead,[data-theme="dark"] .tbl th,[data-theme="dark"] .kfoot,[data-theme="dark"] .hint,
+[data-theme="dark"] .brow .bname,[data-theme="dark"] .bfoot,[data-theme="dark"] .krows span,[data-theme="dark"] .krows span i,
+[data-theme="dark"] .alshare,[data-theme="dark"] .qcell b,[data-theme="dark"] .qcell .qt,[data-theme="dark"] .brand span,
+[data-theme="dark"] .userchip span,[data-theme="dark"] .hlrow .lbl em{color:#a99c8a}
+[data-theme="dark"] .tbl tr,[data-theme="dark"] .tbl td,[data-theme="dark"] .tbl th,[data-theme="dark"] .row,[data-theme="dark"] .hlrow{border-color:#2b241e}
+[data-theme="dark"] .btrack,[data-theme="dark"] .hlbar{background:#2b241d}
+[data-theme="dark"] .chip.ok{background:#16241a;border-color:#265030;color:#7ed3a0}
+[data-theme="dark"] .chip.bad{background:#2a1714;border-color:#4c251d;color:#f2967e}
+[data-theme="dark"] .chip.na{background:#241e19;border-color:#3a3128;color:#a99c8a}
+[data-theme="dark"] .chip i{color:#c2b6a5}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .signout{background:#241e19;color:#f2ece2;border-color:#3a3128}
+[data-theme="dark"] .tabs .tab{color:#a99c8a}
+[data-theme="dark"] .tabs .tab.on{background:#2a211a;color:#f2ece2}
+[data-theme="dark"] .cald{color:#c2b6a5}
+[data-theme="dark"] .cald.sel{background:#3a2a1d;color:#f2ece2}
+[data-theme="dark"] .login-card{background:#1d1915;border-color:#2f2721}
+[data-theme="dark"] .albar{background:#8a4a24}
 </style>
 </head>
 <body>
@@ -101,6 +136,7 @@
   <div class="tools">
     <div class="calwrap"><button class="pillbox" id="calBtn">All days</button><div class="calpop hidden" id="calPop"></div></div>
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
+    <button class="signout" id="themeBtn" title="Switch between light and dark">◐ Theme</button>
     <button class="signout" id="refresh" title="Reload the numbers on this screen">↻ Refresh</button>
     <button class="signout" id="signout">Sign out</button>
   </div>
@@ -120,7 +156,6 @@
       <div class="col">
         <div class="kpis" id="pkpis" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
         <div class="kpis" id="wakpis" style="margin-top:13px;grid-template-columns:repeat(3,minmax(0,1fr))"></div>
-        <div class="kpis" id="opkpis" style="margin-top:13px;grid-template-columns:minmax(0,420px)"></div>
         <section class="card">
           <div class="hd"><h3>FTE % by queue</h3><span class="hint">Target 99% each</span></div>
           <div class="qrow" id="fte"></div>
@@ -136,20 +171,21 @@
             <div id="ahtBrand"></div>
           </section>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-top:13px">
-          <section class="card" style="margin:0">
-            <div class="hd"><h3>Performance over time</h3><span class="hint"></span></div>
-            <div id="trend" style="padding:2px 0"></div>
-          </section>
+        <section class="card">
+          <div class="hd"><h3>Performance over time</h3><span class="hint"></span></div>
+          <div id="trend" style="padding:0"></div>
+        </section>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:13px;margin-top:13px">
           <section class="card" style="margin:0">
             <div class="hd"><h3>Time on the floor</h3><span class="hint"></span></div>
             <div id="timeFloor"></div>
           </section>
-          <section class="card" style="margin:0">
-            <div class="hd"><h3>Activity log</h3><span class="hint"></span></div>
-            <div id="activityLog"></div>
-          </section>
+          <div class="kpis" id="opkpis" style="grid-template-columns:minmax(0,1fr);margin:0"></div>
         </div>
+        <section class="card" style="margin-top:13px">
+          <div class="hd"><h3>Activity log</h3><span class="hint"></span></div>
+          <div id="activityLog"></div>
+        </section>
       </div>
     </div>
   </section>
@@ -164,7 +200,7 @@
     <div class="kpis" id="akpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint">one row per team leader</span></div>
-      <table class="tbl"><thead><tr><th>Team leader</th><th class="r">AHT</th><th class="r">GCA</th><th class="r">Absence count</th><th class="r">Adherence</th><th class="r">Conformance</th></tr></thead>
+      <table class="tbl"><thead><tr><th style="min-width:120px">Team leader</th><th style="min-width:230px">AHT by brand</th><th style="min-width:230px">GCA by brand</th><th class="r" style="min-width:90px">Absence count</th><th class="r" style="min-width:90px">Adherence</th><th class="r" style="min-width:100px">Conformance</th></tr></thead>
       <tbody id="amTlBody"><tr><td class="none" colspan="6">No rows yet. Each team leader under the selected account manager gets one row once the import runs and row-level security lets you see them.</td></tr></tbody></table>
     </div>
     <div class="card" style="margin-top:13px">
@@ -418,7 +454,7 @@ async function loadReference(){
   state.brands = cleanPeople(state.brandRows.map(b => b.brand).concat(state.agentBrand.map(b => b.brand)));
 }
 async function loadData(){
-  state.metrics = await restAll('/rest/v1/daily_agent_metrics?select=metric_date,agent_id,brand,calls_offered,calls_answered,talk_time_sec,hold_time_sec,acw_sec,aht_talk_sec,aht_calls,logged_in_sec,schedule_minutes,adherence_pct,utilization_pct,occupancy_pct,extra');
+  state.metrics = await restAll('/rest/v1/daily_agent_metrics?select=metric_date,agent_id,brand,absence_count,calls_offered,calls_answered,talk_time_sec,hold_time_sec,acw_sec,aht_talk_sec,aht_calls,logged_in_sec,schedule_minutes,adherence_pct,utilization_pct,occupancy_pct,extra');
   state.brandRows = await restAll('/rest/v1/daily_brand_metrics?select=metric_date,brand,orders,sales,gca_actual,gca_target,gca_pct');
   state.agentBrand = await restAll('/rest/v1/daily_agent_brand_metrics?select=metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls');
   state.fteRows = await restAll('/rest/v1/daily_queue_fte?select=metric_date,queue,required_fte,logged_hours,fte_pct');
@@ -554,7 +590,7 @@ function twelve(agentList){
     calls: ans,
     aht: pooledAht(rs),
     gca: gcaRows.length ? wavg(gcaRows, g => g.pct, g => g.orders || 0) : null,
-    absence: null,
+    absence: rs.some(r => n(r.absence_count) !== null) ? sumBy(rs, r => n(r.absence_count)) : null,
     adh: wavg(rs, r => n(r.adherence_pct), sched),
     conf: wavg(rs, r => extra(r,'conformance_pct'), sched),
     occ: wavg(rs, r => n(r.occupancy_pct), sched),
@@ -588,7 +624,7 @@ function ahtChips(agentList){
 function twelveCells(t, agentList){
   const ahtCell = agentList && agentList.length ? ahtChips(agentList) : fmtSec(t.aht);
   const gcaCell = agentList && agentList.length ? gcaChips(agentList) : fmtPct(t.gca);
-  return `<td class="r">${ahtCell}</td><td>${gcaCell}</td><td class="r">—</td>
+  return `<td class="r">${ahtCell}</td><td>${gcaCell}</td><td class="r">${fmtInt(t.absence)}</td>
     <td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td><td class="r">${fmtPct(t.occ)}</td><td class="r">${fmtPct(t.util)}</td>
     <td class="r">${fmtInt(t.opm)}</td><td class="r">${fmtMoney(t.opc)}</td><td class="r">${fmtPct(t.shortPct)}</td><td class="r">${fmtPct(t.holdPct)}</td>`;
 }
@@ -692,7 +728,7 @@ function renderProject(){
     { l:'Answered (ACD)', v:fmtInt(answered), f:offered ? (answered/offered*100).toFixed(1) + '% of offered' : '—', spark:dailySeries(rows, d => sumBy(d, r => n(r.calls_answered))) },
     { l:'AHT', v:aht === null ? '—' : '<span ' + ahtAttr(aht) + '>' + fmtSec(aht) + '</span>', f:'Target ' + Math.round(ahtTarget) + 's', spark:dailySeries(rows, d => pooledAht(d)) },
     { l:'Short calls', v:fmtInt(shortCalls), f:answered ? (shortCalls / answered * 100).toFixed(2) + '% of answered' : '', spark:dailySeries(rows, d => sumBy(d, r => extra(r,'short_calls'))) },
-    { l:'Hold time', v:holdSec ? (holdSec / 3600).toFixed(1) + 'h' : '—', f:logged ? (holdSec / logged * 100).toFixed(2) + '% of logged in' : '', spark:dailySeries(rows, d => sumBy(d, r => n(r.hold_time_sec))) }
+    { l:'Hold %', v:logged ? (holdSec / logged * 100).toFixed(2) + '%' : '—', f:'', spark:dailySeries(rows, d => sumBy(d, r => n(r.hold_time_sec))) }
   ]);
   /* WhatsApp and OP cards: pooled, each carrying its own covered range */
   const wa = WA();
@@ -721,7 +757,7 @@ function renderProject(){
     const ops = sumBy(op, r => n(r.operators));
     const cost = sumBy(op, r => n(r.op_cost));
     opBox.innerHTML = `<section class="card kpi" style="grid-column:span 2">
-      <div class="kmain" style="display:flex;gap:34px;align-items:flex-start;flex-wrap:wrap">
+      <div class="kmain" style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap">
         <div><div class="khead"><span class="ico"></span>Operators</div><div class="kval">${fmtInt(ops)}</div></div>
         <div><div class="khead"><span class="ico"></span>Cost</div><div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div></div>
       </div>
@@ -829,7 +865,7 @@ function renderAm(amName){
   kpiRow('akpis', [
     { l:'AHT', v:t && t.aht !== null ? '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>' : '—', f:agents.length ? (agents.length + ' agents · pooled · ' + fmtInt(t.calls) + ' calls') : 'no agents on this account' },
     { l:'GCA', v:t ? fmtPct(t.gca) : '—', f:'' },
-    { l:'Absence count', v:'—', f:'' },
+    { l:'Absence count', v:t ? fmtInt(t.absence) : '—', f:'' },
     { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' },
     { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'' }
   ]);
@@ -858,7 +894,7 @@ function renderTl(tlName){
   kpiRow('tkpis', [
     { l:'AHT', v:t && t.aht !== null ? '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>' : '—', f:agents.length ? (agents.length + ' agents · pooled · ' + fmtInt(t.calls) + ' calls') : 'no agents under this team leader' },
     { l:'GCA', v:t ? fmtPct(t.gca) : '—', f:'' },
-    { l:'Absence count', v:'—', f:'' },
+    { l:'Absence count', v:t ? fmtInt(t.absence) : '—', f:'' },
     { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' },
     { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'' }
   ]);
