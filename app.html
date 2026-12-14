@@ -9,20 +9,21 @@
 <script>(function(){try{var t=localStorage.getItem('kfg_theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 <link rel="stylesheet" href="styles.css">
 <style>
-/* high-contrast ink for the numbers he reads at a glance */
-.kpi .kval{color:#241c12 !important;font-weight:700}
-.qcell .qv{color:#241c12 !important;font-weight:600}
-#gca .v,#agca .v,#tlgca .v{color:#241c12 !important;font-weight:600}
-#gca .n,#agca .n,#tlgca .n{color:#3a2f22 !important}
-.tbl td{color:#241c12}
-.tbl th{color:#6b5f4d}
-#perfGauge{color:#241c12}
+:root{--kval-ink:#241c12;--spark-fill:#f6dcc2;--spark-line:#c9743a;--chart-axis:#8a7f6d;--track:#efe7d7;--bar-ok:#3f8f5b;--bar-bad:#c0492e}
+/* ink for the numbers he reads at a glance, themed */
+.kpi .kval{color:var(--kval-ink);font-weight:700}
+.qcell .qv{color:var(--kval-ink);font-weight:600}
+#gca .v,#agca .v,#tlgca .v{color:var(--kval-ink);font-weight:600}
+#gca .n,#agca .n,#tlgca .n{color:var(--ink2)}
+.tbl td{color:var(--kval-ink)}
+.tbl th{color:var(--ink3)}
+#perfGauge{color:var(--kval-ink)}
 
 .kpi{position:relative;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .kpi .kmain{min-width:0}
 .khead{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#6b5f4d;font-weight:700}
 .khead .ico{width:13px;height:13px;border-radius:3px;background:#f0b27a;display:inline-block}
-.kpi .kval{font-size:29px;font-weight:800;color:#1d1509;line-height:1.08;margin-top:7px;letter-spacing:-.01em}
+.kpi .kval{font-size:29px;font-weight:800;color:var(--kval-ink);line-height:1.08;margin-top:7px;letter-spacing:-.01em}
 .kpi .kfoot{font-size:11.5px;color:#8a7f6d;margin-top:5px}
 .kspark{flex:0 0 86px;width:86px;height:38px;align-self:center}
 .hlrow{padding:9px 0;border-bottom:1px solid #f2ead9}
@@ -91,67 +92,61 @@
 .chip{display:inline-flex;align-items:baseline;gap:5px;font-size:11px;line-height:1.35;padding:2px 7px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
 .chip i{font-style:normal;font-weight:500;opacity:.72;letter-spacing:.2px}
 .chip b{font-weight:700;font-variant-numeric:tabular-nums}
-.chip.ok{background:#eef6ee;border-color:#d9e9d9;color:#2e7d32}
-.chip.bad{background:#fbefec;border-color:#f1dcd7;color:#b3261e}
+.chip.ok{background:#eef6ee;border-color:#d9e9d9;color:var(--ok)}
+.chip.bad{background:#fbefec;border-color:#f1dcd7;color:var(--bad)}
 .chip.na{background:#f6f2e8;border-color:#ece2cf;color:#8a7a5f}
 .alshare{font-size:11px;color:#6b5f4d;margin-left:6px;min-width:52px;text-align:right}
 
 .qcell b{font-size:13px}
 .qcell .qv{font-size:17px}
 [data-theme="dark"]{
-  --bg:#0b1f3a; --card:rgba(255,255,255,.075); --ink:#f4f8fc; --ink2:#b6cee4; --ink3:#8aa7c4;
-  --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.08);
-  --ok:#8fe3b0; --okbg:rgba(70,180,120,.16); --bad:#ff9f8b; --badbg:rgba(210,80,60,.18);
-  --or1:#f2a869; --or2:#e07f3a;
-  --shadow:0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,10,25,.35);
+  --bg:#0B0E13; --card:#141A22; --ink:#E8ECF2; --ink2:#8C99A9; --ink3:#8C99A9;
+  --line:#1F2732; --line2:#232B36;
+  --ok:#4CAF8E; --okbg:rgba(76,175,142,.12); --bad:#E06C6C; --badbg:rgba(224,108,108,.12);
+  --or1:#E8944B; --or2:#E8944B;
+  --kval-ink:#FFFFFF; --spark-fill:rgba(232,148,75,.16); --spark-line:#E8944B;
+  --chart-axis:#8C99A9; --track:#2A3340; --bar-ok:#E8944B; --bar-bad:#E8944B;
+  --shadow:none;
 }
-[data-theme="dark"] body{
-  background:#0b1f3a;
-  background-image:linear-gradient(165deg,#0a1c33 0%,#12365c 42%,#1b5285 78%,#20608f 100%);
-  background-attachment:fixed;
-  color:#f4f8fc;
-}
-[data-theme="dark"] .topbar{background:rgba(7,20,38,.72);border-color:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
-[data-theme="dark"] .topbar .brand b{color:#f4f8fc}
-[data-theme="dark"] .topbar .brand span{color:#9dbbd8}
+[data-theme="dark"] body{background:#0B0E13;background-image:none;background-attachment:scroll;color:#E8ECF2}
+[data-theme="dark"] .topbar{background:#11151C;border-color:#1E242E;backdrop-filter:none}
+[data-theme="dark"] .topbar .brand b{color:#E8ECF2}
+[data-theme="dark"] .topbar .brand span{color:#8C99A9}
 [data-theme="dark"] .card,[data-theme="dark"] .kpi,[data-theme="dark"] .qcell,[data-theme="dark"] .calpop,
 [data-theme="dark"] .pillbox,[data-theme="dark"] .userchip{
-  background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.14);color:#f4f8fc;
-  box-shadow:0 1px 2px rgba(0,10,25,.25), 0 10px 26px rgba(0,10,25,.22);
+  background:#141A22;border-color:#1F2732;color:#E8ECF2;box-shadow:none;
 }
-[data-theme="dark"] .empty{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.12);color:#9dbbd8}
+[data-theme="dark"] .empty{background:#10151C;border-color:#232B36;color:#8C99A9}
 [data-theme="dark"] .card h3,[data-theme="dark"] .kval,[data-theme="dark"] .tbl td,[data-theme="dark"] .alnum,
-[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b{color:#f4f8fc !important}
+[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b{color:#E8ECF2}
+[data-theme="dark"] .kpi .kval{color:#FFFFFF}
 [data-theme="dark"] .khead,[data-theme="dark"] .tbl th,[data-theme="dark"] .kfoot,[data-theme="dark"] .hint,
 [data-theme="dark"] .brow .bname,[data-theme="dark"] .bfoot,[data-theme="dark"] .krows span,[data-theme="dark"] .krows span i,
 [data-theme="dark"] .alshare,[data-theme="dark"] .qcell b,[data-theme="dark"] .qcell .qt,[data-theme="dark"] .brand span,
-[data-theme="dark"] .userchip span,[data-theme="dark"] .hlrow .lbl em{color:#9dbbd8}
-[data-theme="dark"] .khead .ico{background:#f2a869}
-[data-theme="dark"] .tbl tr,[data-theme="dark"] .tbl td,[data-theme="dark"] .tbl th,[data-theme="dark"] .row,[data-theme="dark"] .hlrow{border-color:rgba(255,255,255,.10)}
-[data-theme="dark"] .btrack,[data-theme="dark"] .hlbar{background:rgba(255,255,255,.13)}
-[data-theme="dark"] .chip.ok{background:rgba(70,180,120,.18);border-color:rgba(120,220,160,.35);color:#8fe3b0}
-[data-theme="dark"] .chip.bad{background:rgba(210,80,60,.20);border-color:rgba(255,150,130,.35);color:#ff9f8b}
-[data-theme="dark"] .chip.na{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:#a8c2dc}
-[data-theme="dark"] .chip i{color:#b6cee4}
-[data-theme="dark"] .kstat.ok{background:rgba(70,180,120,.18);color:#8fe3b0}
-[data-theme="dark"] .kstat.bad{background:rgba(210,80,60,.20);color:#ff9f8b}
-[data-theme="dark"] .kstat.na{background:rgba(255,255,255,.08);color:#a8c2dc}
-[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .signout{background:rgba(255,255,255,.10);color:#f4f8fc;border-color:rgba(255,255,255,.16)}
-[data-theme="dark"] .tabs{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14)}
-[data-theme="dark"] .tab{color:#a8c2dc}
-[data-theme="dark"] .tab.on{background:linear-gradient(150deg,#f2a869,#e07f3a);color:#1a1206;box-shadow:0 2px 8px rgba(224,127,58,.35)}
-[data-theme="dark"] .avatar{background:rgba(242,168,105,.25);color:#ffd7ae}
-[data-theme="dark"] .cald{color:#c2d6e8}
-[data-theme="dark"] .cald.sel{background:rgba(242,168,105,.28);color:#fff}
-[data-theme="dark"] .login-card{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
-[data-theme="dark"] .albar{background:#e07f3a}
-[data-theme="dark"] svg text{fill:#f4f8fc}
-[data-theme="dark"] .kspark polygon{fill:rgba(242,168,105,.22)}
-[data-theme="dark"] .kspark polyline{stroke:#f2a869}
-[data-theme="dark"] .btrack .bmark{background:rgba(255,255,255,.55)}
-[data-theme="dark"] .hlbar i,[data-theme="dark"] .bfill{filter:saturate(1.05)}
-[data-theme="dark"] .banner{background:rgba(255,200,120,.12);border-color:rgba(255,200,120,.3);color:#ffd9a8}
-[data-theme="dark"] .foot,[data-theme="dark"] .footright,[data-theme="dark"] .wrap > .foot{color:#7f9cba}
+[data-theme="dark"] .userchip span,[data-theme="dark"] .hlrow .lbl em{color:#8C99A9}
+[data-theme="dark"] .khead .ico{background:#E8944B}
+[data-theme="dark"] .tbl tr,[data-theme="dark"] .tbl td,[data-theme="dark"] .tbl th,[data-theme="dark"] .row,[data-theme="dark"] .hlrow{border-color:#232B36}
+[data-theme="dark"] .btrack,[data-theme="dark"] .hlbar{background:#2A3340}
+[data-theme="dark"] .btrack .bmark{background:#8C99A9;box-shadow:0 0 0 1px rgba(11,14,19,.85)}
+[data-theme="dark"] .chip.ok{background:rgba(76,175,142,.12);border-color:rgba(76,175,142,.25);color:#4CAF8E}
+[data-theme="dark"] .chip.bad{background:rgba(224,108,108,.12);border-color:rgba(224,108,108,.25);color:#E06C6C}
+[data-theme="dark"] .chip.na{background:#1A212B;border-color:#1F2732;color:#8C99A9}
+[data-theme="dark"] .chip i{color:inherit;opacity:.8}
+[data-theme="dark"] .kstat.ok{background:rgba(76,175,142,.12);border-color:rgba(76,175,142,.25);color:#4CAF8E}
+[data-theme="dark"] .kstat.bad{background:rgba(224,108,108,.12);border-color:rgba(224,108,108,.25);color:#E06C6C}
+[data-theme="dark"] .kstat.na{background:#1A212B;border-color:#1F2732;color:#8C99A9}
+[data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .signout{background:#1A212B;color:#E8ECF2;border-color:#1F2732}
+[data-theme="dark"] .tabs{background:#0D1117;border-color:#1F2732}
+[data-theme="dark"] .tab{color:#8C99A9}
+[data-theme="dark"] .tab.on{background:#E8944B;color:#0B0E13;box-shadow:none}
+[data-theme="dark"] .avatar{background:rgba(232,148,75,.12);color:#E8944B}
+[data-theme="dark"] .cald{color:#8C99A9}
+[data-theme="dark"] .cald.sel{background:rgba(232,148,75,.18);color:#E8944B}
+[data-theme="dark"] .login-card{background:#141A22;border-color:#1F2732}
+[data-theme="dark"] .albar{background:#E8944B;opacity:.55}
+[data-theme="dark"] svg text{fill:#8C99A9}
+[data-theme="dark"] .banner{background:rgba(217,162,75,.12);border-color:rgba(217,162,75,.25);color:#D9A24B}
+[data-theme="dark"] .foot,[data-theme="dark"] .footright,[data-theme="dark"] .wrap > .foot{color:#8C99A9}
 </style>
 </head>
 <body>
@@ -474,9 +469,9 @@ function dateRange(rows){
 }
 function fmtInt(v){ return (v === null || !isFinite(v)) ? '—' : Math.round(v).toLocaleString('en-US'); }
 function fmtSec(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(1) + 's'; }
-function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return v <= 100 ? 'style="color:#2e7d32;font-weight:600"' : 'style="color:#b3261e;font-weight:600"'; }
-function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return v <= 30 ? 'style="color:#2e7d32;font-weight:600"' : 'style="color:#b3261e;font-weight:600"'; }
-function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return v <= 150 ? 'style="color:#2e7d32;font-weight:600"' : 'style="color:#b3261e;font-weight:600"'; }
+function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return v <= 100 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return v <= 30 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return v <= 150 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
 function fmtPct(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2) + '%'; }
 function fmtMoney(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2); }
 function keyMap(row){ const m = {}; Object.keys(row || {}).forEach(k => { m[k.toLowerCase()] = row[k]; }); return m; }
@@ -638,7 +633,7 @@ function sparkline(values){
     return x.toFixed(1) + ',' + yy.toFixed(1);
   });
   const area = pts.join(' ') + ' ' + (w-pad) + ',' + (h-pad) + ' ' + pad + ',' + (h-pad);
-  return `<svg class="kspark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="${area}" fill="#f6dcc2" opacity=".85"/><polyline points="${pts.join(' ')}" fill="none" stroke="#c9743a" stroke-width="1.6"/></svg>`;
+  return `<svg class="kspark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="${area}" style="fill:var(--spark-fill)"/><polyline points="${pts.join(' ')}" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"/></svg>`;
 }
 function lineChart(values, labels, colour, unit){
   const pts = values.map((v,i) => ({v, d:labels[i]})).filter(p => p.v !== null && isFinite(p.v));
@@ -657,10 +652,10 @@ function lineChart(values, labels, colour, unit){
     <polygon points="${area}" fill="${colour}" opacity=".10"/>
     <polyline points="${poly}" fill="none" stroke="${colour}" stroke-width="2"/>
     ${dots}
-    <text x="${padL-6}" y="${y(max).toFixed(1)+3}" text-anchor="end" font-size="10" fill="#8a7f6d">${max.toFixed(1)}</text>
-    <text x="${padL-6}" y="${y(min).toFixed(1)+3}" text-anchor="end" font-size="10" fill="#8a7f6d">${min.toFixed(1)}</text>
-    <text x="${padL}" y="${h-6}" font-size="10" fill="#8a7f6d">${first.d.slice(5)}</text>
-    <text x="${w-padR}" y="${h-6}" text-anchor="end" font-size="10" fill="#8a7f6d">${last.d.slice(5)}</text>
+    <text x="${padL-6}" y="${y(max).toFixed(1)+3}" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">${max.toFixed(1)}</text>
+    <text x="${padL-6}" y="${y(min).toFixed(1)+3}" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">${min.toFixed(1)}</text>
+    <text x="${padL}" y="${h-6}" font-size="10" style="fill:var(--chart-axis)">${first.d.slice(5)}</text>
+    <text x="${w-padR}" y="${h-6}" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">${last.d.slice(5)}</text>
   </svg>`;
 }
 function dailySeries(rows, key){
@@ -670,7 +665,7 @@ function dailySeries(rows, key){
 }
 function bar(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
-  const colour = (value === null) ? '#c9bda6' : (value >= target ? '#3f8f5b' : '#c0492e');
+  const colour = (value === null) ? 'var(--ink3)' : (value >= target ? 'var(--bar-ok)' : 'var(--bar-bad)');
   const mark = Math.max(0, Math.min(100, (target / (max || 100)) * 100));
   return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:${colour}"></div><div class="bmark" style="left:${mark}%"></div></div>`;
 }
@@ -747,7 +742,7 @@ function donut(pct, colour, centre){
   const r = 34, c = 40, circ = 2*Math.PI*r;
   const p = Math.max(0, Math.min(100, pct || 0));
   const dash = circ * p / 100;
-  return `<svg class="kdonut" viewBox="0 0 80 80"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#efe7d7" stroke-width="9"/>
+  return `<svg class="kdonut" viewBox="0 0 80 80"><circle cx="${c}" cy="${c}" r="${r}" fill="none" style="stroke:var(--track)" stroke-width="9"/>
     <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${colour}" stroke-width="9" stroke-linecap="round"
       stroke-dasharray="${dash.toFixed(1)} ${(circ-dash).toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>
     ${centre ? `<text x="${c}" y="${c+5}" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${centre}</text>` : ''}</svg>`;
@@ -790,8 +785,8 @@ function renderGcaPanel(elId, rows, note){
   const sorted = sortBrands(rows.filter(r => r.pct !== null));
   const under = sorted.filter(r => r.pct < 100);
   el.innerHTML = sorted.map(r =>
-    `<div class="brow"><span class="bname">${r.brand.replace(/&/g,'&amp;')}</span>${bar(r.pct, 100, 140)}<span class="bval" style="color:${r.pct >= 100 ? '#2e7d32' : '#b3261e'}">${fmtPct(r.pct)}</span></div>`
-  ).join('') + `<div class="bfoot"><b>${under.length} of ${sorted.length}</b> brands under target. Dashed marker is the 100% Target.${note ? ' ' + note : ''}</div>`;
+    `<div class="brow"><span class="bname">${r.brand.replace(/&/g,'&amp;')}</span>${bar(r.pct, 100, 140)}<span class="bval" style="color:${r.pct >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(r.pct)}</span></div>`
+  ).join('') + (note ? `<div class="bfoot">${note}</div>` : '');
 }
 function barLower(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
@@ -808,7 +803,7 @@ function renderAhtPanel(elId, brandRows, ahtTarget){
     .sort((x, y) => y.calls - x.calls);
   if(!list.length){ box.innerHTML = '<div class="empty">No brand rows in the data yet.</div>'; return; }
   box.innerHTML = list.map(g =>
-    `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${barLower(g.aht, ahtTarget, 300)}<span class="bval" style="color:${g.aht === null ? '#8a7a5f' : (g.aht <= ahtTarget ? '#2e7d32' : '#b3261e')}">${fmtSec(g.aht)}</span></div>`
+    `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${barLower(g.aht, ahtTarget, 300)}<span class="bval" style="color:${g.aht === null ? 'var(--ink3)' : (g.aht <= ahtTarget ? 'var(--ok)' : 'var(--bad)')}">${fmtSec(g.aht)}</span></div>`
   ).join('');
 }
 function renderProject(){
@@ -840,16 +835,13 @@ function renderProject(){
   const opRange = dateRange(op);
   const waOffered = sumBy(wa, r => n(r.assigned));
   kpiRow('wakpis', [
-    { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered',
-      stat:{ text:'No target set', cls:'na' } },
+    { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered' },
     { l:'Avg Responded Per Reply (Sec)',
-      v:'<span style="color:#2e7d32;font-weight:800">38.02s</span>',
-      f:'Target 100s',
-      stat:{ text:'Under target', cls:'ok' } },
+      v:'<span style="color:var(--ok);font-weight:800">38.02s</span>',
+      f:'Target 100s' },
     { l:'Avg First Respond (Sec)',
-      v: waFirst === null ? '—' : '<span style="color:' + (waFirst <= 30 ? '#2e7d32' : '#b3261e') + ';font-weight:800">' + waFirst.toFixed(2) + 's</span>',
-      f:'Target 30s',
-      stat: waFirst === null ? null : { text: waFirst <= 30 ? 'Under target' : 'Over target', cls: waFirst <= 30 ? 'ok' : 'bad' } }
+      v: waFirst === null ? '—' : '<span style="color:' + (waFirst <= 30 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:800">' + waFirst.toFixed(2) + 's</span>',
+      f:'Target 30s' }
   ]);
   const opBox = $('opkpis');
   if(opBox){
@@ -870,7 +862,7 @@ function renderProject(){
   $('fte').innerHTML = (qs.length ? qs : ['AR','EN','CDM','OBS','WA','SU']).map(q => {
     const row = byQ[q];
     const v = row ? n(row.fte_pct) : null;
-    const col = v === null ? '#8a7f6d' : (v >= fteTarget ? '#2e7d32' : '#b3261e');
+    const col = v === null ? 'var(--ink3)' : (v >= fteTarget ? 'var(--ok)' : 'var(--bad)');
     return `<div class="qcell"><b>${q}</b><div class="qv" style="color:${col}">${row ? fmtPct(v) : '—'}</div><div class="qt">Target ${fteTarget}%</div></div>`;
   }).join('');
   const gca = projectGca();
@@ -923,8 +915,8 @@ function renderProject(){
   }
   if($('brandCompare')){
     $('brandCompare').innerHTML = withTarget.length ? withTarget.map(g =>
-      `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${bar(g.pct, 100, 140)}<span class="bval" style="color:${g.pct >= 100 ? '#2e7d32' : '#b3261e'}">${fmtPct(g.pct)}</span></div>`
-    ).join('') + `<div class="bfoot"><b>${under.length} of ${withTarget.length}</b> brands under target. Dashed marker is the 100% Target.</div>`
+      `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${bar(g.pct, 100, 140)}<span class="bval" style="color:${g.pct >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(g.pct)}</span></div>`
+    ).join('')
     : '<div class="empty">No brand has a target in the data yet.</div>';
   }
   if($('timeFloor')){
@@ -983,7 +975,7 @@ function renderAm(amKey){
       }).join('');
     }
   }
-  renderGcaPanel('agca', gcaForAgents(agents), 'Scoped to this account manager’s agents. Brands with no target show a dash.');
+  renderGcaPanel('agca', gcaForAgents(agents), 'Scoped to this account manager’s agents.');
   const hint = $('agcaHint'); if(hint) hint.textContent = 'target per brand · this AM only';
 }
 function renderTl(tlKey){
@@ -1016,7 +1008,7 @@ function renderTl(tlKey){
       }).join('');
     }
   }
-  renderGcaPanel('tlgca', gcaForAgents(agents), 'Scoped to this team leader’s agents. Brands with no target show a dash.');
+  renderGcaPanel('tlgca', gcaForAgents(agents), 'Scoped to this team leader’s agents.');
   const hint = $('tlgcaHint'); if(hint) hint.textContent = 'target per brand · this TL only';
 }
 function agentMatches(q){
