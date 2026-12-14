@@ -374,6 +374,7 @@ async function restAll(path){
 }
 function n(v){ if(v === null || v === undefined || v === '') return null; const x = Number(v); return isFinite(x) ? x : null; }
 function extra(r, k){ const e = r && r.extra; if(!e) return null; return n(e[k]); }
+function isAbsentOnly(r){ return n(r.absence_count) === 1 && n(r.calls_answered) === null && n(r.logged_in_sec) === null; }
 function sumBy(rows, f){ let s = 0; rows.forEach(r => { const v = f(r); if(v !== null && isFinite(v)) s += v; }); return s; }
 function wavg(rows, valF, wF){
   let sw = 0, sv = 0;
@@ -458,7 +459,7 @@ async function loadReference(){
   state.brands = cleanPeople(state.brandRows.map(b => b.brand).concat(state.agentBrand.map(b => b.brand)));
 }
 async function loadData(){
-  state.metrics = await restAll('/rest/v1/daily_agent_metrics?select=metric_date,agent_id,brand,calls_offered,calls_answered,talk_time_sec,hold_time_sec,acw_sec,aht_talk_sec,aht_calls,logged_in_sec,schedule_minutes,adherence_pct,utilization_pct,occupancy_pct,extra');
+  state.metrics = await restAll('/rest/v1/daily_agent_metrics?select=metric_date,agent_id,brand,absence_count,calls_offered,calls_answered,talk_time_sec,hold_time_sec,acw_sec,aht_talk_sec,aht_calls,logged_in_sec,schedule_minutes,adherence_pct,utilization_pct,occupancy_pct,extra');
   state.brandRows = await restAll('/rest/v1/daily_brand_metrics?select=metric_date,brand,orders,sales,gca_actual,gca_target,gca_pct');
   state.agentBrand = await restAll('/rest/v1/daily_agent_brand_metrics?select=metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls');
   state.fteRows = await restAll('/rest/v1/daily_queue_fte?select=metric_date,queue,required_fte,logged_hours,fte_pct');
@@ -476,6 +477,8 @@ function metricsFor(agentList){
   const ids = {}; agentList.forEach(a => { ids[a.id] = 1; });
   return M().filter(m => ids[m.agent_id]);
 }
+/* activity-only rows: an absence-only row (no calls, no logged time) is never activity */
+function activeOnly(rows){ return rows.filter(r => !isAbsentOnly(r)); }
 function brandTarget(brand){
   const daily = state.brandRows.filter(r => r.brand === brand && n(r.gca_target) !== null);
   if(daily.length){
@@ -584,7 +587,8 @@ function bar(value, target, max){
   return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:${colour}"></div><div class="bmark" style="left:${mark}%"></div></div>`;
 }
 function twelve(agentList){
-  const rs = metricsFor(agentList);
+  const all = metricsFor(agentList);
+  const rs = activeOnly(all);
   const ans = sumBy(rs, r => n(r.calls_answered));
   const sched = r => n(r.schedule_minutes);
   const gcaRows = gcaForAgents(agentList);
@@ -594,7 +598,7 @@ function twelve(agentList){
     calls: ans,
     aht: pooledAht(rs),
     gca: gcaRows.length ? wavg(gcaRows, g => g.pct, g => g.orders || 0) : null,
-    absence: null,
+    absence: all.some(r => n(r.absence_count) !== null) ? sumBy(all, r => n(r.absence_count)) : null,
     adh: wavg(rs, r => n(r.adherence_pct), sched),
     conf: wavg(rs, r => extra(r,'conformance_pct'), sched),
     occ: wavg(rs, r => n(r.occupancy_pct), sched),
@@ -628,7 +632,7 @@ function ahtChips(agentList){
 function twelveCells(t, agentList){
   const ahtCell = agentList && agentList.length ? ahtChips(agentList) : fmtSec(t.aht);
   const gcaCell = agentList && agentList.length ? gcaChips(agentList) : fmtPct(t.gca);
-  return `<td class="r">${ahtCell}</td><td>${gcaCell}</td><td class="r">—</td>
+  return `<td class="r">${ahtCell}</td><td>${gcaCell}</td><td class="r">${fmtInt(t.absence)}</td>
     <td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td><td class="r">${fmtPct(t.occ)}</td><td class="r">${fmtPct(t.util)}</td>
     <td class="r">${fmtInt(t.opm)}</td><td class="r">${fmtMoney(t.opc)}</td><td class="r">${fmtPct(t.shortPct)}</td><td class="r">${fmtPct(t.holdPct)}</td>`;
 }
@@ -869,7 +873,7 @@ function renderAm(amName){
   kpiRow('akpis', [
     { l:'AHT', v:t && t.aht !== null ? '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>' : '—', f:agents.length ? (agents.length + ' agents · pooled · ' + fmtInt(t.calls) + ' calls') : 'no agents on this account' },
     { l:'GCA', v:t ? fmtPct(t.gca) : '—', f:'' },
-    { l:'Absence count', v:'—', f:'' },
+    { l:'Absence count', v:t ? fmtInt(t.absence) : '—', f:'' },
     { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' },
     { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'' }
   ]);
@@ -898,7 +902,7 @@ function renderTl(tlName){
   kpiRow('tkpis', [
     { l:'AHT', v:t && t.aht !== null ? '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>' : '—', f:agents.length ? (agents.length + ' agents · pooled · ' + fmtInt(t.calls) + ' calls') : 'no agents under this team leader' },
     { l:'GCA', v:t ? fmtPct(t.gca) : '—', f:'' },
-    { l:'Absence count', v:'—', f:'' },
+    { l:'Absence count', v:t ? fmtInt(t.absence) : '—', f:'' },
     { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' },
     { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'' }
   ]);
