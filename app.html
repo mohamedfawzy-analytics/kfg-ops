@@ -9,7 +9,7 @@
 <script>(function(){try{var t=localStorage.getItem('kfg_theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
 <link rel="stylesheet" href="styles.css">
 <style>
-:root{--kval-ink:#241c12;--spark-fill:#f6dcc2;--spark-line:#c9743a;--chart-axis:#8a7f6d;--track:#efe7d7;--bar-ok:#3f8f5b;--bar-bad:#c0492e}
+:root{--acc:#e8792f;--kval-ink:#241c12;--spark-fill:#f6dcc2;--spark-line:#c9743a;--chart-axis:#8a7f6d;--track:#efe7d7;--bar-ok:#3f8f5b;--bar-bad:#c0492e}
 /* ink for the numbers he reads at a glance, themed */
 .kpi .kval{color:var(--kval-ink);font-weight:700}
 .qcell .qv{color:var(--kval-ink);font-weight:600}
@@ -28,24 +28,22 @@
 .kspark{flex:0 0 86px;width:86px;height:38px;align-self:center}
 .hlrow{padding:9px 0;border-bottom:1px solid #f2ead9}
 .hlrow:last-of-type{border-bottom:none}
-.hlrow .lbl{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:#33291c;font-weight:700}
-.hlrow .lbl em{font-style:normal;font-weight:600;color:#4a3f30}
+.hlrow .lbl{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--ink);font-weight:700}
+.hlrow .lbl em{font-style:normal;font-weight:600;color:var(--ink2)}
 .hlbar{height:6px;border-radius:3px;background:#efe7d7;margin-top:7px;overflow:hidden}
 .hlbar i{display:block;height:100%;border-radius:3px}
-.insight{margin-top:11px;padding-top:10px;border-top:1px dashed #e6dcc8;font-size:12px;line-height:1.45;color:#4a3f30}
-.insight b{color:#1d1509}
 .brow{display:grid;grid-template-columns:58px 1fr 62px;align-items:center;gap:10px;padding:6px 0}
-.bname{font-size:12.5px;font-weight:700;color:#33291c}
+.bname{font-size:12.5px;font-weight:700;color:var(--ink)}
 .btrack{position:relative;height:9px;background:#efe7d7;border-radius:5px}
 .bfill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
 .bmark{position:absolute;top:-4px;bottom:-4px;border-left:1px dashed #a8946f}
-.bval{font-size:12.5px;font-weight:700;text-align:right;color:#1d1509}
-.bfoot{margin-top:10px;padding-top:9px;border-top:1px dashed #e6dcc8;font-size:12px;color:#4a3f30}
-.bfoot b{color:#1d1509}
+.bval{font-size:12.5px;font-weight:700;text-align:right;color:var(--kval-ink)}
+.bfoot{margin-top:10px;padding-top:9px;border-top:1px dashed #e6dcc8;font-size:12px;color:var(--ink2)}
+.bfoot b{color:var(--ink)}
 .alrow{position:relative;display:grid;grid-template-columns:1fr auto;gap:10px;padding:11px 0 13px;border-bottom:1px solid #f2ead9}
 .alrow:last-child{border-bottom:none}
-.alname{font-size:14px;font-weight:700;color:#241c12}
-.alnum{font-size:14px;font-weight:700;color:#241c12;text-align:right}
+.alname{font-size:14px;font-weight:700;color:var(--kval-ink)}
+.alnum{font-size:14px;font-weight:700;color:var(--kval-ink);text-align:right}
 .alnum span{font-weight:400;font-size:11px;color:#8a7f6d;margin-left:5px}
 .albar{position:absolute;left:0;right:12%;bottom:5px;height:3px;background:#f0b27a;border-radius:2px;opacity:.5}
 
@@ -72,7 +70,7 @@
 .calpop{position:absolute;right:0;top:38px;z-index:40;background:#fffdf7;border:1px solid #e6dcc8;border-radius:12px;box-shadow:0 10px 30px rgba(60,45,25,.14);padding:10px;width:250px}
 .calpop.hidden{display:none}
 .calhead{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#2b2118;margin-bottom:6px}
-.calnav{border:none;background:#f5efe2;border-radius:6px;width:22px;height:22px;cursor:pointer;color:#4a3f30}
+.calnav{border:none;background:#f5efe2;border-radius:6px;width:22px;height:22px;cursor:pointer;color:var(--ink2)}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .caldow{font-size:9.5px;color:#9a8f7c;text-align:center}
 .cald{border:none;background:#f7f2e7;border-radius:6px;height:26px;font-size:11.5px;color:#2b2118;cursor:pointer}
@@ -80,12 +78,12 @@
 .cald.sel{background:#c9743a;color:#fff;font-weight:700}
 .cald.nodata{opacity:.28;cursor:default}
 .calfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#8a7f6d}
-.calclear{border:1px solid #e6dcc8;background:#fff;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:#4a3f30}
+.calclear{border:1px solid #e6dcc8;background:#fff;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:var(--ink2)}
 
 .krows{display:flex;flex-direction:column;gap:2px;margin-top:6px}
-.krows span{display:flex;justify-content:space-between;font-size:11.5px;color:#4a3f30}
+.krows span{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2)}
 .krows span i{font-style:normal;color:#6b5f4d}
-.krows span b{color:#1d1509}
+.krows span b{color:var(--ink)}
 .tbl td{vertical-align:top}
 
 .chips{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start}
@@ -95,58 +93,66 @@
 .chip.ok{background:#eef6ee;border-color:#d9e9d9;color:var(--ok)}
 .chip.bad{background:#fbefec;border-color:#f1dcd7;color:var(--bad)}
 .chip.na{background:#f6f2e8;border-color:#ece2cf;color:#8a7a5f}
-.alshare{font-size:11px;color:#6b5f4d;margin-left:6px;min-width:52px;text-align:right}
+.alshare{font-size:11px;color:var(--ink);margin-left:6px;min-width:52px;text-align:right}
 
 .qcell b{font-size:13px}
 .qcell .qv{font-size:17px}
 [data-theme="dark"]{
-  --bg:#0B0E13; --card:#141A22; --ink:#E8ECF2; --ink2:#8C99A9; --ink3:#8C99A9;
+  --bg:#0B0E13; --card:#141A22; --ink:#E8ECF2; --ink2:#E8ECF2; --ink3:#E8ECF2;
   --line:#1F2732; --line2:#232B36;
   --ok:#4CAF8E; --okbg:rgba(76,175,142,.12); --bad:#E06C6C; --badbg:rgba(224,108,108,.12);
-  --or1:#E8944B; --or2:#E8944B;
+  --or1:#E8944B; --or2:#E8944B; --acc:#E8944B;
   --kval-ink:#FFFFFF; --spark-fill:rgba(232,148,75,.16); --spark-line:#E8944B;
-  --chart-axis:#8C99A9; --track:#2A3340; --bar-ok:#E8944B; --bar-bad:#E8944B;
+  --chart-axis:#E8ECF2; --track:#2A3340; --bar-ok:#E8944B; --bar-bad:#E8944B;
   --shadow:none;
 }
 [data-theme="dark"] body{background:#0B0E13;background-image:none;background-attachment:scroll;color:#E8ECF2}
 [data-theme="dark"] .topbar{background:#11151C;border-color:#1E242E;backdrop-filter:none}
 [data-theme="dark"] .topbar .brand b{color:#E8ECF2}
-[data-theme="dark"] .topbar .brand span{color:#8C99A9}
+[data-theme="dark"] .topbar .brand span{color:#E8ECF2}
 [data-theme="dark"] .card,[data-theme="dark"] .kpi,[data-theme="dark"] .qcell,[data-theme="dark"] .calpop,
 [data-theme="dark"] .pillbox,[data-theme="dark"] .userchip{
-  background:#141A22;border-color:#1F2732;color:#E8ECF2;box-shadow:none;
+  background:#141A22;border-color:#1F2736;color:#E8ECF2;box-shadow:none;
 }
-[data-theme="dark"] .empty{background:#10151C;border-color:#232B36;color:#8C99A9}
+[data-theme="dark"] .empty{background:#10151C;border-color:#232B36;color:#E8ECF2}
+[data-theme="dark"] .amhead,[data-theme="dark"] .calpop{background:#141A22;border-color:#1F2736;box-shadow:none}
+[data-theme="dark"] .calnav,[data-theme="dark"] .cald,[data-theme="dark"] .calclear{background:#1A212B;border-color:#1F2736;color:#E8ECF2}
+[data-theme="dark"] .msg.info{background:#1A212B;color:#E8ECF2}
+[data-theme="dark"] .card,[data-theme="dark"] .kpi,[data-theme="dark"] .qcell,[data-theme="dark"] .amhead,
+[data-theme="dark"] .calpop,[data-theme="dark"] .topbar,[data-theme="dark"] .login-card{background-image:none;backdrop-filter:none}
 [data-theme="dark"] .card h3,[data-theme="dark"] .kval,[data-theme="dark"] .tbl td,[data-theme="dark"] .alnum,
-[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b{color:#E8ECF2}
+[data-theme="dark"] .hlrow .lbl,[data-theme="dark"] .row .v,[data-theme="dark"] .qcell .qv,[data-theme="dark"] .krows span b,
+[data-theme="dark"] .bname,[data-theme="dark"] .brow .bname,[data-theme="dark"] .qcell b,[data-theme="dark"] .alshare,
+[data-theme="dark"] .hlrow .lbl em,[data-theme="dark"] .krows span,[data-theme="dark"] .bval,
+[data-theme="dark"] .alname,[data-theme="dark"] .tbl th{color:#E8ECF2}
+[data-theme="dark"] .khead{color:#E8ECF2}
 [data-theme="dark"] .kpi .kval{color:#FFFFFF}
-[data-theme="dark"] .khead,[data-theme="dark"] .tbl th,[data-theme="dark"] .kfoot,[data-theme="dark"] .hint,
-[data-theme="dark"] .brow .bname,[data-theme="dark"] .bfoot,[data-theme="dark"] .krows span,[data-theme="dark"] .krows span i,
-[data-theme="dark"] .alshare,[data-theme="dark"] .qcell b,[data-theme="dark"] .qcell .qt,[data-theme="dark"] .brand span,
-[data-theme="dark"] .userchip span,[data-theme="dark"] .hlrow .lbl em{color:#8C99A9}
+[data-theme="dark"] .kfoot,[data-theme="dark"] .hint,[data-theme="dark"] .bfoot,[data-theme="dark"] .krows span i,
+[data-theme="dark"] .qcell .qt,[data-theme="dark"] .brand span,[data-theme="dark"] .userchip span,
+[data-theme="dark"] .alnum span{color:#E8ECF2}
 [data-theme="dark"] .khead .ico{background:#E8944B}
 [data-theme="dark"] .tbl tr,[data-theme="dark"] .tbl td,[data-theme="dark"] .tbl th,[data-theme="dark"] .row,[data-theme="dark"] .hlrow{border-color:#232B36}
 [data-theme="dark"] .btrack,[data-theme="dark"] .hlbar{background:#2A3340}
-[data-theme="dark"] .btrack .bmark{background:#8C99A9;box-shadow:0 0 0 1px rgba(11,14,19,.85)}
+[data-theme="dark"] .btrack .bmark{background:#E8ECF2;box-shadow:0 0 0 1px rgba(11,14,19,.85)}
 [data-theme="dark"] .chip.ok{background:rgba(76,175,142,.12);border-color:rgba(76,175,142,.25);color:#4CAF8E}
 [data-theme="dark"] .chip.bad{background:rgba(224,108,108,.12);border-color:rgba(224,108,108,.25);color:#E06C6C}
-[data-theme="dark"] .chip.na{background:#1A212B;border-color:#1F2732;color:#8C99A9}
+[data-theme="dark"] .chip.na{background:#1A212B;border-color:#1F2732;color:#E8ECF2}
 [data-theme="dark"] .chip i{color:inherit;opacity:.8}
 [data-theme="dark"] .kstat.ok{background:rgba(76,175,142,.12);border-color:rgba(76,175,142,.25);color:#4CAF8E}
 [data-theme="dark"] .kstat.bad{background:rgba(224,108,108,.12);border-color:rgba(224,108,108,.25);color:#E06C6C}
-[data-theme="dark"] .kstat.na{background:#1A212B;border-color:#1F2732;color:#8C99A9}
+[data-theme="dark"] .kstat.na{background:#1A212B;border-color:#1F2732;color:#E8ECF2}
 [data-theme="dark"] input,[data-theme="dark"] select,[data-theme="dark"] .signout{background:#1A212B;color:#E8ECF2;border-color:#1F2732}
 [data-theme="dark"] .tabs{background:#0D1117;border-color:#1F2732}
-[data-theme="dark"] .tab{color:#8C99A9}
+[data-theme="dark"] .tab{color:#E8ECF2}
 [data-theme="dark"] .tab.on{background:#E8944B;color:#0B0E13;box-shadow:none}
 [data-theme="dark"] .avatar{background:rgba(232,148,75,.12);color:#E8944B}
-[data-theme="dark"] .cald{color:#8C99A9}
+[data-theme="dark"] .cald{color:#E8ECF2}
 [data-theme="dark"] .cald.sel{background:rgba(232,148,75,.18);color:#E8944B}
 [data-theme="dark"] .login-card{background:#141A22;border-color:#1F2732}
 [data-theme="dark"] .albar{background:#E8944B;opacity:.55}
-[data-theme="dark"] svg text{fill:#8C99A9}
+[data-theme="dark"] svg text{fill:#E8ECF2}
 [data-theme="dark"] .banner{background:rgba(217,162,75,.12);border-color:rgba(217,162,75,.25);color:#D9A24B}
-[data-theme="dark"] .foot,[data-theme="dark"] .footright,[data-theme="dark"] .wrap > .foot{color:#8C99A9}
+[data-theme="dark"] .foot,[data-theme="dark"] .footright,[data-theme="dark"] .wrap > .foot{color:#E8ECF2}
 </style>
 </head>
 <body>
@@ -646,11 +652,11 @@ function lineChart(values, labels, colour, unit){
   const y = v => h - padB - ((v - min) / span) * (h - padT - padB);
   const poly = pts.map((p,i) => x(i).toFixed(1) + ',' + y(p.v).toFixed(1)).join(' ');
   const area = poly + ' ' + x(pts.length-1).toFixed(1) + ',' + (h-padB) + ' ' + padL + ',' + (h-padB);
-  const dots = pts.map((p,i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${colour}"/>`).join('');
+  const dots = pts.map((p,i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" style="fill:${colour}"/>`).join('');
   const first = pts[0], last = pts[pts.length-1];
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${h}px">
-    <polygon points="${area}" fill="${colour}" opacity=".10"/>
-    <polyline points="${poly}" fill="none" stroke="${colour}" stroke-width="2"/>
+    <polygon points="${area}" style="fill:${colour}" opacity=".10"/>
+    <polyline points="${poly}" fill="none" style="stroke:${colour}" stroke-width="2"/>
     ${dots}
     <text x="${padL-6}" y="${y(max).toFixed(1)+3}" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">${max.toFixed(1)}</text>
     <text x="${padL-6}" y="${y(min).toFixed(1)+3}" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">${min.toFixed(1)}</text>
@@ -855,15 +861,25 @@ function renderProject(){
       <div class="kspark">${sparkline(dailySeries(op, d => sumBy(d, r => n(r.op_cost))))}</div>
     </section>`;
   }
-  const byQ = {};
-  FT().forEach(r => { if(!byQ[r.queue] || String(r.metric_date) > String(byQ[r.queue].metric_date)) byQ[r.queue] = r; });
-  const qs = Object.keys(byQ).sort();
+  /* FTE is a rate over the selected range, not the last day's snapshot:
+     pooled as sum(fte_pct x required_fte) / sum(required_fte), falling back to a
+     plain mean when a queue has no required_fte weight. */
+  const fteAgg = {};
+  FT().forEach(r => {
+    if(!r.queue) return;
+    const v = n(r.fte_pct); if(v === null) return;
+    const a = fteAgg[r.queue] = fteAgg[r.queue] || { req:0, wsum:0, n:0, sum:0 };
+    const req = n(r.required_fte) || 0;
+    a.n++; a.sum += v;
+    if(req > 0){ a.req += req; a.wsum += v * req; }
+  });
+  const qs = Object.keys(fteAgg).sort();
   const fteTarget = globalTarget('fte_pct') || 99;
   $('fte').innerHTML = (qs.length ? qs : ['AR','EN','CDM','OBS','WA','SU']).map(q => {
-    const row = byQ[q];
-    const v = row ? n(row.fte_pct) : null;
+    const a = fteAgg[q];
+    const v = a ? (a.req > 0 ? a.wsum / a.req : (a.n ? a.sum / a.n : null)) : null;
     const col = v === null ? 'var(--ink3)' : (v >= fteTarget ? 'var(--ok)' : 'var(--bad)');
-    return `<div class="qcell"><b>${q}</b><div class="qv" style="color:${col}">${row ? fmtPct(v) : '—'}</div><div class="qt">Target ${fteTarget}%</div></div>`;
+    return `<div class="qcell"><b>${q}</b><div class="qv" style="color:${col}">${v === null ? '—' : fmtPct(v)}</div><div class="qt">Target ${fteTarget}%</div></div>`;
   }).join('');
   const gca = projectGca();
   renderGcaPanel('gca', gca.map(g => ({ brand:g.brand, pct:g.pct, target:100 })), '');
@@ -872,9 +888,7 @@ function renderProject(){
   const under = withTarget.filter(g => g.pct < 100);
   const overall = withTarget.length ? wavg(withTarget, g => g.pct, g => g.orders || 1) : null;
   if($('perfGauge')) $('perfGauge').innerHTML = overall === null ? 'No figures yet.' :
-    `<div style="font-size:34px;font-weight:800;color:#1d1509">${overall.toFixed(1)}%</div><div style="margin-top:6px">Order-weighted GCA across every brand with data.</div>`;
-  const fteRows = qs.map(q => ({ q, v: byQ[q] ? n(byQ[q].fte_pct) : null })).filter(x => x.v !== null);
-  const worstFte = fteRows.slice().sort((a,b) => a.v - b.v)[0];
+    `<div style="font-size:34px;font-weight:800;color:var(--kval-ink)">${overall.toFixed(1)}%</div><div style="margin-top:6px">Order-weighted GCA across every brand with data.</div>`;
   const hl = [];
   if(withTarget.length){
     const worst = withTarget.slice().sort((a,b) => a.pct - b.pct)[0];
@@ -886,24 +900,11 @@ function renderProject(){
     $('keyHigh').innerHTML = hl.length ? hl.map(h => {
       const pct = h.lower ? Math.min(100, h.target / (h.raw || 1) * 100) : Math.min(100, h.raw / h.target * 100);
       const met = h.lower ? h.raw <= h.target : h.raw >= h.target;
-      const col = met ? '#3f8f5b' : '#c0492e';
+      const col = met ? 'var(--ok)' : 'var(--bad)';
       return `<div class="hlrow"><div class="lbl"><span>${h.l}</span><em style="color:${col}">${h.v}</em></div>
-        <div class="hlbar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
-    }).join('') + '<div class="insight" id="insightLine"></div>' : 'No figures yet.';
+        <div class="hlbar"><i style="width:${pct}%;background:var(--bar-ok)"></i></div></div>`;
+    }).join('') : 'No figures yet.';
   }
-  const ins = [];
-  if(under.length && withTarget.length){
-    const worst = under.slice().sort((a,b) => a.pct - b.pct)[0];
-    const gap = (100 - worst.pct);
-    ins.push(`<b>${worst.brand}</b> is the furthest from target at <b>${fmtPct(worst.pct)}</b>, ${gap.toFixed(1)} points under 100%, over ${worst.orders ? Math.round(worst.orders) : 0} orders.`);
-    if(under.length > 1) ins.push(`${under.length} of ${withTarget.length} brands with a target are below 100%: ${under.map(u => u.brand).join(', ')}.`);
-  } else if(withTarget.length){
-    ins.push(`Every brand with a target is at or above 100% across the range.`);
-  }
-  if(worstFte && worstFte.v < fteTarget) ins.push(`${worstFte.q} is the only queue under the ${fteTarget}% floor at ${fmtPct(worstFte.v)}.`);
-  if(aht !== null) ins.push(aht <= ahtTarget ? `AHT is ${fmtSec(aht)}, inside the ${Math.round(ahtTarget)}s target.` : `AHT is ${fmtSec(aht)}, ${(aht - ahtTarget).toFixed(1)}s over the ${Math.round(ahtTarget)}s target.`);
-  const insEl = $('insightLine');
-  if(insEl) insEl.innerHTML = ins.length ? ins.slice(0, 2).join(' ') : 'Nothing is off target in the selected range.';
   if($('trend')){
     const days = {};
     M().forEach(r => { days[String(r.metric_date)] = 1; });
@@ -911,7 +912,7 @@ function renderProject(){
     const ahtSeries = dayKeys.map(d => pooledAht(M().filter(r => String(r.metric_date) === d)));
     const gcaSeries = dayKeys.map(d => { const rs = B().filter(b => String(b.metric_date) === d); return rs.length ? wavg(rs, b => n(b.gca_pct), b => n(b.orders)) : null; });
     $('trend').innerHTML =
-      `<div><div class="khead" style="margin-bottom:4px">AHT · seconds, lower is better</div>${lineChart(ahtSeries, dayKeys, '#c0492e')}</div>`;
+      `<div><div class="khead" style="margin-bottom:4px">AHT · seconds, lower is better</div>${lineChart(ahtSeries, dayKeys, 'var(--acc)')}</div>`;
   }
   if($('brandCompare')){
     $('brandCompare').innerHTML = withTarget.length ? withTarget.map(g =>
@@ -936,8 +937,7 @@ function renderProject(){
     });
     $('timeFloor').innerHTML =
       `<div class="brow"><span class="bname">Occupancy</span>${bar(occ, 60, 100)}<span class="bval">${fmtPct(occ)}</span></div>
-       <div class="brow"><span class="bname">Utilization</span>${bar(util, 80, 100)}<span class="bval">${fmtPct(util)}</span></div>
-       <div class="bfoot">Occupancy spread: <b>${under40}</b> agents under 40%, <b>${mid}</b> between 40% and 60%, <b>${over60}</b> above 60%. Utilization: <b>${util80}</b> of <b>${active}</b> active agents at 80% or more.</div>`;
+       <div class="brow"><span class="bname">Utilization</span>${bar(util, 80, 100)}<span class="bval">${fmtPct(util)}</span></div>`;
   }
   if($('activityLog')){
     const sorted = sortBrands(gca).slice(0, 6);
