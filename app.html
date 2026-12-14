@@ -371,10 +371,45 @@ function wireCalendar(){
   });
 }
 
-function api(path, opts){
-  return fetch(CFG.supabaseUrl + path, Object.assign({
+let refreshing = null;
+function signOutNow(){
+  try{ localStorage.removeItem('kfg_session'); }catch(e){}
+  location.replace('index.html');
+}
+async function refreshSession(){
+  if(refreshing) return refreshing;
+  refreshing = (async () => {
+    if(!S || !S.refresh_token) return false;
+    try{
+      const r = await fetch(CFG.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+        method:'POST',
+        headers:{ 'apikey':CFG.publishableKey, 'Content-Type':'application/json' },
+        body: JSON.stringify({ refresh_token: S.refresh_token })
+      });
+      if(!r.ok) return false;
+      const j = await r.json();
+      if(!j || !j.access_token) return false;
+      S.access_token = j.access_token;
+      if(j.refresh_token) S.refresh_token = j.refresh_token;
+      try{ localStorage.setItem('kfg_session', JSON.stringify(S)); }catch(e){}
+      return true;
+    }catch(e){ return false; }
+  })();
+  return refreshing;
+}
+async function api(path, opts){
+  const cfg = Object.assign({
     headers:{ 'apikey':CFG.publishableKey, 'Authorization':'Bearer '+S.access_token, 'Content-Type':'application/json' }
-  }, opts||{}));
+  }, opts||{});
+  let r = await fetch(CFG.supabaseUrl + path, cfg);
+  if(r.status === 401){
+    const ok = await refreshSession();
+    if(!ok){ signOutNow(); return r; }
+    cfg.headers.Authorization = 'Bearer ' + S.access_token;
+    r = await fetch(CFG.supabaseUrl + path, cfg);
+    if(r.status === 401) signOutNow();
+  }
+  return r;
 }
 async function restGet(path){
   try{
