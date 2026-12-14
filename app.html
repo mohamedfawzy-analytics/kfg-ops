@@ -127,6 +127,9 @@
 [data-theme="dark"] .cald.sel{background:#3a2a1d;color:#f2ece2}
 [data-theme="dark"] .login-card{background:#1d1915;border-color:#2f2721}
 [data-theme="dark"] .albar{background:#8a4a24}
+.kstat{display:inline-block;margin-top:6px;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px}
+.kstat.ok{background:#eef6ee;color:#2e7d32}
+.kstat.bad{background:#fbefec;color:#b3261e}
 </style>
 </head>
 <body>
@@ -682,6 +685,7 @@ function kpiRow(el, cards){
         <div class="khead"><span class="ico"></span>${c.l}</div>
         ${c.rows ? '<div class="krows">' + c.rows.map(r => `<span><i>${r.k}</i><b>${r.v}</b></span>`).join('') + '</div>' : `<div class="kval">${c.v}</div>`}
         <div class="kfoot">${c.f}</div>
+        ${c.stat ? `<div class="kstat ${c.stat.cls}">${c.stat.text}</div>` : ''}
       </div>
       ${c.donut ? c.donut : (c.spark ? sparkline(c.spark) : '')}
     </section>`).join('');
@@ -764,11 +768,17 @@ function renderProject(){
     { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered',
       donut:donut(waOffered ? waAnswered/waOffered*100 : 0, '#c9743a', '') },
     { l:'Avg Responded Per Reply (Sec)',
-      v:'<span style="color:#2e7d32;font-weight:600">38.02s</span>',
-      f:'Target 100s',
-      donut:donut(38.02, '#3f8f5b', '') },
-    { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'Target 30s',
-      donut:donut(waFirst === null ? 0 : Math.min(100, waFirst/30*100), waFirst !== null && waFirst <= 30 ? '#3f8f5b' : '#c0492e', '') }
+      v:'<span style="color:#2e7d32;font-weight:800">38.02s</span>',
+      f:'Target 100s · 62% under',
+      stat:{ text:'Under target', cls:'ok' },
+      spark:dailySeries(wa, d => { let t = 0, rep = 0;
+        d.forEach(x => { const a = n(x.agent_respond_sec_total), b = n(x.avg_agent_respond_sec); if(a && b){ t += a; rep += a / b; } });
+        return rep ? t / rep : null; }) },
+    { l:'Avg First Respond (Sec)',
+      v: waFirst === null ? '—' : '<span style="color:' + (waFirst <= 30 ? '#2e7d32' : '#b3261e') + ';font-weight:800">' + waFirst.toFixed(2) + 's</span>',
+      f:'Target 30s · ' + (waFirst === null ? '—' : Math.abs(100 - waFirst/30*100).toFixed(0) + '% ' + (waFirst <= 30 ? 'under' : 'over')),
+      stat: waFirst === null ? null : { text: waFirst <= 30 ? 'Under target' : 'Over target', cls: waFirst <= 30 ? 'ok' : 'bad' },
+      spark:dailySeries(wa, d => { const a = sumBy(d, r => n(r.answered)); return a ? sumBy(d, r => n(r.first_response_sec_total)) / a : null; }) }
   ]);
   const opBox = $('opkpis');
   if(opBox){
