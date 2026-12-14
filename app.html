@@ -72,6 +72,12 @@
 .cald.nodata{opacity:.28;cursor:default}
 .calfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:#8a7f6d}
 .calclear{border:1px solid #e6dcc8;background:#fff;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:#4a3f30}
+
+.krows{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.krows span{display:flex;justify-content:space-between;font-size:11.5px;color:#4a3f30}
+.krows span i{font-style:normal;color:#6b5f4d}
+.krows span b{color:#1d1509}
+.tbl td{vertical-align:top}
 </style>
 </head>
 <body>
@@ -578,7 +584,7 @@ function kpiRow(el, cards){
     <section class="card kpi">
       <div class="kmain">
         <div class="khead"><span class="ico"></span>${c.l}</div>
-        <div class="kval">${c.v}</div>
+        ${c.rows ? '<div class="krows">' + c.rows.map(r => `<span><i>${r.k}</i><b>${r.v}</b></span>`).join('') + '</div>' : `<div class="kval">${c.v}</div>`}
         <div class="kfoot">${c.f}</div>
       </div>
       ${c.donut ? c.donut : (c.spark ? sparkline(c.spark) : '')}
@@ -745,10 +751,10 @@ function renderAm(amName){
   const t = agents.length ? twelve(agents) : null;
   kpiRow('akpis', [
     { l:'AHT', v:t && t.aht !== null ? '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>' : '—', f:agents.length ? (agents.length + ' agents · pooled · ' + fmtInt(t.calls) + ' calls') : 'no agents on this account' },
-    { l:'GCA', v:t ? fmtPct(t.gca) : '—', f:'across brands, order-weighted' },
-    { l:'Absence count', v:'—', f:'no absence column in the import' },
-    { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'weighted by scheduled minutes' },
-    { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'weighted by scheduled minutes' }
+    { l:'GCA', rows:gcaForAgents(agents).map(g => ({ k:g.brand, v:fmtPct(g.pct) })), f:'' },
+    { l:'Absence count', v:'—', f:'' },
+    { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' },
+    { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'' }
   ]);
   $('akpis').style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))';
   const tls = agents.filter(a => agents.some(x => x.team_leader_id === a.id));
@@ -759,7 +765,8 @@ function renderAm(amName){
     } else {
       body.innerHTML = tls.map(tl => {
         const t = twelve(agentsOfTl(tl));
-        return `<tr><td>${tl.name}</td><td class="r" ${ahtAttr(t.aht)}>${fmtSec(t.aht)}</td><td class="r">${fmtPct(t.gca)}</td>
+        const brands = gcaForAgents(agentsOfTl(tl)).map(g => `${g.brand} ${g.pct === null ? '—' : g.pct.toFixed(1) + '%'}`).join(' · ');
+        return `<tr><td>${tl.name}</td><td class="r" ${ahtAttr(t.aht)}>${fmtSec(t.aht)}</td><td>${brands || '—'}</td>
           <td class="r">—</td><td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td></tr>`;
       }).join('');
     }
@@ -773,10 +780,10 @@ function renderTl(tlName){
   const t = agents.length ? twelve(agents) : null;
   kpiRow('tkpis', [
     { l:'AHT', v:t && t.aht !== null ? '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>' : '—', f:agents.length ? (agents.length + ' agents · pooled · ' + fmtInt(t.calls) + ' calls') : 'no agents under this team leader' },
-    { l:'GCA', v:t ? fmtPct(t.gca) : '—', f:'across brands, order-weighted' },
-    { l:'Absence count', v:'—', f:'no absence column in the import' },
-    { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'weighted by scheduled minutes' },
-    { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'weighted by scheduled minutes' }
+    { l:'GCA', rows:gcaForAgents(agents).map(g => ({ k:g.brand, v:fmtPct(g.pct) })), f:'' },
+    { l:'Absence count', v:'—', f:'' },
+    { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' },
+    { l:'Conformance', v:t ? fmtPct(t.conf) : '—', f:'' }
   ]);
   $('tkpis').style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))';
   const body = $('tlAgentsBody');
