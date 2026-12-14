@@ -171,18 +171,20 @@
             <div id="ahtBrand"></div>
           </section>
         </div>
-        <div style="display:grid;grid-template-columns:minmax(0,1.2fr) 260px minmax(0,1fr);gap:13px;margin-top:13px;align-items:start">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:13px;align-items:start">
           <div class="col" style="gap:13px">
             <section class="card" style="margin:0">
               <div class="hd"><h3>Performance over time</h3><span class="hint"></span></div>
               <div id="trend" style="padding:0"></div>
             </section>
-            <section class="card" style="margin:0">
-              <div class="hd"><h3>Time on the floor</h3><span class="hint"></span></div>
-              <div id="timeFloor"></div>
-            </section>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:13px;align-items:start">
+              <section class="card" style="margin:0">
+                <div class="hd"><h3>Time on the floor</h3><span class="hint"></span></div>
+                <div id="timeFloor"></div>
+              </section>
+              <div class="kpis" id="opkpis" style="grid-template-columns:minmax(0,1fr);margin:0"></div>
+            </div>
           </div>
-          <div class="kpis" id="opkpis" style="grid-template-columns:minmax(0,1fr);margin:0"></div>
           <section class="card" style="margin:0">
             <div class="hd"><h3>Activity log</h3><span class="hint"></span></div>
             <div id="activityLog"></div>
