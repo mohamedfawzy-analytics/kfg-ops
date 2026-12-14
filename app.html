@@ -57,10 +57,23 @@
 
   <!-- AM -->
   <section id="v-am" class="view hidden">
+    <div class="amhead">
+      <label for="amSelect">Account manager</label>
+      <select id="amSelect" disabled><option>Loading account managers…</option></select>
+      <span class="amhint" id="amHint">The list comes from your data, so no names sit in the page.</span>
+    </div>
     <div class="kpis" id="akpis"></div>
-    <div class="grid2" style="margin-top:13px">
-      <section class="card"><div class="hd"><h3>Your portfolio</h3><span class="hint">people</span></div><div class="empty">Waiting for data.</div></section>
-      <section class="card"><div class="hd"><h3>Team leaders under you</h3><span class="hint">own numbers vs project</span></div><div class="empty">Waiting for data.</div></section>
+    <div style="display:flex;flex-direction:column;gap:13px;margin-top:13px">
+      <section class="card">
+        <div class="hd"><h3>Your portfolio</h3><span class="hint">only your people</span></div>
+        <table class="tbl"><thead><tr><th>Account manager</th><th class="r">Agents</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">AHT Without CDM</th><th class="r">Addh</th><th class="r">Conf</th></tr></thead>
+        <tbody><tr><td class="none" colspan="7">No rows yet. They appear once the import runs and row-level security lets you see your own portfolio.</td></tr></tbody></table>
+      </section>
+      <section class="card">
+        <div class="hd"><h3>Team leaders under you</h3><span class="hint">their numbers vs the project</span></div>
+        <table class="tbl"><thead><tr><th>Team leader</th><th class="r">Agents</th><th class="r">Answered</th><th class="r">AHT Without CDM</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
+        <tbody><tr><td class="none" colspan="7">No rows yet.</td></tr></tbody></table>
+      </section>
     </div>
   </section>
 
@@ -69,7 +82,8 @@
     <div class="kpis" id="tkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
-      <div class="empty">Waiting for data.</div>
+      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT Without CDM</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
+      <tbody><tr><td class="none" colspan="8">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -78,7 +92,8 @@
     <div class="kpis" id="gkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Your day by day</h3><span class="hint">only your own numbers</span></div>
-      <div class="empty" style="padding:34px 16px">Your daily series appears here once data is imported.</div>
+      <table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT Without CDM</th><th class="r">Addh</th></tr></thead>
+      <tbody><tr><td class="none" colspan="4">Your daily rows appear here once data is imported. Nobody else's numbers are on this screen.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -143,7 +158,7 @@ function renderEmpty(){
   kpiRow('pkpis', [
     {l:'Offered calls', v:'—', f:'waiting for data'},
     {l:'Answered (ACD)', v:'—', f:'waiting for data'},
-    {l:'AHT without CDM', v:'—', f:'waiting for data'}
+    {l:'AHT Without CDM', v:'—', f:'waiting for data'}
   ]);
   kpiRow('akpis', [
     {l:'Your agents', v:'—', f:'waiting for data'},
@@ -157,13 +172,22 @@ function renderEmpty(){
   ]);
   kpiRow('gkpis', [
     {l:'Your calls answered', v:'—', f:'waiting for data'},
-    {l:'Your AHT', v:'—', f:'waiting for data'},
+    {l:'Your AHT Without CDM', v:'—', f:'waiting for data'},
     {l:'Your adherence', v:'—', f:'waiting for data'}
   ]);
   $('fte').innerHTML = ['AR','EN','CDM','OBS','WA','SU'].map(q =>
     `<div class="qcell"><b>${q}</b><div class="qv">—</div><div class="qt">target 99%</div></div>`).join('');
   $('gca').innerHTML = ['PH','BK','KB&amp;FF','TB','SW','APB'].map(b =>
     `<div class="row"><span class="n">${b}</span><span class="v">— <span style="font-weight:400;color:#b8ae9d">/ 100%</span></span></div>`).join('');
+}
+function renderAmSelect(){
+  const sel = document.getElementById('amSelect');
+  if(!sel) return;
+  const list = (state.ams && state.ams.length) ? state.ams : [];
+  if(!list.length){ sel.innerHTML = '<option>No account managers loaded</option>'; sel.disabled = true; return; }
+  sel.disabled = false;
+  sel.innerHTML = list.map(a => `<option value="${a}">${a}</option>`).join('');
+  document.getElementById('amHint').textContent = 'Portfolio below follows the selected account manager.';
 }
 function renderIdentity(){
   const email = (state.me && state.me.email) || (S.user && S.user.email) || 'signed in';
@@ -202,7 +226,7 @@ async function boot(){
     const res = await probeTable(t);
     if(res && res.rows > 0){ ready = true; state.reachable.push(t); break; }
   }
-  renderIdentity(); renderEmpty(); renderTabs();
+  renderIdentity(); renderEmpty(); renderAmSelect(); renderTabs();
   $('period').textContent = 'Dec 2026';
   const who = state.role ? ('Signed in as ' + state.role.replace('_',' ') + '.') : 'Signed in, role not assigned yet.';
   $('bannerText').innerHTML = '<b>' + (ready ? 'Connected to kfg-ops.' : 'Connected to kfg-ops · no data imported yet.') + '</b> ' +
