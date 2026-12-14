@@ -56,7 +56,12 @@
 .brow{padding:4px 0}
 .alrow{padding:8px 0 10px}
 .bfoot{margin-top:7px;padding-top:7px}
-.kpi .kval{font-size:26px}
+.kpi{padding:10px 12px}
+.kpi .kval{font-size:22px;margin-top:5px}
+.kpi .kfoot{font-size:10.5px;margin-top:3px}
+.khead{font-size:9.5px}
+.kdonut{width:62px;height:62px;flex:0 0 62px;align-self:center}
+.kspark{width:70px;flex:0 0 70px;height:30px}
 .kdonut{width:74px;height:74px;flex:0 0 74px;align-self:center}
 
 .calwrap{position:relative}
@@ -113,9 +118,9 @@
         </section>
       </div>
       <div class="col">
-        <div class="kpis" id="pkpis"></div>
+        <div class="kpis" id="pkpis" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
         <div class="kpis" id="wakpis" style="margin-top:13px;grid-template-columns:repeat(3,minmax(0,1fr))"></div>
-        <div class="kpis" id="opkpis" style="margin-top:13px;grid-template-columns:repeat(2,minmax(0,240px));justify-content:start"></div>
+        <div class="kpis" id="opkpis" style="margin-top:13px;grid-template-columns:minmax(0,420px)"></div>
         <section class="card">
           <div class="hd"><h3>FTE % by queue</h3><span class="hint">Target 99% each</span></div>
           <div class="qrow" id="fte"></div>
@@ -678,11 +683,16 @@ function renderProject(){
   const offered = sumBy(rows, r => n(r.calls_offered));
   const answered = sumBy(rows, r => n(r.calls_answered));
   const aht = pooledAht(rows);
+  const shortCalls = sumBy(rows, r => extra(r,'short_calls'));
+  const holdSec = sumBy(rows, r => n(r.hold_time_sec));
+  const logged = sumBy(rows, r => n(r.logged_in_sec));
   const ahtTarget = globalTarget('aht_sec') || 150;
   kpiRow('pkpis', [
     { l:'Offered calls', v:fmtInt(offered), f:'', spark:dailySeries(rows, d => sumBy(d, r => n(r.calls_offered))) },
     { l:'Answered (ACD)', v:fmtInt(answered), f:offered ? (answered/offered*100).toFixed(1) + '% of offered' : '—', spark:dailySeries(rows, d => sumBy(d, r => n(r.calls_answered))) },
-    { l:'AHT', v:aht === null ? '—' : '<span ' + ahtAttr(aht) + '>' + fmtSec(aht) + '</span>', f:'Target ' + Math.round(ahtTarget) + 's', spark:dailySeries(rows, d => pooledAht(d)) }
+    { l:'AHT', v:aht === null ? '—' : '<span ' + ahtAttr(aht) + '>' + fmtSec(aht) + '</span>', f:'Target ' + Math.round(ahtTarget) + 's', spark:dailySeries(rows, d => pooledAht(d)) },
+    { l:'Short calls', v:fmtInt(shortCalls), f:answered ? (shortCalls / answered * 100).toFixed(2) + '% of answered' : '', spark:dailySeries(rows, d => sumBy(d, r => extra(r,'short_calls'))) },
+    { l:'Hold time', v:holdSec ? (holdSec / 3600).toFixed(1) + 'h' : '—', f:logged ? (holdSec / logged * 100).toFixed(2) + '% of logged in' : '', spark:dailySeries(rows, d => sumBy(d, r => n(r.hold_time_sec))) }
   ]);
   /* WhatsApp and OP cards: pooled, each carrying its own covered range */
   const wa = WA();
@@ -706,10 +716,18 @@ function renderProject(){
     { l:'Avg First Respond (Sec)', v:waFirst === null ? '—' : '<span ' + ahtAttr30(waFirst) + '>' + waFirst.toFixed(2) + 's</span>', f:'Target 30s',
       donut:donut(waFirst === null ? 0 : Math.min(100, waFirst/30*100), waFirst !== null && waFirst <= 30 ? '#3f8f5b' : '#c0492e', waFirst === null ? '—' : waFirst.toFixed(1)) }
   ]);
-  kpiRow('opkpis', [
-    { l:'Operators', v:fmtInt(sumBy(op, r => n(r.operators))), f:'', spark:dailySeries(op, d => sumBy(d, r => n(r.operators))) },
-    { l:'Cost', v:fmtMoney(sumBy(op, r => n(r.op_cost))), f:'', spark:dailySeries(op, d => sumBy(d, r => n(r.op_cost))) }
-  ]);
+  const opBox = $('opkpis');
+  if(opBox){
+    const ops = sumBy(op, r => n(r.operators));
+    const cost = sumBy(op, r => n(r.op_cost));
+    opBox.innerHTML = `<section class="card kpi" style="grid-column:span 2">
+      <div class="kmain" style="display:flex;gap:34px;align-items:flex-start;flex-wrap:wrap">
+        <div><div class="khead"><span class="ico"></span>Operators</div><div class="kval">${fmtInt(ops)}</div></div>
+        <div><div class="khead"><span class="ico"></span>Cost</div><div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div></div>
+      </div>
+      <div class="kspark">${sparkline(dailySeries(op, d => sumBy(d, r => n(r.op_cost))))}</div>
+    </section>`;
+  }
   const byQ = {};
   FT().forEach(r => { if(!byQ[r.queue] || String(r.metric_date) > String(byQ[r.queue].metric_date)) byQ[r.queue] = r; });
   const qs = Object.keys(byQ).sort();
