@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign in · Fawzy Workspace</title>
-<link rel="stylesheet" href="styles.css?v=e3cef25d">
+<link rel="stylesheet" href="styles.css?v=926935b2">
 </head>
 <body>
 <div class="login-wrap">
   <div class="login-card">
+    <div class="ring" aria-hidden="true"><i></i></div>
     <div class="login-brand">
       <div class="logo" style="font-size:14px;letter-spacing:-.3px">MF</div>
       <div class="brand"><b>Fawzy Workspace</b><span>Data &amp; Reporting</span></div>
@@ -27,6 +28,7 @@
       <button class="primary" id="go" type="submit">Sign in</button>
       <div class="msg" id="msg"></div>
     </form>
+    <div class="login-ok" id="ok" aria-hidden="true"><i></i><b>Login Successful</b></div>
     <div class="login-foot">
       Access is limited to your own numbers and the people who report to you.<br>
       If you cannot sign in, ask for your account to be created.
@@ -81,7 +83,10 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
       expires_at: Date.now() + (body.expires_in||3600)*1000,
       user: body.user || {}
     }));
-    location.replace('app.html');
+    const card = document.querySelector('.login-card');
+    card.classList.add('ok');
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function(){ location.replace('app.html'); }, reduce ? 60 : 900);
   }catch(err){
     show('Could not reach the server. Check the connection and try again.', 'err');
     btn.disabled = false;
