@@ -16,7 +16,14 @@ a{color:inherit}
 .brand span{display:block;font-size:8.5px;letter-spacing:.16em;color:var(--ink3);text-transform:uppercase;margin-top:2px}
 
 /* ---------- login ---------- */
-.login-wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden;isolation:isolate}
+/* slow cream drift behind the sign-in card: transform only, no repaint */
+.login-wrap::before{content:"";position:absolute;inset:-15%;z-index:-1;pointer-events:none;
+  background:radial-gradient(58% 52% at 22% 18%,#fdf7ec 0,rgba(253,247,236,0) 72%),
+             radial-gradient(55% 50% at 78% 74%,#f0e3cc 0,rgba(240,227,204,0) 72%);
+  animation:creamDrift 56s ease-in-out infinite;will-change:transform}
+@keyframes creamDrift{0%,100%{transform:translate3d(-1.6%,-1%,0) scale(1.06)}50%{transform:translate3d(1.6%,1%,0) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.login-wrap::before{animation:none;transform:scale(1.06)}}
 .login-card{width:100%;max-width:392px;background:var(--card);border:1px solid var(--line);border-radius:18px;
   box-shadow:var(--shadow);padding:30px 30px 26px}
 .login-brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
