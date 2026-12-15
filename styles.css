@@ -29,30 +29,36 @@ a{color:inherit}
 .login-brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
 
 /* sign-in card: brand glow on hover/focus, green success state (transform/opacity only) */
-.login-card{position:relative;overflow:hidden;transition:box-shadow .35s ease,border-color .35s ease}
-.login-card:hover{box-shadow:0 0 0 1px rgba(232,121,47,.20),0 10px 30px rgba(232,121,47,.14)}
-.login-card:focus-within{border-color:#f0c9a6;box-shadow:0 0 0 1px rgba(232,121,47,.30),0 0 22px rgba(232,121,47,.20),0 10px 30px rgba(70,45,20,.07)}
-.login-card.ok{border-color:#00ff88;box-shadow:0 0 0 3px #00ff88,0 0 30px rgba(0,255,136,.5),0 0 90px rgba(0,255,136,.28)}
+.login-card{position:relative;overflow:hidden;transition:box-shadow .35s ease,border-color .35s ease;
+  border-color:#f3d6b6;
+  box-shadow:0 0 0 1px rgba(232,121,47,.34),0 0 24px rgba(232,121,47,.34),0 0 62px rgba(232,121,47,.20),0 14px 34px rgba(120,70,25,.10)}
+.login-card:hover{box-shadow:0 0 0 1px rgba(232,121,47,.45),0 0 30px rgba(232,121,47,.42),0 0 76px rgba(232,121,47,.26),0 14px 34px rgba(120,70,25,.10)}
+.login-card:focus-within{border-color:#f0b688;box-shadow:0 0 0 1px rgba(232,121,47,.5),0 0 30px rgba(232,121,47,.45),0 0 80px rgba(232,121,47,.28),0 14px 34px rgba(70,45,20,.10)}
+.login-card.ok{border-color:#00ff88;background:linear-gradient(160deg,#127d4f,#08583a);
+  box-shadow:0 0 0 3px #00ff88,0 0 30px rgba(0,255,136,.5),0 0 90px rgba(0,255,136,.28)}
+.login-card.ok > .ring::after{background:linear-gradient(160deg,#127d4f,#08583a)}
 /* page wash behind the card during the success moment */
 .login-wrap > .wash{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;
   background:radial-gradient(64% 52% at 50% 42%,rgba(0,255,136,.26) 0,rgba(0,255,136,.10) 48%,rgba(0,255,136,0) 74%)}
 .login-wrap.ok > .wash{opacity:1}
 .login-card.ok > .login-brand,.login-card.ok > h1,.login-card.ok > p.sub,.login-card.ok > form,.login-card.ok > .login-foot{opacity:0;transition:opacity .18s ease}
-.login-ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+.login-ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 6px;
   opacity:0;transform:scale(.97);pointer-events:none;
   transition:opacity .22s ease,transform .22s ease}
 .login-card.ok .login-ok{opacity:1;transform:scale(1)}
 .login-ok svg{width:86px;height:86px;overflow:visible;opacity:0;transform:scale(.5);
   transition:opacity .2s ease,transform .38s cubic-bezier(.2,.9,.3,1.5);filter:drop-shadow(0 0 14px rgba(0,255,136,.55))}
 .login-card.ok .login-ok svg{opacity:1;transform:scale(1)}
-.login-ok svg .disc{fill:#00d97a;stroke:none}
+.login-ok svg .disc{fill:#00e57e;stroke:none}
 .login-ok svg .tick{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;
   stroke-dasharray:48;stroke-dashoffset:48}
 .login-card.ok .login-ok svg .tick{animation:tickDraw .45s .18s ease-out forwards}
 @keyframes tickDraw{to{stroke-dashoffset:0}}
-.login-ok b{font-size:14px;font-weight:600;color:#0b8a52;letter-spacing:.01em;opacity:0;transform:translateY(6px);
-  transition:opacity .25s .2s ease,transform .25s .2s ease}
-.login-card.ok .login-ok b{opacity:1;transform:translateY(0)}
+.login-ok b{font-size:clamp(30px,9.7vw,38px);line-height:1.12;font-weight:800;color:#fff;letter-spacing:-.01em;
+  text-align:center;max-width:100%;white-space:nowrap;opacity:0;transform:translateY(10px) scale(.8);
+  text-shadow:0 0 22px rgba(0,255,140,.55),0 2px 10px rgba(0,45,26,.45);
+  transition:opacity .28s .42s ease,transform .5s .42s cubic-bezier(.2,.9,.3,1.4)}
+.login-card.ok .login-ok b{opacity:1;transform:translateY(0) scale(1)}
 /* sparks drifting around the card during the success moment */
 .login-wrap > .sparks{position:absolute;left:50%;top:50%;width:min(540px,100%);height:min(800px,100%);z-index:3;
   transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .3s ease}
