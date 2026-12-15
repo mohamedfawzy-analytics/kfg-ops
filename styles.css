@@ -27,6 +27,24 @@ a{color:inherit}
 .login-card{width:100%;max-width:392px;background:var(--card);border:1px solid var(--line);border-radius:18px;
   box-shadow:var(--shadow);padding:30px 30px 26px}
 .login-brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+
+/* sign-in card: brand glow on hover/focus, green success state (transform/opacity only) */
+.login-card{position:relative;overflow:hidden;transition:box-shadow .35s ease,border-color .35s ease}
+.login-card:hover{box-shadow:0 0 0 1px rgba(232,121,47,.20),0 10px 30px rgba(232,121,47,.14)}
+.login-card:focus-within{border-color:#f0c9a6;box-shadow:0 0 0 1px rgba(232,121,47,.30),0 0 22px rgba(232,121,47,.20),0 10px 30px rgba(70,45,20,.07)}
+.login-card.ok{border-color:#2f7d5d;box-shadow:0 0 0 1px rgba(47,125,93,.45),0 0 30px rgba(47,125,93,.32)}
+.login-card.ok > .login-brand,.login-card.ok > h1,.login-card.ok > p.sub,.login-card.ok > form,.login-card.ok > .login-foot{opacity:0;transition:opacity .18s ease}
+.login-ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  opacity:0;transform:scale(.97);pointer-events:none;
+  transition:opacity .22s ease,transform .22s ease}
+.login-card.ok .login-ok{opacity:1;transform:scale(1)}
+.login-ok i{position:relative;display:block;width:56px;height:56px;border-radius:50%;background:#2f7d5d;
+  opacity:0;transform:scale(.4);transition:opacity .2s ease,transform .34s cubic-bezier(.2,.9,.3,1.4)}
+.login-card.ok .login-ok i{opacity:1;transform:scale(1)}
+.login-ok i::after{content:"";position:absolute;left:18px;top:19px;width:22px;height:11px;
+  border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg)}
+.login-ok b{font-size:13px;font-weight:600;color:#2f7d5d;letter-spacing:.01em}
+@media (prefers-reduced-motion:reduce){.login-card,.login-ok,.login-ok i{transition:none}}
 .login-card h1{font-size:19px;margin:0 0 6px;letter-spacing:-.3px}
 .login-card p.sub{margin:0 0 22px;font-size:12px;color:var(--ink3);line-height:1.5}
 label{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:0 0 6px}
