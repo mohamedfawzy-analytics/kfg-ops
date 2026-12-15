@@ -32,31 +32,55 @@ a{color:inherit}
 .login-card{position:relative;overflow:hidden;transition:box-shadow .35s ease,border-color .35s ease}
 .login-card:hover{box-shadow:0 0 0 1px rgba(232,121,47,.20),0 10px 30px rgba(232,121,47,.14)}
 .login-card:focus-within{border-color:#f0c9a6;box-shadow:0 0 0 1px rgba(232,121,47,.30),0 0 22px rgba(232,121,47,.20),0 10px 30px rgba(70,45,20,.07)}
-.login-card.ok{border-color:#2f7d5d;box-shadow:0 0 0 1px rgba(47,125,93,.45),0 0 30px rgba(47,125,93,.32)}
+.login-card.ok{border-color:#00ff88;box-shadow:0 0 0 3px #00ff88,0 0 30px rgba(0,255,136,.5),0 0 90px rgba(0,255,136,.28)}
+/* page wash behind the card during the success moment */
+.login-wrap > .wash{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;
+  background:radial-gradient(64% 52% at 50% 42%,rgba(0,255,136,.26) 0,rgba(0,255,136,.10) 48%,rgba(0,255,136,0) 74%)}
+.login-wrap.ok > .wash{opacity:1}
 .login-card.ok > .login-brand,.login-card.ok > h1,.login-card.ok > p.sub,.login-card.ok > form,.login-card.ok > .login-foot{opacity:0;transition:opacity .18s ease}
 .login-ok{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   opacity:0;transform:scale(.97);pointer-events:none;
   transition:opacity .22s ease,transform .22s ease}
 .login-card.ok .login-ok{opacity:1;transform:scale(1)}
-.login-ok i{position:relative;display:block;width:56px;height:56px;border-radius:50%;background:#2f7d5d;
-  opacity:0;transform:scale(.4);transition:opacity .2s ease,transform .34s cubic-bezier(.2,.9,.3,1.4)}
-.login-card.ok .login-ok i{opacity:1;transform:scale(1)}
-.login-ok i::after{content:"";position:absolute;left:18px;top:19px;width:22px;height:11px;
-  border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg)}
-.login-ok b{font-size:13px;font-weight:600;color:#2f7d5d;letter-spacing:.01em}
-@media (prefers-reduced-motion:reduce){.login-card,.login-ok,.login-ok i{transition:none}}
+.login-ok svg{width:86px;height:86px;overflow:visible;opacity:0;transform:scale(.5);
+  transition:opacity .2s ease,transform .38s cubic-bezier(.2,.9,.3,1.5);filter:drop-shadow(0 0 14px rgba(0,255,136,.55))}
+.login-card.ok .login-ok svg{opacity:1;transform:scale(1)}
+.login-ok svg .disc{fill:#00d97a;stroke:none}
+.login-ok svg .tick{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:48;stroke-dashoffset:48}
+.login-card.ok .login-ok svg .tick{animation:tickDraw .45s .18s ease-out forwards}
+@keyframes tickDraw{to{stroke-dashoffset:0}}
+.login-ok b{font-size:14px;font-weight:600;color:#0b8a52;letter-spacing:.01em;opacity:0;transform:translateY(6px);
+  transition:opacity .25s .2s ease,transform .25s .2s ease}
+.login-card.ok .login-ok b{opacity:1;transform:translateY(0)}
+/* sparks drifting around the card during the success moment */
+.login-wrap > .sparks{position:absolute;left:50%;top:50%;width:min(540px,100%);height:min(800px,100%);z-index:3;
+  transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .3s ease}
+.login-wrap.ok > .sparks{opacity:1}
+.login-wrap > .sparks i{position:absolute;width:11px;height:11px;border-radius:50%;
+  background:radial-gradient(circle,rgba(120,255,190,1) 0,rgba(0,236,132,.95) 32%,rgba(0,255,136,0) 78%);
+  box-shadow:0 0 16px rgba(0,255,136,.9);
+  opacity:0;transform:translate3d(0,0,0) scale(.5);animation:spark 3.4s linear infinite}
+@keyframes spark{0%{opacity:0;transform:translate3d(0,8px,0) scale(.45)}12%{opacity:1}62%{opacity:.85}100%{opacity:0;transform:translate3d(0,-72px,0) scale(1.3)}}
+@media (prefers-reduced-motion:reduce){.login-card,.login-ok,.login-ok svg,.login-ok b{transition:none}
+  .login-card.ok .login-ok svg .tick{animation:none;stroke-dashoffset:0}.login-wrap.ok > .sparks{opacity:0}}
 
 /* travelling light around the card border: one rotating gradient, transform only */
 .login-card > .ring{position:absolute;inset:0;border-radius:18px;overflow:hidden;pointer-events:none;z-index:0}
 .login-card > .ring i{position:absolute;left:50%;top:50%;width:180%;aspect-ratio:1;
-  background:conic-gradient(from 0deg,rgba(232,121,47,0) 0deg,rgba(232,121,47,0) 248deg,rgba(232,121,47,.85) 318deg,rgba(232,121,47,0) 360deg);
+  background:conic-gradient(from 0deg,rgba(232,121,47,0) 0deg,rgba(232,121,47,0) 218deg,rgba(255,170,90,.95) 296deg,rgba(232,121,47,1) 322deg,rgba(232,121,47,0) 360deg);
   transform:translate(-50%,-50%) rotate(0deg);animation:ringSpin 7s linear infinite;will-change:transform}
-.login-card > .ring::after{content:"";position:absolute;inset:1px;border-radius:17px;background:var(--card)}
+.login-card > .ring::before{content:"";position:absolute;left:50%;top:50%;width:180%;aspect-ratio:1;z-index:2;
+  background:conic-gradient(from 0deg,rgba(232,121,47,0) 0deg,rgba(232,121,47,0) 210deg,rgba(232,121,47,.5) 288deg,rgba(255,178,102,.72) 320deg,rgba(232,121,47,0) 360deg);
+  filter:blur(16px);opacity:.6;transform:translate(-50%,-50%) rotate(0deg);
+  animation:ringSpin 7s linear infinite;will-change:transform}
+.login-card > .ring::after{content:"";position:absolute;inset:2px;border-radius:16px;background:var(--card);z-index:1}
 .login-card > :not(.ring):not(.login-ok){position:relative;z-index:1}
 .login-ok{z-index:2}
-.login-card.ok > .ring i{background:conic-gradient(from 0deg,rgba(47,125,93,0) 0deg,rgba(47,125,93,0) 248deg,rgba(47,125,93,.95) 318deg,rgba(47,125,93,0) 360deg)}
+.login-card.ok > .ring i{background:conic-gradient(from 0deg,rgba(0,255,136,0) 0deg,rgba(0,255,136,0) 218deg,rgba(120,255,190,.95) 296deg,rgba(0,255,136,1) 322deg,rgba(0,255,136,0) 360deg)}
+.login-card.ok > .ring::before{background:conic-gradient(from 0deg,rgba(0,255,136,0) 0deg,rgba(0,255,136,0) 210deg,rgba(0,255,136,.5) 288deg,rgba(150,255,200,.7) 320deg,rgba(0,255,136,0) 360deg);opacity:.5}
 @keyframes ringSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.login-card > .ring i{animation:none}}
+@media (prefers-reduced-motion:reduce){.login-card > .ring i,.login-card > .ring::before{animation:none}}
 .login-card h1{font-size:19px;margin:0 0 6px;letter-spacing:-.3px}
 .login-card p.sub{margin:0 0 22px;font-size:12px;color:var(--ink3);line-height:1.5}
 label{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:0 0 6px}
