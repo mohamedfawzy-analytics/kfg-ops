@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign in · Fawzy Workspace</title>
-<link rel="stylesheet" href="styles.css?v=926935b2">
+<link rel="stylesheet" href="styles.css?v=65243813">
 </head>
 <body>
 <div class="login-wrap">
+  <div class="wash" aria-hidden="true"></div>
   <div class="login-card">
     <div class="ring" aria-hidden="true"><i></i></div>
     <div class="login-brand">
@@ -28,12 +29,16 @@
       <button class="primary" id="go" type="submit">Sign in</button>
       <div class="msg" id="msg"></div>
     </form>
-    <div class="login-ok" id="ok" aria-hidden="true"><i></i><b>Login Successful</b></div>
+    <div class="login-ok" id="ok" aria-hidden="true">
+      <svg viewBox="0 0 52 52" role="presentation"><circle class="disc" cx="26" cy="26" r="24"/><path class="tick" d="M14 27.5l8.5 8.5L38 19"/></svg>
+      <b>Login Successful</b>
+    </div>
     <div class="login-foot">
       Access is limited to your own numbers and the people who report to you.<br>
       If you cannot sign in, ask for your account to be created.
     </div>
   </div>
+  <div class="sparks" aria-hidden="true"><i style="left:4%;top:20%;animation-delay:0.00s;animation-duration:3.2s"></i><i style="left:95%;top:16%;animation-delay:0.17s;animation-duration:3.9s"></i><i style="left:2%;top:50%;animation-delay:0.34s;animation-duration:3.5s"></i><i style="left:97%;top:44%;animation-delay:0.51s;animation-duration:4.2s"></i><i style="left:5%;top:74%;animation-delay:0.68s;animation-duration:3.0s"></i><i style="left:93%;top:70%;animation-delay:0.85s;animation-duration:3.7s"></i><i style="left:20%;top:8%;animation-delay:1.02s;animation-duration:4.4s"></i><i style="left:78%;top:6%;animation-delay:1.19s;animation-duration:3.3s"></i><i style="left:8%;top:32%;animation-delay:1.36s;animation-duration:3.8s"></i><i style="left:91%;top:26%;animation-delay:1.53s;animation-duration:3.1s"></i><i style="left:24%;top:93%;animation-delay:1.70s;animation-duration:4.1s"></i><i style="left:74%;top:95%;animation-delay:1.87s;animation-duration:3.6s"></i><i style="left:40%;top:4%;animation-delay:2.04s;animation-duration:4.0s"></i><i style="left:60%;top:97%;animation-delay:2.21s;animation-duration:3.4s"></i><i style="left:1%;top:12%;animation-delay:2.38s;animation-duration:3.7s"></i><i style="left:99%;top:8%;animation-delay:2.55s;animation-duration:3.2s"></i><i style="left:6%;top:60%;animation-delay:2.72s;animation-duration:4.3s"></i><i style="left:94%;top:56%;animation-delay:2.89s;animation-duration:3.5s"></i><i style="left:30%;top:97%;animation-delay:3.06s;animation-duration:3.9s"></i><i style="left:68%;top:2%;animation-delay:3.23s;animation-duration:3.0s"></i><i style="left:12%;top:86%;animation-delay:0.00s;animation-duration:4.2s"></i><i style="left:88%;top:84%;animation-delay:0.17s;animation-duration:3.6s"></i></div>
 </div>
 <script src="config.js?v=dbd13022"></script>
 <script>
@@ -85,6 +90,7 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
     }));
     const card = document.querySelector('.login-card');
     card.classList.add('ok');
+    const wrap = document.querySelector('.login-wrap'); if(wrap) wrap.classList.add('ok');
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(function(){ location.replace('app.html'); }, reduce ? 60 : 900);
   }catch(err){
