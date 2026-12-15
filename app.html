@@ -103,7 +103,7 @@
   --ok:#4CAF8E; --okbg:rgba(76,175,142,.12); --bad:#E06C6C; --badbg:rgba(224,108,108,.12);
   --or1:#E8944B; --or2:#E8944B; --acc:#E8944B;
   --kval-ink:#FFFFFF; --spark-fill:rgba(232,148,75,.16); --spark-line:#E8944B;
-  --chart-axis:#E8ECF2; --track:#2A3340; --bar-ok:#E8944B; --bar-bad:#E8944B;
+  --chart-axis:#E8ECF2; --track:#2A3340; --bar-ok:#4CAF8E; --bar-bad:#E06C6C;
   --shadow:none;
 }
 [data-theme="dark"] body{background:#0B0E13;background-image:none;background-attachment:scroll;color:#E8ECF2}
@@ -927,7 +927,7 @@ function renderProject(){
       const met = h.lower ? h.raw <= h.target : h.raw >= h.target;
       const col = met ? 'var(--ok)' : 'var(--bad)';
       return `<div class="hlrow"><div class="lbl"><span>${h.l}</span><em style="color:${col}">${h.v}</em></div>
-        <div class="hlbar"><i style="width:${pct}%;background:var(--bar-ok)"></i></div></div>`;
+        <div class="hlbar"><i style="width:${pct}%;background:var(--acc)"></i></div></div>`;
     }).join('') : 'No figures yet.';
   }
   if($('trend')){
