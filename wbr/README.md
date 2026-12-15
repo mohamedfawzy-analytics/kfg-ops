@@ -1,0 +1,32 @@
+# Weekly presentation: repacking the deck
+
+The Weekly Presentation button in the app shows the real WBR deck as slide images.
+Nothing in the app reads the deck at runtime except these files:
+
+- `wbr/s1.js` ... `wbr/s8.js` - the slides, as base64 WebP data URIs, loaded in order
+  when the button is first pressed. Each file stays under 250 KB because the GitHub
+  web editor will not accept a larger paste.
+- `app.html` - `WBR_TITLES` holds the 27 side-button labels and `WBR_PARTS` the number
+  of chunk files. Both must match the new deck.
+
+## Repack a new deck
+
+    # 1. deck to PDF, then to one WebP per slide (1600 px wide, quality 60)
+    soffice --headless --norestore --convert-to pdf --outdir deck "KFG WBR ....pptx"
+    pdftoppm -jpeg -r 144 -jpegopt quality=78 deck/*.pdf deck/s
+    for f in deck/s-*.jpg; do magick "$f" -resize 1600x -quality 60 "deck/w/${f%.jpg}.webp"; done
+
+    # 2. pack the slides into chunks under 250 KB each, in slide order
+    #    (greedy: add slides until the next one would push the file over the cap)
+
+    # 3. commit wbr/s1.js ... wbr/sN.js, then app.html with the new WBR_TITLES
+
+## Notes
+
+- Slide titles for the side buttons come from the deck itself: the first text on each
+  slide. Section dividers show as `01`..`05`, so they are renamed by hand.
+- The offline single-file build carries the same slides inline as data URIs, so it
+  needs no network. Rebuild it from the app with the Save button after the deploy, or
+  patch the previous copy with the same chunk files.
+- Verify after deploying: open the app, press the button, and check the counter reads
+  `1 / N` with N equal to the slide count, and that the last slide renders.
