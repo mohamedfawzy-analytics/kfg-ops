@@ -796,7 +796,7 @@ function renderGcaPanel(elId, rows, note){
 }
 function barLower(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
-  const colour = (value === null) ? '#c9bda6' : (value <= target ? '#3f8f5b' : '#c0492e');
+  const colour = 'var(--bar-ok)';
   const mark = Math.max(0, Math.min(100, (target / (max || 100)) * 100));
   return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:${colour}"></div><div class="bmark" style="left:${mark}%"></div></div>`;
 }
