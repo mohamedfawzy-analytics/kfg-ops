@@ -1165,37 +1165,85 @@ function snapStamp(){
   return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
 }
 function snapName(){ return 'kfg-ops-' + (currentView() || 'project') + '-' + snapStamp() + '.html'; }
+function snapData(){
+  return {
+    role: state.role, me: state.me,
+    lastUpdate: state.lastUpdate ? new Date(state.lastUpdate).toISOString() : null,
+    tab: currentView(),
+    selAm: ($('amSelect') || {}).value || null,
+    selTl: ($('tlSelect') || {}).value || null,
+    pickedAgentId: state.pickedAgentId || null,
+    days: Array.from(state.days || []),
+    ams: state.ams, amsMeta: state.amsMeta, tls: state.tls, agents: state.agents, brands: state.brands,
+    metrics: state.metrics, brandRows: state.brandRows, agentBrand: state.agentBrand,
+    fteRows: state.fteRows, waRows: state.waRows, opRows: state.opRows, targets: state.targets
+  };
+}
+function snapAppScript(){
+  const list = Array.from(document.scripts);
+  for(let i=0;i<list.length;i++){ const t = list[i].textContent || ''; if(t.indexOf('function renderAll') > -1) return t; }
+  return '';
+}
+function snapInit(){
+  return [
+    '/* snapshot: every figure below is embedded, nothing is fetched */',
+    '(function(){',
+    '  var D = window.__SNAP__ || {};',
+    '  state.me = D.me || null; state.role = D.role || null;',
+    '  state.ams = D.ams || []; state.amsMeta = D.amsMeta || []; state.tls = D.tls || []; state.agents = D.agents || []; state.brands = D.brands || [];',
+    '  state.metrics = D.metrics || []; state.brandRows = D.brandRows || []; state.agentBrand = D.agentBrand || [];',
+    '  state.fteRows = D.fteRows || []; state.waRows = D.waRows || []; state.opRows = D.opRows || []; state.targets = D.targets || [];',
+    '  state.pickedAgentId = D.pickedAgentId || null;',
+    '  (D.days || []).forEach(function(d){ state.days.add(d); });',
+    '  state.lastUpdate = D.lastUpdate ? new Date(D.lastUpdate) : new Date();',
+    '  renderIdentity();',
+    "  fillSelect('amSelect','amHint', state.ams, 'No account managers loaded', '', null);",
+    "  fillSelect('tlSelect','tlHint', state.tls, 'No team leaders loaded', '', null);",
+    "  var a = $('amSelect'), t = $('tlSelect');",
+    '  if(a && D.selAm) a.value = D.selAm;',
+    '  if(t && D.selTl) t.value = D.selTl;',
+    "  renderTabs(D.tab || 'project');",
+    '  wireAgentSearch();',
+    '  renderAll();',
+    '  wireCalendar(); renderCalendar();',
+    '  updateBanner();',
+    '  state.ready = true;',
+    '  state.busy = false;',
+    '})();'
+  ].join('\n');
+}
 async function snapshotHtml(){
-  let css = '';
-  try{ const r = await fetch('styles.css', {cache:'force-cache'}); if(r.ok) css = await r.text(); }catch(e){ css = ''; }
-  if(!css){
+  let sheet = '';
+  try{ const r = await fetch('styles.css', {cache:'force-cache'}); if(r.ok) sheet = await r.text(); }catch(e){ sheet = ''; }
+  if(!sheet){
     try{ Array.from(document.styleSheets).forEach(ss => { if(!ss.href) return;
-      try{ Array.from(ss.cssRules).forEach(rule => { css += rule.cssText + '\n'; }); }catch(e){} }); }catch(e){}
+      try{ Array.from(ss.cssRules).forEach(rule => { sheet += rule.cssText + '\n'; }); }catch(e){} }); }catch(e){}
   }
   const clone = document.documentElement.cloneNode(true);
   clone.querySelectorAll('script').forEach(n => n.remove());
   clone.querySelectorAll('link[rel="stylesheet"]').forEach(n => {
-    if(css){ const st = document.createElement('style'); st.textContent = css; n.replaceWith(st); }
+    if(sheet){ const st = document.createElement('style'); st.textContent = sheet; n.replaceWith(st); }
     else { n.remove(); }
   });
-  ['themeBtn','refresh','acctBtn','acctPop','signout','saveBtn'].forEach(id => {
-    const n = clone.querySelector('#' + id); if(n) n.remove();
+  /* controls that cannot work without the server stay in the page but out of sight */
+  ['refresh','acctBtn','acctPop','signout','saveBtn'].forEach(id => {
+    const n = clone.querySelector('#' + id); if(n) n.setAttribute('style','display:none');
   });
-  clone.querySelectorAll('.calpop').forEach(n => n.remove());
-  const asText = (node, text) => { const sp = document.createElement('span'); sp.className = 'snapval'; sp.textContent = text; node.replaceWith(sp); };
-  clone.querySelectorAll('select').forEach(sel => {
-    const o = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex] : null;
-    asText(sel, o ? o.text : '');
-  });
-  clone.querySelectorAll('input').forEach(inp => asText(inp, inp.value || ''));
-  clone.querySelectorAll('#tabs .tab').forEach(b => {
-    const sp = document.createElement('span'); sp.className = b.className; sp.innerHTML = b.innerHTML; b.replaceWith(sp);
-  });
-  const pill = clone.querySelector('#calBtn');
-  if(pill) asText(pill, pill.textContent);
-  const st = document.createElement('style');
-  st.textContent = '.snapval{display:inline-flex;align-items:center;min-width:200px;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:inherit;font:inherit;font-weight:600}';
-  const head = clone.querySelector('head'); if(head) head.appendChild(st);
+  const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const hs = document.createElement('script');
+  hs.textContent = 'document.documentElement.setAttribute("data-theme","' + theme + '");';
+  const head = clone.querySelector('head'); if(head) head.appendChild(hs);
+  /* the app's own code, with its network layer cut out and the data handed to it */
+  const data = JSON.stringify(snapData()).replace(/</g, '\\u003c');
+  let js = snapAppScript();
+  const sessOld = "const S = JSON.parse(localStorage.getItem('kfg_session') || 'null');\nif(!S || !S.access_token){ location.replace('index.html'); }";
+  const sessNew = "const S = { access_token: 'snapshot', user: (window.__SNAP__ && window.__SNAP__.me) || {} };";
+  if(js.indexOf(sessOld) > -1) js = js.replace(sessOld, sessNew);
+  const tailOld = 'wireAccount();\nwireSave();\nboot();';
+  if(js.indexOf(tailOld) > -1) js = js.replace(tailOld, 'wireAccount();\nwireSave();\n' + snapInit());
+  const sc = document.createElement('script');
+  sc.textContent = 'window.__SNAP__ = ' + data + ';\n' + js;
+  const body = clone.querySelector('body'); if(body) body.appendChild(sc);
   const ttl = clone.querySelector('title');
   if(ttl) ttl.textContent = 'KFG Ops · ' + (currentView() || 'project') + ' · ' + snapStamp();
   return '<!DOCTYPE html>\n' + clone.outerHTML;
