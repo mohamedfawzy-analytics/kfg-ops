@@ -180,12 +180,16 @@
 #v-wbr .wbrnav button:hover{background:#f5efe2}
 #v-wbr .wbrnav button[disabled]{opacity:.4;cursor:default}
 #v-wbr .wbrcount{font-size:12px;color:var(--ink2);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
-#wbrNav{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;max-height:74vh;overflow-y:auto}
-#wbrNav button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:11px;font-weight:600;text-align:left;cursor:pointer}
-#wbrNav button:hover{background:#f5efe2}
-#wbrNav button b{font-size:9.5px;color:var(--ink3);font-weight:700;min-width:14px}
-#wbrNav button.on{background:linear-gradient(150deg,#ef7f36,#d0551d);border-color:transparent;color:#fff}
-#wbrNav button.on b{color:rgba(255,255,255,.85)}
+#wbrGroups{display:flex;flex-direction:column;gap:5px}
+#wbrGroups button{display:block;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:9px 11px;font:inherit;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer}
+#wbrGroups button:hover{background:#f5efe2}
+#wbrGroups button.on{background:linear-gradient(150deg,#ef7f36,#d0551d);border-color:transparent;color:#fff}
+#wbrTabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:0 0 8px;-webkit-overflow-scrolling:touch}
+#wbrTabs button{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+#wbrTabs button:hover{background:#f5efe2}
+#wbrTabs button b{font-size:9.5px;color:var(--ink3);font-weight:700}
+#wbrTabs button.on{background:linear-gradient(150deg,#ef7f36,#d0551d);border-color:transparent;color:#fff}
+#wbrTabs button.on b{color:rgba(255,255,255,.85)}
 #wbrStage{background:#0d1117;border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
 #wbrStage:fullscreen{padding:0;background:#000;border:0;border-radius:0;display:flex;align-items:center;justify-content:center}
 #wbrScale{position:relative;width:100%;overflow:hidden}
@@ -194,8 +198,8 @@
 @media(max-width:820px){
   #v-wbr .wbrgrid{grid-template-columns:1fr}
   #v-wbr .wbrside{position:static}
-  #wbrNav{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:6px;padding-bottom:2px;max-height:none}
-  #wbrNav button{width:auto;white-space:nowrap;padding:7px 11px}
+  #wbrGroups{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
+  #wbrGroups button{width:auto;white-space:nowrap;padding:7px 11px}
   #v-wbr .wbrnav{width:100%;justify-content:space-between}
   #v-wbr .wbrnav button{padding:8px 13px}
   #wbrStage{padding:5px}
@@ -375,10 +379,7 @@
   <section id="v-wbr" class="view hidden">
     <div class="wbrgrid">
       <div class="wbrside">
-        <section class="card" style="margin:0">
-          <div class="hd"><h3>Slides</h3></div>
-          <div id="wbrNav"></div>
-        </section>
+        <div id="wbrGroups"></div>
       </div>
       <div>
         <div class="wbrhead">
@@ -390,6 +391,7 @@
             <button id="wbrFull" type="button" title="Full screen">&#10530;</button>
           </div>
         </div>
+        <div id="wbrTabs"></div>
         <div id="wbrStage"><div id="wbrScale"><div id="wbrSlide"><img id="wbrImg" alt=""></div></div></div>
       </div>
     </div>
@@ -846,12 +848,30 @@ function twelveCells(t, agentList){
 /* ---------- weekly presentation: the real deck, embedded as slide images ---------- */
 var wbrIdx = 0, wbrOpened = false, WBR_W = 1000, WBR_H = 562, WBR_PARTS = 8;
 var WBR_TITLES = [
-  'Cover','Contents','Summary','Scorecard','Operations','Calls','Sales','OP mistakes',
-  'FTE by channel','FTE year to date','WhatsApp','AHT','AHT year to date','AHT brand & week',
-  'AHT brand & month','AHT per interval','AHT 1-7 Dec','AHT 8-14 Dec','GCA','GCA by brand',
-  'Conversion','Conversion rate','Quality','Quality detail','Errors by brand','Errors by attribute','Close'
+  'Operations Performance Review','Contents','Executive Summary','KFG Scorecard',
+  'Operation Figures','Operation Figures | Calls','Operation Figures | Sales','Operation Figures | Operator Mistakes',
+  'Operation Figures | FTE by Channel','Operation Figures | FTE Year to Date','Operation Figures | WhatsApp',
+  'Average Handling Time','AHT | Year to Date','AHT | By Brand and Week','AHT | By Brand and Month',
+  'AHT | Per Interval','AHT | Per Interval | 1-7 Dec','AHT | Per Interval | 8-14 Dec',
+  'GCA Analysis','GCA | By Brand','Conversion Rate','Conversion Rate | By Brand',
+  'Quality Dashboard','Quality','Quality | Error per Brand','Quality | Error per Brand | By Attribute',
+  'Thank You'
+];
+var WBR_GROUPS = [
+  { n:'Summary',  slides:[1,2,3,4,27] },
+  { n:'FTE',      slides:[9,10] },
+  { n:'AHT',      slides:[12,13,14,15,16,17,18] },
+  { n:'Operator', slides:[5,6,7,8,11] },
+  { n:'Quality',  slides:[23,24,25,26] },
+  { n:'GCA',      slides:[19,20,21,22] }
 ];
 function wbrSlides(){ return window.WBR_SLIDES || []; }
+function wbrGroupOf(i){
+  for(var g = 0; g < WBR_GROUPS.length; g++){
+    if(WBR_GROUPS[g].slides.indexOf(i + 1) >= 0) return g;
+  }
+  return 0;
+}
 function wbrTotal(){ return WBR_TITLES.length; }
 function wbrLoad(cb){
   if(wbrSlides().length >= WBR_TITLES.length){ cb(); return; }
@@ -876,14 +896,29 @@ function wbrRender(){
   var list = wbrSlides();
   var img = $('wbrImg');
   if(img && list[wbrIdx]){ img.src = list[wbrIdx]; img.alt = WBR_TITLES[wbrIdx] || ('Slide ' + (wbrIdx + 1)); }
-  var nav = $('wbrNav');
-  if(nav){
-    nav.innerHTML = WBR_TITLES.map(function(t, i){
-      return '<button type="button" data-i="' + i + '" class="' + (i === wbrIdx ? 'on' : '') + '"><b>' + (i + 1) + '</b>' + t + '</button>';
+  var g = wbrGroupOf(wbrIdx);
+  var side = $('wbrGroups');
+  if(side){
+    side.innerHTML = WBR_GROUPS.map(function(gr, i){
+      return '<button type="button" data-g="' + i + '" class="' + (i === g ? 'on' : '') + '">' + gr.n + '</button>';
     }).join('');
-    Array.prototype.forEach.call(nav.querySelectorAll('button'), function(b){
+    Array.prototype.forEach.call(side.querySelectorAll('button'), function(b){
+      b.onclick = function(){ wbrShow(WBR_GROUPS[Number(b.getAttribute('data-g'))].slides[0] - 1); };
+    });
+  }
+  var tabs = $('wbrTabs');
+  if(tabs){
+    var gr = WBR_GROUPS[g], out = [];
+    gr.slides.forEach(function(sn){
+      var k = sn - 1;
+      out.push('<button type="button" data-i="' + k + '" class="' + (k === wbrIdx ? 'on' : '') + '"><b>' + sn + '</b>' + (WBR_TITLES[k] || ('Slide ' + sn)) + '</button>');
+    });
+    tabs.innerHTML = out.join('');
+    Array.prototype.forEach.call(tabs.querySelectorAll('button'), function(b){
       b.onclick = function(){ wbrShow(Number(b.getAttribute('data-i'))); };
     });
+    var on = tabs.querySelector('.on');
+    if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center' });
   }
   var c = $('wbrCount'); if(c) c.textContent = (wbrIdx + 1) + ' / ' + wbrTotal();
   var p = $('wbrPrev'), q = $('wbrNext');
@@ -907,6 +942,7 @@ function wbrOpen(){
 }
 function wireWbr(){
   var b = $('wbrBtn'); if(b) b.onclick = function(){ go('wbr'); };
+  var back = $('wbrBack'); if(back) back.onclick = function(){ go('project'); };
   var p = $('wbrPrev'); if(p) p.onclick = function(){ wbrShow(wbrIdx - 1); };
   var q = $('wbrNext'); if(q) q.onclick = function(){ wbrShow(wbrIdx + 1); };
   var f = $('wbrFull'); if(f) f.onclick = function(){
