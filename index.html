@@ -17,8 +17,8 @@
     <p class="sub">Use the account you were given. What you see after signing in depends on your role.</p>
     <form id="form" autocomplete="on">
       <div class="field">
-        <label for="email">Email</label>
-        <input id="email" type="email" name="email" autocomplete="username" required placeholder="you@company.com">
+        <label for="email">Email or username</label>
+        <input id="email" type="text" name="email" autocomplete="username" required placeholder="you@company.com or visitor" spellcheck="false" autocapitalize="none">
       </div>
       <div class="field">
         <label for="password">Password</label>
@@ -45,7 +45,9 @@ if(!publishableKey || publishableKey.indexOf('__') === 0){
 }
 document.getElementById('form').addEventListener('submit', async (e)=>{
   e.preventDefault();
-  const email = document.getElementById('email').value.trim();
+  const typed = document.getElementById('email').value.trim();
+  /* a plain username signs in on its internal address */
+  const email = typed.indexOf('@') === -1 ? typed.toLowerCase() + '@kfg.local' : typed;
   const password = document.getElementById('password').value;
   btn.disabled = true; show('Signing in…','info');
   try{
