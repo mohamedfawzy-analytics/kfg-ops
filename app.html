@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c0392b'/%3E%3Ctext x='32' y='47' font-family='Helvetica,Arial,sans-serif' font-size='44' font-weight='900' fill='%23ffffff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23c0392b'/%3E%3Ctext x='90' y='132' font-family='Helvetica,Arial,sans-serif' font-size='124' font-weight='900' fill='%23ffffff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
 <script>(function(){try{var t=localStorage.getItem('kfg_theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=e3cef25d">
 <style>
 :root{--acc:#e8792f;--kval-ink:#241c12;--spark-fill:#f6dcc2;--spark-line:#c9743a;--chart-axis:#8a7f6d;--track:#efe7d7;--bar-ok:#3f8f5b;--bar-bad:#c0492e}
 /* ink for the numbers he reads at a glance, themed */
@@ -404,7 +404,7 @@
     <span id="footright">—</span>
   </div>
 </div>
-<script src="config.js"></script>
+<script src="config.js?v=dbd13022"></script>
 <script>
 const CFG = window.KFG_CONFIG || {};
 const S = JSON.parse(localStorage.getItem('kfg_session') || 'null');
@@ -849,6 +849,7 @@ function twelveCells(t, agentList){
 
 /* ---------- weekly presentation: the real deck, embedded as slide images ---------- */
 var wbrIdx = 0, wbrOpened = false, WBR_W = 1000, WBR_H = 562, WBR_PARTS = 8;
+var WBR_V = '?v=20261215b';  /* bump this stamp whenever the wbr slide chunks are replaced */
 var WBR_TITLES = [
   'Operations Performance Review','Contents','Executive Summary','KFG Scorecard',
   'Operation Figures','Operation Figures | Calls','Operation Figures | Sales','Operation Figures | Operator Mistakes',
@@ -881,7 +882,7 @@ function wbrLoad(cb){
   function next(){
     if(i >= WBR_PARTS){ cb(); return; }
     var s = document.createElement('script');
-    s.src = 'wbr/s' + (++i) + '.js';
+    s.src = 'wbr/s' + (++i) + '.js' + WBR_V;
     s.onload = next; s.onerror = next;
     document.head.appendChild(s);
   }
@@ -1441,7 +1442,8 @@ function snapInit(){
 async function snapshotHtml(){
   try{ await snapSlidesReady(); }catch(e){}
   let sheet = '';
-  try{ const r = await fetch('styles.css', {cache:'force-cache'}); if(r.ok) sheet = await r.text(); }catch(e){ sheet = ''; }
+  try{ const lk = document.querySelector('link[rel=stylesheet]'); const href = lk ? lk.getAttribute('href') : 'styles.css';
+    const r = await fetch(href, {cache:'force-cache'}); if(r.ok) sheet = await r.text(); }catch(e){ sheet = ''; }
   if(!sheet){
     try{ Array.from(document.styleSheets).forEach(ss => { if(!ss.href) return;
       try{ Array.from(ss.cssRules).forEach(rule => { sheet += rule.cssText + '\n'; }); }catch(e){} }); }catch(e){}
