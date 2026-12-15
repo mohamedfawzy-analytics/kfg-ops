@@ -215,7 +215,7 @@
             <div id="gca"></div>
           </section>
           <section class="card" style="margin:0">
-            <div class="hd"><h3>AHT by brand</h3><span class="hint">Target 150s</span></div>
+            <div class="hd"><h3>AHT by brand</h3><span class="hint" id="ahtBrandHint">Target 150s</span></div>
             <div id="ahtBrand"></div>
           </section>
         </div>
@@ -275,8 +275,8 @@
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
-      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-      <tbody id="tlAgentsBody"><tr><td class="none" colspan="9">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
+      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Absence</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
+      <tbody id="tlAgentsBody"><tr><td class="none" colspan="10">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -499,7 +499,7 @@ function fmtInt(v){ return (v === null || !isFinite(v)) ? '—' : Math.round(v).
 function fmtSec(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(1) + 's'; }
 function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return v <= 100 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
 function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return v <= 30 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
-function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return v <= 150 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return v <= ahtTargetVal() ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
 function fmtPct(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2) + '%'; }
 function fmtMoney(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2); }
 function keyMap(row){ const m = {}; Object.keys(row || {}).forEach(k => { m[k.toLowerCase()] = row[k]; }); return m; }
@@ -603,6 +603,7 @@ function brandTarget(brand){
   const v = n(rows[0].target_value);
   return (v && v !== 100) ? v : null;
 }
+function ahtTargetVal(){ const t = globalTarget('aht_sec'); return (t === null || !isFinite(t)) ? 150 : t; }
 function globalTarget(metric){
   const rows = state.targets.filter(t => t.metric === metric && t.scope_type === 'global');
   if(!rows.length) return null;
@@ -737,7 +738,7 @@ function ahtChips(agentList){
     b.t += n(r.aht_talk_sec) || 0; b.c += n(r.aht_calls) || 0; });
   const order = gcaForAgents(agentList).map(g => g.brand);
   const list = Object.keys(by).filter(b => by[b].c).sort((x, y) => order.indexOf(x) - order.indexOf(y))
-    .map(b => ({ k:b, v: by[b].t / by[b].c, ok: (by[b].t / by[b].c) <= 150, txt: (by[b].t / by[b].c).toFixed(1) + 's' }));
+    .map(b => ({ k:b, v: by[b].t / by[b].c, ok: (by[b].t / by[b].c) <= ahtTargetVal(), txt: (by[b].t / by[b].c).toFixed(1) + 's' }));
   return chipRows(list);
 }
 function twelveCells(t, agentList){
@@ -819,7 +820,7 @@ function renderGcaPanel(elId, rows, note){
 }
 function barLower(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
-  const colour = 'var(--bar-ok)';
+  const colour = (value === null || !isFinite(value)) ? 'var(--ink3)' : (value <= target ? 'var(--bar-ok)' : 'var(--bar-bad)');
   const mark = Math.max(0, Math.min(100, (target / (max || 100)) * 100));
   return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:${colour}"></div><div class="bmark" style="left:${mark}%"></div></div>`;
 }
@@ -906,6 +907,7 @@ function renderProject(){
   }).join('');
   const gca = projectGca();
   renderGcaPanel('gca', gca.map(g => ({ brand:g.brand, pct:g.pct, target:100 })), '');
+  if($('ahtBrandHint')) $('ahtBrandHint').textContent = 'Target ' + Math.round(ahtTarget) + 's';
   renderAhtPanel('ahtBrand', AB(), ahtTarget);
   const withTarget = sortBrands(gca.filter(g => g.pct !== null));
   const under = withTarget.filter(g => g.pct < 100);
@@ -994,7 +996,7 @@ function renderAm(amKey){
         const t = twelve(agentsOfTl(tl));
         const team = agentsOfTl(tl);
         return `<tr><td>${tl.name}</td><td>${ahtChips(team)}</td><td>${gcaChips(team)}</td>
-          <td class="r">—</td><td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td></tr>`;
+          <td class="r">${fmtInt(t.absence)}</td><td class="r">${fmtPct(t.adh)}</td><td class="r">${fmtPct(t.conf)}</td></tr>`;
       }).join('');
     }
   }
@@ -1015,7 +1017,7 @@ function renderTl(tlKey){
   $('tkpis').style.gridTemplateColumns = 'repeat(5,minmax(0,1fr))';
   const body = $('tlAgentsBody');
   if(body){
-    if(!agents.length){ body.innerHTML = '<tr><td class="none" colspan="9">No agents under this team leader.</td></tr>'; }
+    if(!agents.length){ body.innerHTML = '<tr><td class="none" colspan="10">No agents under this team leader.</td></tr>'; }
     else {
       body.innerHTML = agents.map(a => {
         const rs = M().filter(m => m.agent_id === a.id);
@@ -1027,6 +1029,7 @@ function renderTl(tlKey){
         return `<tr><td>${a.name || a.login_id || '—'}</td><td class="r">${fmtInt(offered)}</td><td class="r">${fmtInt(answered)}</td>
           <td class="r">${offered ? (answered/offered*100).toFixed(1) + '%' : '—'}</td><td class="r" ${ahtAttr(pooledAht(rs))}>${fmtSec(pooledAht(rs))}</td>
           <td>${gcaChips([a])}</td>
+          <td class="r">${rs.some(r => n(r.absence_count) !== null) ? fmtInt(sumBy(rs, r => n(r.absence_count))) : '—'}</td>
           <td class="r">${fmtPct(adh)}</td><td class="r">${fmtPct(util)}</td><td class="r">${fmtPct(occ)}</td></tr>`;
       }).join('');
     }
@@ -1050,7 +1053,7 @@ function renderAgent(agent){
   const t = target ? twelve([target]) : null;
   kpiRow('gkpis', [
     { l:'Calls answered', v:t ? fmtInt(t.calls) : '—', f:target ? '' : 'search for an agent above' },
-    { l:'AHT', v:t ? (t.aht === null ? '—' : '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>') : '—', f:'target 150s · talk time over calls answered' },
+    { l:'AHT', v:t ? (t.aht === null ? '—' : '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>') : '—', f:'target ' + Math.round(ahtTargetVal()) + 's · talk time over calls answered' },
     { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'weighted by scheduled minutes' }
   ]);
   const rb = $('agentRowBody');
