@@ -247,13 +247,13 @@
     <div class="amhead">
       <label for="amSelect">Account manager</label>
       <select id="amSelect" disabled><option>Loading account managers…</option></select>
-      <span class="amhint" id="amHint">The list comes from your data, so no names sit in the page.</span>
+      <span class="amhint" id="amHint"></span>
     </div>
     <div class="kpis" id="akpis"></div>
     <div class="card" style="margin-top:13px">
-      <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint">one row per team leader</span></div>
+      <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint"></span></div>
       <table class="tbl"><thead><tr><th style="min-width:120px">Team leader</th><th style="min-width:230px">AHT by brand</th><th style="min-width:230px">GCA by brand</th><th class="r" style="min-width:90px">Absence count</th><th class="r" style="min-width:90px">Adherence</th><th class="r" style="min-width:100px">Conformance</th></tr></thead>
-      <tbody id="amTlBody"><tr><td class="none" colspan="6">No rows yet. Each team leader under the selected account manager gets one row once the import runs and row-level security lets you see them.</td></tr></tbody></table>
+      <tbody id="amTlBody"><tr><td class="none" colspan="6">No rows yet.</td></tr></tbody></table>
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>GCA by brand</h3><span class="hint" id="agcaHint">Target 100% each</span></div>
@@ -266,7 +266,7 @@
     <div class="amhead">
       <label for="tlSelect">Team leader</label>
       <select id="tlSelect" disabled><option>Loading team leaders…</option></select>
-      <span class="amhint" id="tlHint">The list comes from your data, so no names sit in the page.</span>
+      <span class="amhint" id="tlHint"></span>
     </div>
     <div class="kpis" id="tkpis"></div>
     <div class="card" style="margin-top:13px">
@@ -274,9 +274,9 @@
       <div id="tlgca"></div>
     </div>
     <div class="card" style="margin-top:13px">
-      <div class="hd"><h3>Agents under you</h3><span class="hint">their numbers, read only</span></div>
+      <div class="hd"><h3>Agents under you</h3><span class="hint"></span></div>
       <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Absence</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-      <tbody id="tlAgentsBody"><tr><td class="none" colspan="10">No rows yet. Each row will open that agent's own numbers, read only.</td></tr></tbody></table>
+      <tbody id="tlAgentsBody"><tr><td class="none" colspan="10">No rows yet.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -286,18 +286,18 @@
       <label for="agentSearch">Find an agent</label>
       <input id="agentSearch" placeholder="login id, legacy login or name" autocomplete="off" style="min-width:280px;padding:7px 10px;border:1px solid #ded3bd;border-radius:8px;font:inherit;background:#fffdf7">
       <select id="agentPick" disabled style="min-width:280px"><option>No match</option></select>
-      <span class="amhint" id="agentHint">Type a login id, a legacy login or a name. An admin can reach any agent; a team leader sees their own team.</span>
+      <span class="amhint" id="agentHint"></span>
     </div>
     <div class="kpis" id="gkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>This agent</h3></div>
       <table class="tbl"><thead><tr><th>Agent</th><th class="r">AHT</th><th class="r">GCA</th><th class="r">Absence count</th><th class="r">Adherence</th><th class="r">Conformance</th><th class="r">Occupancy %</th><th class="r">Utilization %</th><th class="r">OP Mistakes</th><th class="r">OP Mistakes Amount</th><th class="r">Short Call %</th><th class="r">HOLD %</th></tr></thead>
-      <tbody id="agentRowBody"><tr><td class="none" colspan="12">Type a login id or name above to pick an agent.</td></tr></tbody></table>
+      <tbody id="agentRowBody"><tr><td class="none" colspan="12">No agent picked yet.</td></tr></tbody></table>
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Your day by day</h3></div>
       <table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT</th><th class="r">Addh</th></tr></thead>
-      <tbody id="agentDailyBody"><tr><td class="none" colspan="4">Your daily rows appear here once data is imported. Nobody else's numbers are on this screen.</td></tr></tbody></table>
+      <tbody id="agentDailyBody"><tr><td class="none" colspan="4">No rows yet.</td></tr></tbody></table>
     </div>
   </section>
 
@@ -793,7 +793,7 @@ function fillSelect(id, hintId, list, emptyLabel, hintText, prev){
   const sel = document.getElementById(id); if(!sel) return;
   if(!list || !list.length){
     sel.innerHTML = '<option>' + emptyLabel + '</option>'; sel.disabled = true;
-    const h = document.getElementById(hintId); if(h) h.textContent = 'Nothing to list yet. This list is read from your data, never typed into the page.';
+    const h = document.getElementById(hintId); if(h) h.textContent = 'Nothing to list yet.';
     return;
   }
   sel.disabled = false;
@@ -809,14 +809,14 @@ function renderIdentity(){
   $('avatar').textContent = (name[0] || '?').toUpperCase();
   applyAccountVisibility();
 }
-function renderGcaPanel(elId, rows, note){
+function renderGcaPanel(elId, rows){
   const el = $(elId); if(!el) return;
   if(!rows.length){ el.innerHTML = '<div class="empty">No brand rows in the data yet.</div>'; return; }
   const sorted = sortBrands(rows.filter(r => r.pct !== null));
   const under = sorted.filter(r => r.pct < 100);
   el.innerHTML = sorted.map(r =>
     `<div class="brow"><span class="bname">${r.brand.replace(/&/g,'&amp;')}</span>${bar(r.pct, 100, 140)}<span class="bval" style="color:${r.pct >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(r.pct)}</span></div>`
-  ).join('') + (note ? `<div class="bfoot">${note}</div>` : '');
+  ).join('');
 }
 function barLower(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
@@ -906,7 +906,7 @@ function renderProject(){
     return `<div class="qcell"><b>${q}</b><div class="qv" style="color:${col}">${v === null ? '—' : fmtPct(v)}</div><div class="qt">Target ${fteTarget}%</div></div>`;
   }).join('');
   const gca = projectGca();
-  renderGcaPanel('gca', gca.map(g => ({ brand:g.brand, pct:g.pct, target:100 })), '');
+  renderGcaPanel('gca', gca.map(g => ({ brand:g.brand, pct:g.pct, target:100 })));
   if($('ahtBrandHint')) $('ahtBrandHint').textContent = 'Target ' + Math.round(ahtTarget) + 's';
   renderAhtPanel('ahtBrand', AB(), ahtTarget);
   const withTarget = sortBrands(gca.filter(g => g.pct !== null));
@@ -1000,8 +1000,7 @@ function renderAm(amKey){
       }).join('');
     }
   }
-  renderGcaPanel('agca', gcaForAgents(agents), 'Scoped to this account manager’s agents.');
-  const hint = $('agcaHint'); if(hint) hint.textContent = 'target per brand · this AM only';
+  renderGcaPanel('agca', gcaForAgents(agents));
 }
 function renderTl(tlKey){
   const tl = tlByKey(tlKey);
@@ -1034,8 +1033,7 @@ function renderTl(tlKey){
       }).join('');
     }
   }
-  renderGcaPanel('tlgca', gcaForAgents(agents), 'Scoped to this team leader’s agents.');
-  const hint = $('tlgcaHint'); if(hint) hint.textContent = 'target per brand · this TL only';
+  renderGcaPanel('tlgca', gcaForAgents(agents));
 }
 function agentMatches(q){
   const s = (q || '').trim().toLowerCase();
@@ -1052,15 +1050,15 @@ function renderAgent(agent){
   const rs = target ? M().filter(m => m.agent_id === target.id) : [];
   const t = target ? twelve([target]) : null;
   kpiRow('gkpis', [
-    { l:'Calls answered', v:t ? fmtInt(t.calls) : '—', f:target ? '' : 'search for an agent above' },
-    { l:'AHT', v:t ? (t.aht === null ? '—' : '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>') : '—', f:'target ' + Math.round(ahtTargetVal()) + 's · talk time over calls answered' },
-    { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'weighted by scheduled minutes' }
+    { l:'Calls answered', v:t ? fmtInt(t.calls) : '—', f:'' },
+    { l:'AHT', v:t ? (t.aht === null ? '—' : '<span ' + ahtAttr(t.aht) + '>' + fmtSec(t.aht) + '</span>') : '—', f:'target ' + Math.round(ahtTargetVal()) + 's' },
+    { l:'Adherence', v:t ? fmtPct(t.adh) : '—', f:'' }
   ]);
   const rb = $('agentRowBody');
   if(rb){
     rb.innerHTML = target
       ? `<tr><td>${target.name || '—'}<span style="color:#8a7f6d;font-weight:400"> · ${target.login_id || ''}</span></td>` + twelveCells(t, [target]) + `</tr>`
-      : '<tr><td class="none" colspan="12">Type a login id or name above to pick an agent.</td></tr>';
+      : '<tr><td class="none" colspan="12">No agent picked yet.</td></tr>';
   }
   const body = $('agentDailyBody');
   if(body){
@@ -1106,9 +1104,9 @@ async function refreshAll(){
   state.lastUpdate = new Date();
   renderIdentity();
   fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
-    '%n% account managers loaded from your data. The portfolio below follows the one you pick.', prevAm);
+    '', prevAm);
   fillSelect('tlSelect','tlHint', state.tls, 'No team leaders loaded',
-    '%n% team leaders loaded from your data. The agents below follow the one you pick.', prevTl);
+    '', prevTl);
   renderTabs(keep);
   wireAgentSearch();
   renderAll();
