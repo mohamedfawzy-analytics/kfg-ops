@@ -165,6 +165,40 @@
 .acctmsg{margin-top:9px;font-size:11.5px;line-height:1.4;color:var(--ink2);min-height:14px}
 .acctmsg.bad{color:var(--bad)}
 .acctmsg.ok{color:var(--ok)}
+
+/* ---------- phone ---------- */
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+@media(max-width:640px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .wrap{padding:10px 10px 22px}
+  .topbar{padding:9px 10px;gap:8px}
+  .topbar .brand{min-width:0;flex:1 1 auto}
+  .tabs{order:3;width:100%;margin:0;justify-content:space-between}
+  .tab{flex:1;justify-content:center;padding:7px 4px;font-size:10px;gap:4px}
+  .tab .tl{display:none}
+  .tab .ts{display:inline}
+  .tools{order:4;width:100%;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+  .calwrap{flex:1 1 100%}
+  .pillbox{width:100%;justify-content:center}
+  .userchip{margin-right:auto}
+  .signout{padding:6px 8px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+  .kpi{flex-direction:column;align-items:stretch;gap:5px;padding:10px}
+  .kpi .kmain{width:100%}
+  .kpi .kval{font-size:22px}
+  .kpi .kfoot{font-size:10px}
+  .kspark{width:100%;flex:0 0 auto;height:22px;margin-top:4px}
+  .qrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{display:flex;flex-direction:column;gap:11px}
+  .card{padding:11px}
+  .card .hd{flex-wrap:wrap;gap:3px}
+  .amhead{flex-direction:column;align-items:stretch;gap:7px}
+  .amhead label{width:100%}
+  .amhead select{min-width:0;width:100%}
+  .tbl{min-width:560px}
+  .foot{font-size:8.5px}
+  .acctpop{left:8px;right:8px;width:auto}
+}
 </style>
 </head>
 <body>
@@ -253,8 +287,8 @@
     <div class="kpis" id="akpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint"></span></div>
-      <table class="tbl"><thead><tr><th style="min-width:120px">Team leader</th><th style="min-width:230px">AHT by brand</th><th style="min-width:230px">GCA by brand</th><th class="r" style="min-width:90px">Absence count</th><th class="r" style="min-width:90px">Adherence</th><th class="r" style="min-width:100px">Conformance</th></tr></thead>
-      <tbody id="amTlBody"><tr><td class="none" colspan="6">No rows yet.</td></tr></tbody></table>
+      <div class="tscroll"><table class="tbl"><thead><tr><th style="min-width:120px">Team leader</th><th style="min-width:230px">AHT by brand</th><th style="min-width:230px">GCA by brand</th><th class="r" style="min-width:90px">Absence count</th><th class="r" style="min-width:90px">Adherence</th><th class="r" style="min-width:100px">Conformance</th></tr></thead>
+      <tbody id="amTlBody"><tr><td class="none" colspan="6">No rows yet.</td></tr></tbody></table></div>
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>GCA by brand</h3><span class="hint" id="agcaHint">Target 100% each</span></div>
@@ -276,8 +310,8 @@
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint"></span></div>
-      <table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Absence</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-      <tbody id="tlAgentsBody"><tr><td class="none" colspan="10">No rows yet.</td></tr></tbody></table>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Absence</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
+      <tbody id="tlAgentsBody"><tr><td class="none" colspan="10">No rows yet.</td></tr></tbody></table></div>
     </div>
   </section>
 
@@ -292,13 +326,13 @@
     <div class="kpis" id="gkpis"></div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>This agent</h3></div>
-      <table class="tbl"><thead><tr><th>Agent</th><th class="r">AHT</th><th class="r">GCA</th><th class="r">Absence count</th><th class="r">Adherence</th><th class="r">Conformance</th><th class="r">Occupancy %</th><th class="r">Utilization %</th><th class="r">OP Mistakes</th><th class="r">OP Mistakes Amount</th><th class="r">Short Call %</th><th class="r">HOLD %</th></tr></thead>
-      <tbody id="agentRowBody"><tr><td class="none" colspan="12">No agent picked yet.</td></tr></tbody></table>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>Agent</th><th class="r">AHT</th><th class="r">GCA</th><th class="r">Absence count</th><th class="r">Adherence</th><th class="r">Conformance</th><th class="r">Occupancy %</th><th class="r">Utilization %</th><th class="r">OP Mistakes</th><th class="r">OP Mistakes Amount</th><th class="r">Short Call %</th><th class="r">HOLD %</th></tr></thead>
+      <tbody id="agentRowBody"><tr><td class="none" colspan="12">No agent picked yet.</td></tr></tbody></table></div>
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Your day by day</h3></div>
-      <table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT</th><th class="r">Addh</th></tr></thead>
-      <tbody id="agentDailyBody"><tr><td class="none" colspan="4">No rows yet.</td></tr></tbody></table>
+      <div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT</th><th class="r">Addh</th></tr></thead>
+      <tbody id="agentDailyBody"><tr><td class="none" colspan="4">No rows yet.</td></tr></tbody></table></div>
     </div>
   </section>
 
