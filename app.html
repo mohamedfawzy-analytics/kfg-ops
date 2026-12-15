@@ -1104,7 +1104,7 @@ function renderProject(){
   kpiRow('wakpis', [
     { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered' },
     { l:'Avg Responded Per Reply (Sec)',
-      v:'<span style="color:var(--ok);font-weight:800">38.02s</span>',
+      v: waReply === null ? '—' : '<span style="color:' + (waReply <= 100 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:800">' + waReply.toFixed(2) + 's</span>',
       f:'Target 100s' },
     { l:'Avg First Respond (Sec)',
       v: waFirst === null ? '—' : '<span style="color:' + (waFirst <= 30 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:800">' + waFirst.toFixed(2) + 's</span>',
