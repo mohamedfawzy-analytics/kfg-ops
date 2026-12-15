@@ -176,6 +176,7 @@
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
     <button class="signout" id="themeBtn" title="Switch between light and dark">◐ Theme</button>
     <button class="signout" id="refresh" title="Reload the numbers on this screen">↻ Refresh</button>
+    <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password">Account</button>
     <button class="signout" id="signout">Sign out</button>
   </div>
@@ -1152,10 +1153,69 @@ function acctMsg(t, kind){ const m=$('acctMsg'); if(!m) return; m.textContent = 
 function accountAllowed(){ return state.role === 'admin'; }
 function applyAccountVisibility(){
   const btn=$('acctBtn'), pop=$('acctPop');
-  if(!btn) return;
   const ok = accountAllowed();
-  btn.style.display = ok ? '' : 'none';
+  if(btn) btn.style.display = ok ? '' : 'none';
+  const sb = $('saveBtn'); if(sb) sb.style.display = ok ? '' : 'none';
   if(!ok && pop) pop.classList.add('hidden');
+}
+
+/* ---------- save this page as a standalone file ---------- */
+function snapStamp(){
+  const d = new Date(), p = x => String(x).padStart(2,'0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+}
+function snapName(){ return 'kfg-ops-' + (currentView() || 'project') + '-' + snapStamp() + '.html'; }
+async function snapshotHtml(){
+  let css = '';
+  try{ const r = await fetch('styles.css', {cache:'force-cache'}); if(r.ok) css = await r.text(); }catch(e){ css = ''; }
+  if(!css){
+    try{ Array.from(document.styleSheets).forEach(ss => { if(!ss.href) return;
+      try{ Array.from(ss.cssRules).forEach(rule => { css += rule.cssText + '\n'; }); }catch(e){} }); }catch(e){}
+  }
+  const clone = document.documentElement.cloneNode(true);
+  clone.querySelectorAll('script').forEach(n => n.remove());
+  clone.querySelectorAll('link[rel="stylesheet"]').forEach(n => {
+    if(css){ const st = document.createElement('style'); st.textContent = css; n.replaceWith(st); }
+    else { n.remove(); }
+  });
+  ['themeBtn','refresh','acctBtn','acctPop','signout','saveBtn'].forEach(id => {
+    const n = clone.querySelector('#' + id); if(n) n.remove();
+  });
+  clone.querySelectorAll('.calpop').forEach(n => n.remove());
+  const asText = (node, text) => { const sp = document.createElement('span'); sp.className = 'snapval'; sp.textContent = text; node.replaceWith(sp); };
+  clone.querySelectorAll('select').forEach(sel => {
+    const o = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex] : null;
+    asText(sel, o ? o.text : '');
+  });
+  clone.querySelectorAll('input').forEach(inp => asText(inp, inp.value || ''));
+  clone.querySelectorAll('#tabs .tab').forEach(b => {
+    const sp = document.createElement('span'); sp.className = b.className; sp.innerHTML = b.innerHTML; b.replaceWith(sp);
+  });
+  const pill = clone.querySelector('#calBtn');
+  if(pill) asText(pill, pill.textContent);
+  const st = document.createElement('style');
+  st.textContent = '.snapval{display:inline-flex;align-items:center;min-width:200px;padding:7px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:inherit;font:inherit;font-weight:600}';
+  const head = clone.querySelector('head'); if(head) head.appendChild(st);
+  const ttl = clone.querySelector('title');
+  if(ttl) ttl.textContent = 'KFG Ops · ' + (currentView() || 'project') + ' · ' + snapStamp();
+  return '<!DOCTYPE html>\n' + clone.outerHTML;
+}
+function wireSave(){
+  const btn = $('saveBtn'); if(!btn) return;
+  btn.onclick = async ()=>{
+    if(!accountAllowed()) return;
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try{
+      const html = await snapshotHtml();
+      const url = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+      const a = document.createElement('a');
+      a.href = url; a.download = snapName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 10000);
+    }catch(e){}
+    btn.disabled = false; btn.textContent = label;
+  };
 }
 function wireAccount(){
   const btn=$('acctBtn'), pop=$('acctPop'), save=$('acctSave');
@@ -1179,6 +1239,7 @@ function wireAccount(){
   };
 }
 wireAccount();
+wireSave();
 boot();
 </script>
 </body>
