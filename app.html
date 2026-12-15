@@ -153,6 +153,18 @@
 [data-theme="dark"] svg text{fill:#E8ECF2}
 [data-theme="dark"] .banner{background:rgba(217,162,75,.12);border-color:rgba(217,162,75,.25);color:#D9A24B}
 [data-theme="dark"] .foot,[data-theme="dark"] .footright,[data-theme="dark"] .wrap > .foot{color:#E8ECF2}
+.topbar{position:relative}
+.acctpop{position:absolute;right:16px;top:54px;z-index:60;width:286px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,.32)}
+.acctpop.hidden{display:none}
+.accthd{font-size:13px;font-weight:700;color:var(--ink)}
+.acctpop label{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:11px 0 5px}
+.acctpop input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:13px;outline:none}
+.acctpop input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(232,148,75,.18)}
+.acctgo{margin-top:13px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--acc);color:#0B0E13;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.acctgo[disabled]{opacity:.6;cursor:default}
+.acctmsg{margin-top:9px;font-size:11.5px;line-height:1.4;color:var(--ink2);min-height:14px}
+.acctmsg.bad{color:var(--bad)}
+.acctmsg.ok{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -164,8 +176,18 @@
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
     <button class="signout" id="themeBtn" title="Switch between light and dark">◐ Theme</button>
     <button class="signout" id="refresh" title="Reload the numbers on this screen">↻ Refresh</button>
+    <button class="signout" id="acctBtn" title="Change your password">Account</button>
     <button class="signout" id="signout">Sign out</button>
   </div>
+</div>
+<div class="acctpop hidden" id="acctPop">
+  <div class="accthd">Change password</div>
+  <label for="acctNew">New password</label>
+  <input id="acctNew" type="password" autocomplete="new-password" spellcheck="false">
+  <label for="acctNew2">Confirm new password</label>
+  <input id="acctNew2" type="password" autocomplete="new-password" spellcheck="false">
+  <button class="acctgo" id="acctSave" type="button">Save</button>
+  <div class="acctmsg" id="acctMsg"></div>
 </div>
 <div class="wrap">
   <div class="banner" id="banner" style="display:none"><span class="dotb"></span><div id="bannerText"></div></div>
@@ -1123,6 +1145,29 @@ $('refresh').onclick = async ()=>{
   try{ await refreshAll(); } finally { b.textContent = '↻ Refresh'; b.disabled = false; }
 };
 $('signout').onclick = ()=>{ localStorage.removeItem('kfg_session'); location.replace('index.html'); };
+/* change your own password - uses the signed-in session, no admin key */
+function acctMsg(t, kind){ const m=$('acctMsg'); if(!m) return; m.textContent = t || ''; m.className = 'acctmsg' + (kind === 'bad' ? ' bad' : (kind === 'ok' ? ' ok' : '')); }
+function wireAccount(){
+  const btn=$('acctBtn'), pop=$('acctPop'), save=$('acctSave');
+  if(!btn || !pop || !save) return;
+  btn.onclick = ()=>{ pop.classList.toggle('hidden'); acctMsg(''); };
+  save.onclick = async ()=>{
+    const a=$('acctNew').value, b=$('acctNew2').value;
+    if(!a || a.length < 8){ acctMsg('Use at least 8 characters.', 'bad'); return; }
+    if(a !== b){ acctMsg('The two passwords do not match.', 'bad'); return; }
+    save.disabled = true; acctMsg('Saving...');
+    try{
+      const r = await fetch(CFG.supabaseUrl + '/auth/v1/user', { method:'PUT',
+        headers:{ 'apikey':CFG.publishableKey, 'Authorization':'Bearer ' + S.access_token, 'Content-Type':'application/json' },
+        body: JSON.stringify({ password: a }) });
+      const j = await r.json().catch(()=>({}));
+      if(!r.ok){ acctMsg((j && (j.msg || j.message || j.error_description)) || 'Could not change the password.', 'bad'); }
+      else { acctMsg('Password changed.', 'ok'); $('acctNew').value = ''; $('acctNew2').value = ''; }
+    }catch(e){ acctMsg('Could not change the password.', 'bad'); }
+    save.disabled = false;
+  };
+}
+wireAccount();
 boot();
 </script>
 </body>
