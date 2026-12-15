@@ -927,7 +927,7 @@ function renderProject(){
       const met = h.lower ? h.raw <= h.target : h.raw >= h.target;
       const col = met ? 'var(--ok)' : 'var(--bad)';
       return `<div class="hlrow"><div class="lbl"><span>${h.l}</span><em style="color:${col}">${h.v}</em></div>
-        <div class="hlbar"><i style="width:${pct}%;background:var(--acc)"></i></div></div>`;
+        <div class="hlbar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
     }).join('') : 'No figures yet.';
   }
   if($('trend')){
