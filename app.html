@@ -311,10 +311,10 @@ if(document.readyState !== 'loading') wireTheme();
 const enc = encodeURIComponent;
 const VIEWS = ['project','am','tl','agent'];
 const TABDEF = [
-  {k:'project', label:'Project Level', short:'Project', min:['admin']},
-  {k:'am',      label:'AM Level',      short:'AM',      min:['admin','account_manager']},
-  {k:'tl',      label:'TL Level',      short:'TL',      min:['admin','account_manager','team_leader']},
-  {k:'agent',   label:'Agent Level',   short:'Agent',   min:['admin','account_manager','team_leader','agent']}
+  {k:'project', label:'Project Level', short:'Project', min:['admin','visitor']},
+  {k:'am',      label:'AM Level',      short:'AM',      min:['admin','visitor','account_manager']},
+  {k:'tl',      label:'TL Level',      short:'TL',      min:['admin','visitor','account_manager','team_leader']},
+  {k:'agent',   label:'Agent Level',   short:'Agent',   min:['admin','visitor','account_manager','team_leader','agent']}
 ];
 const PROFILE_TABLES = ['app_users','users','profiles','kfg_users'];
 const state = { role:null, me:null, reachable:[], ready:false, ams:[], tls:[], brands:[],
