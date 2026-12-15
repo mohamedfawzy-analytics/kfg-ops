@@ -180,66 +180,26 @@
 #v-wbr .wbrnav button:hover{background:#f5efe2}
 #v-wbr .wbrnav button[disabled]{opacity:.4;cursor:default}
 #v-wbr .wbrcount{font-size:12px;color:var(--ink2);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
-#wbrNav{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:100%}
-#wbrNav button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit;font-size:11.5px;font-weight:600;text-align:left;cursor:pointer}
+#wbrNav{display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;max-height:74vh;overflow-y:auto}
+#wbrNav button{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:11px;font-weight:600;text-align:left;cursor:pointer}
 #wbrNav button:hover{background:#f5efe2}
-#wbrNav button b{font-size:10px;color:var(--ink3);font-weight:700;min-width:14px}
+#wbrNav button b{font-size:9.5px;color:var(--ink3);font-weight:700;min-width:14px}
 #wbrNav button.on{background:linear-gradient(150deg,#ef7f36,#d0551d);border-color:transparent;color:#fff}
 #wbrNav button.on b{color:rgba(255,255,255,.85)}
 #wbrStage{background:#0d1117;border:1px solid var(--line);border-radius:12px;padding:8px;overflow:hidden}
 #wbrStage:fullscreen{padding:0;background:#000;border:0;border-radius:0;display:flex;align-items:center;justify-content:center}
 #wbrScale{position:relative;width:100%;overflow:hidden}
-.slide{position:absolute;top:0;left:0;width:1000px;height:562px;background:#fff;color:#1c2733;transform-origin:top left;overflow:hidden;font-family:inherit}
-.slide .bar{height:9px;background:#c0392b}
-.slide .hd{display:flex;align-items:baseline;justify-content:space-between;padding:15px 30px 0}
-.slide .ttl{font-size:20px;font-weight:800;letter-spacing:-.01em;color:#1c2733}
-.slide .lg{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#9aa1ab}
-.slide .bd{padding:14px 30px 0;color:#1c2733}
-.slide .pg{position:absolute;right:30px;bottom:11px;font-size:10px;color:#a6adb6}
-.slide .none{font-size:12px;color:#8a919b}
-.slide .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
-.slide .tile{border:1px solid #e6e9ee;border-radius:10px;padding:13px 15px;background:#fbfcfd}
-.slide .tile .l{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:#7c8592;font-weight:700}
-.slide .tile .v{font-size:27px;font-weight:800;margin-top:8px;line-height:1;color:#1c2733}
-.slide .tile .f{font-size:10.5px;color:#8a919b;margin-top:7px}
-.slide .brow{display:grid;grid-template-columns:92px 1fr 78px;align-items:center;gap:14px;margin:17px 0}
-.slide .bname{font-size:13px;font-weight:700;color:#1c2733}
-.slide .track{position:relative;height:20px;background:#eef1f5;border-radius:10px;overflow:hidden}
-.slide .track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:10px}
-.slide .track .mark{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #aab2bd}
-.slide .bval{font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
-.slide table.t{width:100%;border-collapse:collapse;font-size:11.5px;color:#1c2733}
-.slide table.t th{text-align:right;font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:#7c8592;padding:7px 9px;border-bottom:2px solid #1c2733;font-weight:700}
-.slide table.t th:first-child,.slide table.t td:first-child{text-align:left}
-.slide table.t td{padding:7px 9px;border-bottom:1px solid #eef1f5;text-align:right;font-variant-numeric:tabular-nums;color:#1c2733}
-.slide table.t td.b{font-weight:700}
-.slide .hlrow{display:grid;grid-template-columns:1fr 92px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #eef1f5}
-.slide .hlrow:last-child{border-bottom:0}
-.slide .hlrow .lbl{font-size:12.5px;font-weight:700;color:#1c2733}
-.slide .hlrow .num{font-size:12.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
-.slide .hlrow .tr{grid-column:1 / -1;height:7px;border-radius:4px;background:#eef1f5;overflow:hidden}
-.slide .hlrow .tr i{display:block;height:100%;border-radius:4px}
-.slide .cover{padding:56px 60px 0;position:relative;height:100%}
-.slide .cover .cvt{font-size:52px;font-weight:800;line-height:1.02;letter-spacing:-.02em;margin-top:24px;color:#1c2733}
-.slide .cover .cvs{font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:#c0392b;font-weight:700;margin-top:22px}
-.slide .cover .cvp{font-size:22px;font-weight:700;margin-top:24px;color:#3d4753}
-.slide .cover .cvf{position:absolute;left:60px;bottom:44px;font-size:12px;color:#8a919b}
-.slide .cover .cvb{position:absolute;right:-40px;top:0;bottom:0;width:210px;background:#c0392b;transform:skewX(-14deg)}
+#wbrSlide{position:absolute;top:0;left:0;width:1000px;height:562px;transform-origin:top left;background:#fff}
+#wbrSlide img{display:block;width:1000px;height:562px;object-fit:contain;background:#fff}
 @media(max-width:820px){
   #v-wbr .wbrgrid{grid-template-columns:1fr}
   #v-wbr .wbrside{position:static}
-  #wbrNav{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
+  #wbrNav{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:6px;padding-bottom:2px;max-height:none}
   #wbrNav button{width:auto;white-space:nowrap;padding:7px 11px}
   #v-wbr .wbrnav{width:100%;justify-content:space-between}
   #v-wbr .wbrnav button{padding:8px 13px}
   #wbrStage{padding:5px}
 }
-#wbrSlide .bname{color:#1c2733}
-#wbrSlide .ttl{color:#1c2733}
-#wbrSlide table.t td{color:#1c2733}
-#wbrSlide table.t th{color:#7c8592}
-#wbrSlide .hlrow .lbl{color:#1c2733}
-#wbrSlide .tile .l{color:#7c8592}
 /* ---------- phone ---------- */
 @media(max-width:820px){[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important}[style*="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"]{grid-template-columns:1fr!important}[style*="grid-template-columns:minmax(0,1fr) 230px"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}#trend svg text{display:none!important}
   html,body{max-width:100%;overflow-x:hidden}
@@ -422,7 +382,7 @@
       </div>
       <div>
         <div class="wbrhead">
-          <div class="wbrtitle">Weekly Business Review</div>
+          <div class="wbrtitle">KFG WBR &middot; Dec 2026 &middot; weeks 1-2</div>
           <div class="wbrnav">
             <button id="wbrPrev" type="button">&lsaquo; Prev</button>
             <span class="wbrcount" id="wbrCount">&mdash;</span>
@@ -430,7 +390,7 @@
             <button id="wbrFull" type="button" title="Full screen">&#10530;</button>
           </div>
         </div>
-        <div id="wbrStage"><div id="wbrScale"><div id="wbrSlide" class="slide"></div></div></div>
+        <div id="wbrStage"><div id="wbrScale"><div id="wbrSlide"><img id="wbrImg" alt=""></div></div></div>
       </div>
     </div>
   </section>
@@ -883,295 +843,52 @@ function twelveCells(t, agentList){
     <td class="r">${fmtInt(t.opm)}</td><td class="r">${fmtMoney(t.opc)}</td><td class="r">${fmtPct(t.shortPct)}</td><td class="r">${fmtPct(t.holdPct)}</td>`;
 }
 
-/* ---------- weekly presentation: every slide is built from the live data ---------- */
-var wbrIdx = 0, wbrOpened = false, WBR_W = 1000, WBR_H = 562;
-var WBR_OK = '#2e8b57', WBR_BAD = '#c0392b', WBR_INK = '#1c2733', WBR_MUT = '#8a919b';
-
-function wbrDay(d){
-  var p = String(d || '').split('-');
-  if(p.length < 3) return String(d || '');
-  var mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(p[1]) - 1] || p[1];
-  return Number(p[2]) + ' ' + mo;
+/* ---------- weekly presentation: the real deck, embedded as slide images ---------- */
+var wbrIdx = 0, wbrOpened = false, WBR_W = 1000, WBR_H = 562, WBR_PARTS = 8;
+var WBR_TITLES = [
+  'Cover','Contents','Summary','Scorecard','Operations','Calls','Sales','OP mistakes',
+  'FTE by channel','FTE year to date','WhatsApp','AHT','AHT year to date','AHT brand & week',
+  'AHT brand & month','AHT per interval','AHT 1-7 Dec','AHT 8-14 Dec','GCA','GCA by brand',
+  'Conversion','Conversion rate','Quality','Quality detail','Errors by brand','Errors by attribute','Close'
+];
+function wbrSlides(){ return window.WBR_SLIDES || []; }
+function wbrTotal(){ return WBR_TITLES.length; }
+function wbrLoad(cb){
+  if(wbrSlides().length >= WBR_TITLES.length){ cb(); return; }
+  var i = 0;
+  function next(){
+    if(i >= WBR_PARTS){ cb(); return; }
+    var s = document.createElement('script');
+    s.src = 'wbr/s' + (++i) + '.js';
+    s.onload = next; s.onerror = next;
+    document.head.appendChild(s);
+  }
+  next();
 }
-function wbrDays(){
-  var seen = {};
-  M().forEach(function(r){ if(r.metric_date) seen[String(r.metric_date)] = 1; });
-  return Object.keys(seen).sort();
-}
-function wbrPeriod(){
-  var ds = wbrDays();
-  if(!ds.length) return 'No days selected';
-  if(ds[0] === ds[ds.length - 1]) return wbrDay(ds[0]) + ' ' + ds[0].slice(0, 4);
-  return wbrDay(ds[0]) + ' – ' + wbrDay(ds[ds.length - 1]) + ' ' + ds[ds.length - 1].slice(0, 4);
-}
-function wbrName(id){
-  var a = (state.agents || []).filter(function(x){ return x.id === id; })[0];
-  return a ? (a.name || a.login_id || String(id).slice(0, 8)) : String(id).slice(0, 8);
-}
-function wbrTile(l, v, f, good){
-  var col = good === true ? WBR_OK : (good === false ? WBR_BAD : WBR_INK);
-  return '<div class="tile"><div class="l">' + l + '</div><div class="v" style="color:' + col + '">' + v + '</div>' +
-         '<div class="f">' + (f || '&nbsp;') + '</div></div>';
-}
-function wbrBrow(name, pct, label, good, targetPct){
-  var w = Math.max(0, Math.min(140, pct === null || !isFinite(pct) ? 0 : pct));
-  var col = good ? WBR_OK : WBR_BAD;
-  return '<div class="brow"><span class="bname">' + name + '</span>' +
-    '<span class="track"><i class="fill" style="width:' + w + '%;background:' + col + '"></i>' +
-    (targetPct ? '<i class="mark" style="left:' + targetPct + '%"></i>' : '') + '</span>' +
-    '<span class="bval" style="color:' + col + '">' + label + '</span></div>';
-}
-function wbrHl(label, value, pct, good){
-  var col = good ? WBR_OK : WBR_BAD;
-  return '<div class="hlrow"><span class="lbl">' + label + '</span>' +
-    '<span class="num" style="color:' + col + '">' + value + '</span>' +
-    '<span class="tr"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%;background:' + col + '"></i></span></div>';
-}
-function wbrSvg(vals, labels, target, unit, h){
-  h = h || 300;
-  var w = 920, pl = 30, pr = 14, pt = 16, pb = 26;
-  var ok = vals.filter(function(x){ return x !== null && isFinite(x); });
-  if(!ok.length) return '<div class="none">No data for these days.</div>';
-  var hi = Math.max.apply(null, ok.concat([target || 0]));
-  var lo = Math.min.apply(null, ok.concat([target || hi]));
-  var span = (hi - lo) || 1;
-  var max = hi + span * 0.14, min = Math.max(0, lo - span * 0.18);
-  var n = vals.length;
-  var sx = function(i){ return pl + (n > 1 ? i * (w - pl - pr) / (n - 1) : (w - pl - pr) / 2); };
-  var sy = function(v){ return pt + (1 - (v - min) / (max - min)) * (h - pt - pb); };
-  var pts = [], dots = '', lab = '';
-  vals.forEach(function(v, i){
-    if(v === null || !isFinite(v)) return;
-    pts.push(sx(i).toFixed(1) + ',' + sy(v).toFixed(1));
-    dots += '<circle cx="' + sx(i).toFixed(1) + '" cy="' + sy(v).toFixed(1) + '" r="3" fill="#c0392b"/>';
-  });
-  var every = Math.ceil(n / 8);
-  vals.forEach(function(v, i){
-    if(i % every === 0 || i === n - 1) lab += '<text x="' + sx(i).toFixed(1) + '" y="' + (h - 6) + '" font-size="9.5" fill="#8a919b" text-anchor="middle">' + labels[i] + '</text>';
-  });
-  var ty = sy(target);
-  var tline = target ? '<line x1="' + pl + '" y1="' + ty.toFixed(1) + '" x2="' + (w - pr) + '" y2="' + ty.toFixed(1) + '" stroke="#c0392b" stroke-width="1" stroke-dasharray="5 4"/>' +
-    '<text x="' + (w - pr) + '" y="' + (ty - 7).toFixed(1) + '" font-size="10" fill="#c0392b" text-anchor="end">target ' + target + (unit || '') + '</text>' : '';
-  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="' + h + '" preserveAspectRatio="none">' + tline +
-    '<polyline fill="none" stroke="#c0392b" stroke-width="2" points="' + pts.join(' ') + '"/>' + dots + lab + '</svg>';
-}
-
-function wbrSlides(){
-  var rows = M();
-  var ahtTarget = ahtTargetVal();
-  var fteTarget = globalTarget('fte_pct') || 99;
-  var offered = sumBy(rows, function(r){ return n(r.calls_offered); });
-  var answered = sumBy(rows, function(r){ return n(r.calls_answered); });
-  var aht = pooledAht(rows);
-  var shortCalls = sumBy(rows, function(r){ return extra(r, 'short_calls'); });
-  var holdSec = sumBy(rows, function(r){ return n(r.hold_time_sec); });
-  var logged = sumBy(rows, function(r){ return n(r.logged_in_sec); });
-  var occ = wavg(rows, function(r){ return n(r.occupancy_pct); }, function(r){ return n(r.schedule_minutes); });
-  var util = wavg(rows, function(r){ return n(r.utilization_pct); }, function(r){ return n(r.schedule_minutes); });
-  var adh = wavg(rows, function(r){ return n(r.adherence_pct); }, function(r){ return n(r.schedule_minutes); });
-  var gca = sortBrands(projectGca().filter(function(g){ return g.pct !== null; }));
-  var overall = gca.length ? wavg(gca, function(g){ return g.pct; }, function(g){ return g.orders || 1; }) : null;
-  var above = gca.filter(function(g){ return g.pct >= 100; }).length;
-  var weakest = gca.slice().sort(function(a, b){ return a.pct - b.pct; })[0];
-
-  var byBrand = {};
-  AB().forEach(function(r){
-    var b = byBrand[r.brand] = byBrand[r.brand] || { talk:0, calls:0, orders:0, sales:0 };
-    b.talk += n(r.aht_talk_sec) || 0; b.calls += n(r.aht_calls) || 0;
-    b.orders += n(r.orders) || 0; b.sales += n(r.sales) || 0;
-  });
-  var ahtBrand = sortBrands(Object.keys(byBrand).map(function(b){
-    var x = byBrand[b];
-    return { brand:b, aht:(x.calls ? x.talk / x.calls : null), calls:x.calls, orders:x.orders };
-  }).filter(function(x){ return x.aht !== null; }));
-
-  var fteAgg = {};
-  FT().forEach(function(r){
-    if(!r.queue) return;
-    var v = n(r.fte_pct); if(v === null) return;
-    var a = fteAgg[r.queue] = fteAgg[r.queue] || { req:0, wsum:0, n:0, sum:0 };
-    var req = n(r.required_fte) || 0;
-    a.n++; a.sum += v;
-    if(req > 0){ a.req += req; a.wsum += v * req; }
-  });
-  var queues = Object.keys(fteAgg).sort();
-
-  var wa = WA();
-  var waAnswered = sumBy(wa, function(r){ return n(r.answered); });
-  var waOffered = sumBy(wa, function(r){ return n(r.assigned); });
-  var waFirst = waAnswered ? sumBy(wa, function(r){ return n(r.first_response_sec_total); }) / waAnswered : null;
-  var waReplyTot = 0, waReplies = 0;
-  wa.forEach(function(r){
-    var t = n(r.agent_respond_sec_total), a = n(r.avg_agent_respond_sec);
-    if(t && a){ waReplyTot += t; waReplies += t / a; }
-  });
-  var waReply = waReplies ? waReplyTot / waReplies : null;
-
-  var op = OP();
-  var ops = sumBy(op, function(r){ return n(r.operators); });
-  var opCost = sumBy(op, function(r){ return n(r.op_cost); });
-  var opCases = sumBy(op, function(r){ return n(r.cases); });
-
-  var agents = {};
-  AB().forEach(function(r){
-    var a = agents[r.agent_id] = agents[r.agent_id] || { talk:0, calls:0, orders:0, sales:0 };
-    a.talk += n(r.aht_talk_sec) || 0; a.calls += n(r.aht_calls) || 0;
-    a.orders += n(r.orders) || 0; a.sales += n(r.sales) || 0;
-  });
-  var people = Object.keys(agents).map(function(id){
-    var a = agents[id];
-    return { id:id, name:wbrName(id), aht:(a.calls ? a.talk / a.calls : null), calls:a.calls,
-             gca:(a.orders ? a.sales / a.orders * 100 : null), orders:a.orders };
-  }).filter(function(p){ return p.aht !== null || p.gca !== null; });
-  var worst = people.filter(function(p){ return p.aht !== null; }).sort(function(a, b){ return b.aht - a.aht; }).slice(0, 10);
-
-  var days = wbrDays();
-  var dayRows = days.map(function(d){
-    var dr = rows.filter(function(r){ return String(r.metric_date) === d; });
-    var br = B().filter(function(r){ return String(r.metric_date) === d; });
-    return {
-      d:d,
-      offered:sumBy(dr, function(r){ return n(r.calls_offered); }),
-      answered:sumBy(dr, function(r){ return n(r.calls_answered); }),
-      aht:pooledAht(dr),
-      gca:br.length ? wavg(br, function(r){ return n(r.gca_pct); }, function(r){ return n(r.orders); }) : null,
-      short:sumBy(dr, function(r){ return extra(r, 'short_calls'); }),
-      hold:sumBy(dr, function(r){ return n(r.hold_time_sec); })
-    };
-  });
-  var ahtSeries = dayRows.map(function(x){ return x.aht; });
-  var dayLabels = dayRows.map(function(x){ return wbrDay(x.d); });
-
-  return [
-    { n:'Cover', t:'', cover:true, body:function(){
-        return '<div class="cover"><div class="cvb"></div>' +
-          '<div class="cvt">Weekly<br>Business Review</div>' +
-          '<div class="cvs">Kout Food Group · Operations</div>' +
-          '<div class="cvp">' + wbrPeriod() + '</div>' +
-          '<div class="cvf">' + fmtInt(answered) + ' calls answered · ' + fmtInt(offered) + ' offered · ' +
-            (aht === null ? 'AHT —' : 'AHT ' + fmtSec(aht)) + '</div></div>';
-      } },
-    { n:'Headline', t:'Headline numbers', body:function(){
-        return '<div class="tiles">' +
-          wbrTile('Offered calls', fmtInt(offered), days.length + ' days') +
-          wbrTile('Answered (ACD)', fmtInt(answered), offered ? (answered / offered * 100).toFixed(1) + '% of offered' : '—') +
-          wbrTile('AHT', aht === null ? '—' : fmtSec(aht), 'Target ' + Math.round(ahtTarget) + 's', aht !== null && aht <= ahtTarget) +
-          wbrTile('Short calls', fmtInt(shortCalls), answered ? (shortCalls / answered * 100).toFixed(2) + '% of answered' : '—') +
-          '</div><div class="tiles" style="margin-top:13px">' +
-          wbrTile('Hold %', logged ? (holdSec / logged * 100).toFixed(2) + '%' : '—', 'of logged in time') +
-          wbrTile('Adherence', fmtPct(adh), 'schedule weighted') +
-          wbrTile('Occupancy', fmtPct(occ), 'schedule weighted') +
-          wbrTile('Utilization', fmtPct(util), 'schedule weighted') +
-          '</div>' +
-          '<div style="margin-top:18px">' +
-          (weakest ? wbrHl('Weakest brand GCA', weakest.brand.replace(/&/g, '&amp;') + ' ' + fmtPct(weakest.pct), weakest.pct, false) : '') +
-          wbrHl('Brands at or above 100%', above + ' of ' + gca.length, gca.length ? above / gca.length * 100 : 0, above === gca.length) +
-          (aht !== null ? wbrHl('AHT against target', fmtSec(aht), ahtTarget / aht * 100, aht <= ahtTarget) : '') +
-          '</div>';
-      } },
-    { n:'GCA', t:'GCA by brand', body:function(){
-        if(!gca.length) return '<div class="none">No brand data in this range.</div>';
-        var body = gca.map(function(g){
-          return wbrBrow(g.brand.replace(/&/g, '&amp;'), g.pct, fmtPct(g.pct), g.pct >= 100, 71);
-        }).join('');
-        return '<div style="display:flex;align-items:baseline;gap:14px;margin-bottom:6px">' +
-          '<span style="font-size:38px;font-weight:800;color:' + (overall >= 100 ? WBR_OK : WBR_BAD) + '">' + fmtPct(overall) + '</span>' +
-          '<span style="font-size:11.5px;color:' + WBR_MUT + '">order-weighted across every brand · target 100% each</span></div>' + body;
-      } },
-    { n:'AHT by brand', t:'AHT by brand', body:function(){
-        if(!ahtBrand.length) return '<div class="none">No agent-brand AHT in this range.</div>';
-        var body = ahtBrand.map(function(b){
-          var pct = ahtTarget ? Math.min(140, b.aht / ahtTarget * 100) : 0;
-          return wbrBrow(b.brand.replace(/&/g, '&amp;'), pct, fmtSec(b.aht), b.aht <= ahtTarget, 71);
-        }).join('');
-        return '<div style="display:flex;align-items:baseline;gap:14px;margin-bottom:6px">' +
-          '<span style="font-size:38px;font-weight:800;color:' + (aht !== null && aht <= ahtTarget ? WBR_OK : WBR_BAD) + '">' + (aht === null ? '—' : fmtSec(aht)) + '</span>' +
-          '<span style="font-size:11.5px;color:' + WBR_MUT + '">pooled across the project · target ' + Math.round(ahtTarget) + 's, lower is better</span></div>' + body;
-      } },
-    { n:'AHT days', t:'AHT day by day', body:function(){
-        return wbrSvg(ahtSeries, dayLabels, ahtTarget, 's', 330);
-      } },
-    { n:'FTE', t:'FTE by queue', body:function(){
-        if(!queues.length) return '<div class="none">No FTE rows in this range.</div>';
-        var cells = queues.map(function(q){
-          var a = fteAgg[q];
-          var v = a.req > 0 ? a.wsum / a.req : (a.n ? a.sum / a.n : null);
-          return wbrTile(q, fmtPct(v), 'Target ' + fteTarget + '%', v !== null && v >= fteTarget);
-        }).join('');
-        return '<div class="tiles">' + cells + '</div>' +
-          '<div style="margin-top:14px;font-size:11px;color:' + WBR_MUT + '">Weighted by required FTE over the selected days.</div>';
-      } },
-    { n:'Ops', t:'Operators and cost', body:function(){
-        var daily = {};
-        op.forEach(function(r){ var d = String(r.metric_date); daily[d] = (daily[d] || 0) + (n(r.op_cost) || 0); });
-        var keys = Object.keys(daily).sort();
-        var vals = keys.map(function(k){ return daily[k]; });
-        return '<div class="tiles" style="grid-template-columns:repeat(3,1fr)">' +
-          wbrTile('Operators', fmtInt(ops), dateRange(op) || 'no dates') +
-          wbrTile('Cost', fmtMoney(opCost) + ' KWD', 'over ' + keys.length + ' days') +
-          wbrTile('Cases', fmtInt(opCases), 'cost per case ' + (opCases ? (opCost / opCases).toFixed(2) : '—') + ' KWD') +
-          '</div><div style="margin-top:14px">' + wbrSvg(vals, keys.map(wbrDay), 0, '', 250) + '</div>';
-      } },
-    { n:'WhatsApp', t:'WhatsApp', body:function(){
-        return '<div class="tiles" style="grid-template-columns:repeat(3,1fr)">' +
-          wbrTile('Answered', fmtInt(waAnswered), 'of ' + fmtInt(waOffered) + ' assigned') +
-          wbrTile('First response', waFirst === null ? '—' : waFirst.toFixed(2) + 's', 'Target 30s', waFirst !== null && waFirst <= 30) +
-          wbrTile('Responded per reply', waReply === null ? '—' : waReply.toFixed(2) + 's', 'Target 100s', waReply !== null && waReply <= 100) +
-          '</div>';
-      } },
-    { n:'Agents', t:'AHT by agent', body:function(){
-        if(!worst.length) return '<div class="none">No per-agent AHT in this range.</div>';
-        return '<table class="t"><thead><tr><th>Agent</th><th>Calls</th><th>AHT</th><th>Target</th><th>GCA %</th><th>Orders</th></tr></thead><tbody>' +
-          worst.map(function(p){
-            return '<tr><td class="b">' + p.name + '</td><td>' + fmtInt(p.calls) + '</td>' +
-              '<td style="color:' + (p.aht <= ahtTarget ? WBR_OK : WBR_BAD) + ';font-weight:700">' + fmtSec(p.aht) + '</td>' +
-              '<td>' + Math.round(ahtTarget) + 's</td>' +
-              '<td style="color:' + (p.gca === null ? WBR_MUT : (p.gca >= 100 ? WBR_OK : WBR_BAD)) + '">' + (p.gca === null ? '—' : fmtPct(p.gca)) + '</td>' +
-              '<td>' + fmtInt(p.orders) + '</td></tr>';
-          }).join('') + '</tbody></table>';
-      } },
-    { n:'Days', t:'Day by day', body:function(){
-        if(!dayRows.length) return '<div class="none">No days in this range.</div>';
-        return '<table class="t"><thead><tr><th>Day</th><th>Offered</th><th>Answered</th><th>AHT</th><th>GCA %</th><th>Short</th><th>Hold (min)</th></tr></thead><tbody>' +
-          dayRows.map(function(x){
-            return '<tr><td class="b">' + wbrDay(x.d) + '</td><td>' + fmtInt(x.offered) + '</td><td>' + fmtInt(x.answered) + '</td>' +
-              '<td style="color:' + (x.aht === null ? WBR_MUT : (x.aht <= ahtTarget ? WBR_OK : WBR_BAD)) + '">' + (x.aht === null ? '—' : fmtSec(x.aht)) + '</td>' +
-              '<td style="color:' + (x.gca === null ? WBR_MUT : (x.gca >= 100 ? WBR_OK : WBR_BAD)) + '">' + (x.gca === null ? '—' : fmtPct(x.gca)) + '</td>' +
-              '<td>' + fmtInt(x.short) + '</td><td>' + (x.hold ? (x.hold / 60).toFixed(1) : '0.0') + '</td></tr>';
-          }).join('') + '</tbody></table>';
-      } },
-    { n:'Close', t:'', cover:true, body:function(){
-        return '<div class="cover"><div class="cvb"></div>' +
-          '<div class="cvt" style="font-size:46px">Thank you</div>' +
-          '<div class="cvs">Questions</div>' +
-          '<div class="cvf">KFG Ops · ' + wbrPeriod() + ' · built from the live data on this screen</div></div>';
-      } }
-  ];
-}
-
-function wbrNavList(list){
-  var box = $('wbrNav'); if(!box) return;
-  box.innerHTML = list.map(function(s, i){
-    return '<button type="button" data-i="' + i + '" class="' + (i === wbrIdx ? 'on' : '') + '"><b>' + (i + 1) + '</b>' + s.n + '</button>';
-  }).join('');
-  Array.prototype.forEach.call(box.querySelectorAll('button'), function(b){
-    b.onclick = function(){ wbrShow(Number(b.getAttribute('data-i'))); };
-  });
+function wbrShow(i){
+  var n = wbrTotal();
+  if(i < 0) i = 0;
+  if(i > n - 1) i = n - 1;
+  wbrIdx = i;
+  wbrRender();
 }
 function wbrRender(){
-  var box = $('wbrSlide'); if(!box) return;
   var list = wbrSlides();
-  if(wbrIdx < 0) wbrIdx = 0;
-  if(wbrIdx > list.length - 1) wbrIdx = list.length - 1;
-  var s = list[wbrIdx];
-  var head = s.cover ? '' : '<div class="hd"><span class="ttl">' + s.t + '</span><span class="lg">Kout Food Group · WBR</span></div>';
-  box.innerHTML = '<div class="bar"></div>' + head + '<div class="bd">' + s.body() + '</div>' +
-    '<div class="pg">' + (wbrIdx + 1) + ' / ' + list.length + '</div>';
-  wbrNavList(list);
-  var c = $('wbrCount'); if(c) c.textContent = (wbrIdx + 1) + ' / ' + list.length;
+  var img = $('wbrImg');
+  if(img && list[wbrIdx]){ img.src = list[wbrIdx]; img.alt = WBR_TITLES[wbrIdx] || ('Slide ' + (wbrIdx + 1)); }
+  var nav = $('wbrNav');
+  if(nav){
+    nav.innerHTML = WBR_TITLES.map(function(t, i){
+      return '<button type="button" data-i="' + i + '" class="' + (i === wbrIdx ? 'on' : '') + '"><b>' + (i + 1) + '</b>' + t + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(nav.querySelectorAll('button'), function(b){
+      b.onclick = function(){ wbrShow(Number(b.getAttribute('data-i'))); };
+    });
+  }
+  var c = $('wbrCount'); if(c) c.textContent = (wbrIdx + 1) + ' / ' + wbrTotal();
   var p = $('wbrPrev'), q = $('wbrNext');
   if(p) p.disabled = (wbrIdx === 0);
-  if(q) q.disabled = (wbrIdx === list.length - 1);
+  if(q) q.disabled = (wbrIdx === wbrTotal() - 1);
   wbrFit();
 }
 function wbrFit(){
@@ -1183,7 +900,11 @@ function wbrFit(){
   sl.style.transform = 'scale(' + k + ')';
   scale.style.height = Math.round(WBR_H * k) + 'px';
 }
-function wbrShow(i){ wbrIdx = i; wbrRender(); }
+function wbrOpen(){
+  if(!wbrOpened){ wbrOpened = true; wbrIdx = 0; }
+  wbrRender();
+  wbrLoad(function(){ wbrRender(); });
+}
 function wireWbr(){
   var b = $('wbrBtn'); if(b) b.onclick = function(){ go('wbr'); };
   var p = $('wbrPrev'); if(p) p.onclick = function(){ wbrShow(wbrIdx - 1); };
@@ -1204,6 +925,12 @@ function wireWbr(){
 document.addEventListener('DOMContentLoaded', wireWbr);
 if(document.readyState !== 'loading') wireWbr();
 
+function snapSlidesReady(){
+  return new Promise(function(res){
+    if((window.WBR_SLIDES || []).length >= WBR_TITLES.length){ res(); return; }
+    wbrLoad(res);
+  });
+}
 /* ---------- rendering ---------- */
 function renderTabs(keep){
   const allowed = TABDEF.filter(t => !state.role || t.min.includes(state.role));
@@ -1220,7 +947,7 @@ function go(k){
   VIEWS.forEach(v => $('v-'+v).classList.toggle('hidden', v!==k));
   $('tabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k===k));
   history.replaceState(null,'','#'+k);
-  if(k === 'wbr'){ if(!wbrOpened){ wbrOpened = true; wbrIdx = 1; } wbrRender(); }
+  if(k === 'wbr') wbrOpen();
 }
 function currentView(){ const k = (location.hash || '').replace('#',''); return VIEWS.includes(k) ? k : 'project'; }
 function donut(pct, colour, centre){
@@ -1626,6 +1353,7 @@ function snapData(){
     role: state.role, me: state.me,
     lastUpdate: state.lastUpdate ? new Date(state.lastUpdate).toISOString() : null,
     tab: currentView(),
+    slides: (window.WBR_SLIDES || []),
     selAm: ($('amSelect') || {}).value || null,
     selTl: ($('tlSelect') || {}).value || null,
     pickedAgentId: state.pickedAgentId || null,
@@ -1663,12 +1391,14 @@ function snapInit(){
     '  renderAll();',
     '  wireCalendar(); renderCalendar();',
     '  updateBanner();',
+    '  window.WBR_SLIDES = D.slides || [];',
     '  state.ready = true;',
     '  state.busy = false;',
     '})();'
   ].join('\n');
 }
 async function snapshotHtml(){
+  try{ await snapSlidesReady(); }catch(e){}
   let sheet = '';
   try{ const r = await fetch('styles.css', {cache:'force-cache'}); if(r.ok) sheet = await r.text(); }catch(e){ sheet = ''; }
   if(!sheet){
