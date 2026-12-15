@@ -45,6 +45,18 @@ a{color:inherit}
   border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg)}
 .login-ok b{font-size:13px;font-weight:600;color:#2f7d5d;letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){.login-card,.login-ok,.login-ok i{transition:none}}
+
+/* travelling light around the card border: one rotating gradient, transform only */
+.login-card > .ring{position:absolute;inset:0;border-radius:18px;overflow:hidden;pointer-events:none;z-index:0}
+.login-card > .ring i{position:absolute;left:50%;top:50%;width:180%;aspect-ratio:1;
+  background:conic-gradient(from 0deg,rgba(232,121,47,0) 0deg,rgba(232,121,47,0) 248deg,rgba(232,121,47,.85) 318deg,rgba(232,121,47,0) 360deg);
+  transform:translate(-50%,-50%) rotate(0deg);animation:ringSpin 7s linear infinite;will-change:transform}
+.login-card > .ring::after{content:"";position:absolute;inset:1px;border-radius:17px;background:var(--card)}
+.login-card > :not(.ring):not(.login-ok){position:relative;z-index:1}
+.login-ok{z-index:2}
+.login-card.ok > .ring i{background:conic-gradient(from 0deg,rgba(47,125,93,0) 0deg,rgba(47,125,93,0) 248deg,rgba(47,125,93,.95) 318deg,rgba(47,125,93,0) 360deg)}
+@keyframes ringSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.login-card > .ring i{animation:none}}
 .login-card h1{font-size:19px;margin:0 0 6px;letter-spacing:-.3px}
 .login-card p.sub{margin:0 0 22px;font-size:12px;color:var(--ink3);line-height:1.5}
 label{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:0 0 6px}
