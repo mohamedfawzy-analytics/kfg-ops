@@ -30,3 +30,21 @@ Nothing in the app reads the deck at runtime except these files:
   patch the previous copy with the same chunk files.
 - Verify after deploying: open the app, press the button, and check the counter reads
   `1 / N` with N equal to the slide count, and that the last slide renders.
+
+## Cache-busting (do this on every deploy)
+
+GitHub Pages caches `.css` and `.js` for 10 minutes, so a changed file can keep
+serving the old copy to a phone that already loaded it. Every asset link therefore
+carries a version string:
+
+- `styles.css` and `config.js` are linked as `...?v=<first 8 hex of the file's md5>`.
+  After editing either file, run `md5sum styles.css config.js`, take the first 8
+  characters of the new hash, and update the `?v=` in **both** `index.html` and
+  `app.html`. A file whose hash did not change keeps its old stamp.
+- `wbr/s1.js` ... `wbr/sN.js` are loaded with `WBR_V` (a constant in `app.html`).
+  Bump that stamp whenever the slide chunks are replaced, for example to the deploy
+  date plus a letter (`?v=20261215b`).
+- The single-file build copies the stylesheet from the link's own `href`, so it
+  always inlines the version the page is using.
+
+Nothing else in the app is linked; icons and slide images are data URIs.
