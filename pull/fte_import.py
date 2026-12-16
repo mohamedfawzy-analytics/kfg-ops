@@ -2,7 +2,7 @@ import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import_
 D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
 import openpyxl, datetime, pg8000.native as pg
-wb=openpyxl.load_workbook('/downloads/KFG-Raw Data-Dec 26 (1).xlsx', data_only=True, read_only=True)
+wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
 ws=wb['FTE']
 rows=list(ws.iter_rows(min_row=2, values_only=True))
 def dayof(v):
