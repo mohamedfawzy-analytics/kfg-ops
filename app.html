@@ -1460,8 +1460,6 @@ $('refresh').onclick = async ()=>{
   b.disabled = true;
   let pulled = false;
   try{
-    /* Refresh pulls his workbook from Drive with his own Google authorization,
-       rewrites the tables, then the page re-reads what is there. */
     b.textContent = 'Pulling\u2026';
     if(typeof window.kfgPull === 'function'){
       try{ await window.kfgPull(); pulled = true; }
@@ -1771,9 +1769,13 @@ boot();
         callback: function(r){
           if (r && r.access_token) return res(r.access_token);
           rej(new Error((r && (r.error_description || r.error)) || 'no Google authorization'));
+        },
+        error_callback: function(err){
+          rej(new Error((err && (err.message || err.type)) || 'Google authorization was not given'));
         }
       });
-      client.request({ prompt: interactive ? 'consent' : '' });
+      var ask = client.requestAccessToken ? client.requestAccessToken.bind(client) : client.request.bind(client);
+      ask({ prompt: interactive ? 'consent' : '' });
     });
   }
   function driveJson(url, token){
