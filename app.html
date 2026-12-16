@@ -1182,18 +1182,24 @@ function renderProject(){
   const opBox = $('opkpis');
   if(opBox){
     /* his definition: the operator is the one who carries a cost. Logins with no cost
-       are counted separately and are not operators. Mistakes are a count of cases. */
+       are counted separately and are not operators. Mistakes are a count of cases.
+       Three sections, operators first. */
     const opDirect = op.filter(r => (n(r.op_cost) || 0) > 0).length;
     const opZeroCost = op.length - opDirect;
     const cost = sumBy(op, r => n(r.op_cost));
     const mistakes = sumBy(op, r => n(r.cases));
+    const sep = '<div style="border-top:1px solid rgba(0,0,0,.08);margin:9px 0 7px"></div>';
     opBox.innerHTML = `<section class="card kpi" style="grid-column:span 2">
-      <div class="kmain" style="display:flex;gap:34px;align-items:flex-start;flex-wrap:wrap">
-        <div><div class="khead"><span class="ico"></span>Operators</div><div class="kval">${fmtInt(opDirect)}</div></div>
-        <div><div class="khead"><span class="ico"></span>Cost</div><div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div></div>
-      </div>
-      <div class="opline" style="margin-top:6px"><span>Logins with no cost</span><b>${fmtInt(opZeroCost)}</b></div>
-      <div class="opline"><span>Operator mistakes</span><b>${fmtInt(mistakes)}</b></div>
+      <div class="khead"><span class="ico"></span>Operators</div>
+      <div class="kval">${fmtInt(opDirect)}</div>
+      <div class="opline"><span>Logins with no cost</span><b>${fmtInt(opZeroCost)}</b></div>
+      ${sep}
+      <div class="khead"><span class="ico"></span>Cost</div>
+      <div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div>
+      <div class="kfoot" style="margin-top:2px">${rangeShort(op)}</div>
+      ${sep}
+      <div class="khead"><span class="ico"></span>Operator mistakes</div>
+      <div class="kval">${fmtInt(mistakes)}</div>
       <div class="kfoot" style="margin-top:2px">${rangeShort(op)}</div>
       <div class="kspark">${sparkline(dailySeries(op, d => sumBy(d, r => n(r.op_cost))))}</div>
     </section>`;
