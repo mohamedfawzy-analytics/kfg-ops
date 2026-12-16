@@ -623,10 +623,12 @@ function dateRange(rows){
 }
 function fmtInt(v){ return (v === null || !isFinite(v)) ? '—' : Math.round(v).toLocaleString('en-US'); }
 function fmtSec(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(1) + 's'; }
-function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return v <= 100 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
-function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return v <= 30 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
-function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return v <= ahtTargetVal() ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return r1(v) <= 100 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return r1(v) <= 30 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return r1(v) <= r1(ahtTargetVal()) ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
 function fmtPct(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2) + '%'; }
+function r2(v){ return (v === null || !isFinite(v)) ? null : Math.round(v*100)/100; }
+function r1(v){ return (v === null || !isFinite(v)) ? null : Math.round(v*10)/10; }
 function fmtMoney(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2); }
 function keyMap(row){ const m = {}; Object.keys(row || {}).forEach(k => { m[k.toLowerCase()] = row[k]; }); return m; }
 function firstString(row, keys){
@@ -824,7 +826,7 @@ function dailySeries(rows, key){
 }
 function bar(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
-  const colour = (value === null) ? 'var(--ink3)' : (value >= target ? 'var(--bar-ok)' : 'var(--bar-bad)');
+  const colour = (value === null) ? 'var(--ink3)' : ((r2(value) !== null && r2(target) !== null && r2(value) >= r2(target)) ? 'var(--bar-ok)' : 'var(--bar-bad)');
   const mark = Math.max(0, Math.min(100, (target / (max || 100)) * 100));
   return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:${colour}"></div><div class="bmark" style="left:${mark}%"></div></div>`;
 }
@@ -1077,7 +1079,7 @@ function renderGcaPanel(elId, rows){
   const sorted = sortBrands(rows.filter(r => r.pct !== null));
   const under = sorted.filter(r => r.pct < 100);
   el.innerHTML = sorted.map(r =>
-    `<div class="brow"><span class="bname">${r.brand.replace(/&/g,'&amp;')}</span>${bar(r.pct, 100, 140)}<span class="bval" style="color:${r.pct >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(r.pct)}</span></div>`
+    `<div class="brow"><span class="bname">${r.brand.replace(/&/g,'&amp;')}</span>${bar(r.pct, 100, 140)}<span class="bval" style="color:${r2(r.pct) >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(r.pct)}</span></div>`
   ).join('');
 }
 function barPlain(value, max){
@@ -1208,7 +1210,7 @@ function renderProject(){
   }
   if($('brandCompare')){
     $('brandCompare').innerHTML = withTarget.length ? withTarget.map(g =>
-      `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${bar(g.pct, 100, 140)}<span class="bval" style="color:${g.pct >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(g.pct)}</span></div>`
+      `<div class="brow"><span class="bname">${g.brand.replace(/&/g,'&amp;')}</span>${bar(g.pct, 100, 140)}<span class="bval" style="color:${r2(g.pct) >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(g.pct)}</span></div>`
     ).join('')
     : '<div class="empty">No brand has a target in the data yet.</div>';
   }
