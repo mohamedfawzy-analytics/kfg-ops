@@ -590,6 +590,17 @@ function loadFail(path, status){
   if(state.loadErrors.some(e => e.table === table && e.status === status)) return;
   state.loadErrors.push({ table: table, status: status });
 }
+function sheetClock(s){
+  /* "Wednesday, December 16, 2026, 3:15:35 PM EET" -> "15:15" */
+  if(!s) return '';
+  const m = /(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]M)?/i.exec(String(s));
+  if(!m) return '';
+  let h = parseInt(m[1], 10);
+  const ap = (m[3] || '').toUpperCase();
+  if(ap === 'PM' && h < 12) h += 12;
+  if(ap === 'AM' && h === 12) h = 0;
+  return (h < 10 ? '0' : '') + h + ':' + m[2];
+}
 function clockText(d){ try{ return d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }); }catch(e){ return ''; } }
 async function restAll(path){
   const out = []; const size = 1000;
@@ -1391,15 +1402,10 @@ function updateBanner(){
   const b = $('banner'); if(b) b.style.display = 'none';
   const f = $('footright');
   if(f){
-    let txt = state.lastGoodLoad ? ('Updated ' + clockText(state.lastGoodLoad)) : '';
-    if(state.lastGoodPull){
-      /* say how old the numbers actually are, so a re-read never looks like a pull */
-      const mins = Math.max(0, Math.round((Date.now() - new Date(state.lastGoodPull).getTime()) / 60000));
-      txt += ' \u00b7 numbers from ' + clockText(new Date(state.lastGoodPull)) +
-             (mins >= 1 ? ' (' + mins + ' min old)' : '');
-    } else if(txt){
-      txt += ' \u00b7 no pull has succeeded yet';
-    }
+    /* what he actually wants to know: when his sheet last changed, not when we last pulled */
+    const sheet = sheetClock(state.wbModified);
+    let txt = sheet ? ('Numbers as of the sheet\u2019s last edit, ' + sheet) : '';
+    if(state.lastGoodLoad) txt += (txt ? ' \u00b7 ' : '') + 'page loaded ' + clockText(state.lastGoodLoad);
     f.textContent = txt;
   }
 }
@@ -1416,6 +1422,7 @@ async function refreshAll(){
   const urP = restGet('/auth/v1/user');
   const dataP = loadData();
   const plP = restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
+  const stP = restGet('/rest/v1/kfg_pull_state?select=modified&id=eq.1');
   const poP = restGet('/rest/v1/kfg_pull_log?select=ran_at&ok=eq.true&order=ran_at.desc&limit=1');
   const ur = await urP;
   if(ur.ok && ur.json){ S.user = ur.json; email = ur.json.email || email; uid = ur.json.id || uid; }
@@ -1445,6 +1452,10 @@ async function refreshAll(){
   }
   const po = await poP;
   state.lastGoodPull = (po.ok && Array.isArray(po.json) && po.json.length) ? po.json[0].ran_at : null;
+  try{
+    const st = await stP;
+    state.wbModified = (st.ok && Array.isArray(st.json) && st.json[0]) ? String(st.json[0].modified || '') : null;
+  }catch(e){ state.wbModified = null; }
   state.lastUpdate = new Date();
   renderIdentity();
   fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
