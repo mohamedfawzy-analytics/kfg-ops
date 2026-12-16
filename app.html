@@ -267,6 +267,8 @@
 </div>
 <div class="acctpop hidden" id="acctPop">
   <div class="accthd">Change password</div>
+  <label for="acctCur">Current password</label>
+  <input id="acctCur" type="password" autocomplete="current-password" spellcheck="false">
   <label for="acctNew">New password</label>
   <input id="acctNew" type="password" autocomplete="new-password" spellcheck="false">
   <label for="acctNew2">Confirm new password</label>
@@ -1564,17 +1566,28 @@ function wireAccount(){
   btn.onclick = ()=>{ pop.classList.toggle('hidden'); acctMsg(''); };
   save.onclick = async ()=>{
     if(!accountAllowed()){ acctMsg('Changing a password is not available for this account.', 'bad'); return; }
-    const a=$('acctNew').value, b=$('acctNew2').value;
+    const cur=$('acctCur').value, a=$('acctNew').value, b=$('acctNew2').value;
+    const mail=(S.user && S.user.email) || '';
+    if(!cur){ acctMsg('Enter your current password first.', 'bad'); return; }
     if(!a || a.length < 8){ acctMsg('Use at least 8 characters.', 'bad'); return; }
     if(a !== b){ acctMsg('The two passwords do not match.', 'bad'); return; }
-    save.disabled = true; acctMsg('Saving...');
+    if(!mail){ acctMsg('This account has no email to verify against.', 'bad'); return; }
+    save.disabled = true; acctMsg('Checking your current password...');
+    try{
+      /* prove the person at the keyboard knows the current password before changing it */
+      const chk = await fetch(CFG.supabaseUrl + '/auth/v1/token?grant_type=password', { method:'POST',
+        headers:{ 'apikey':CFG.publishableKey, 'Content-Type':'application/json' },
+        body: JSON.stringify({ email: mail, password: cur }) });
+      if(!chk.ok){ acctMsg('Your current password is not right.', 'bad'); save.disabled = false; return; }
+      acctMsg('Saving...');
+    }catch(e){ acctMsg('Could not check your current password.', 'bad'); save.disabled = false; return; }
     try{
       const r = await fetch(CFG.supabaseUrl + '/auth/v1/user', { method:'PUT',
         headers:{ 'apikey':CFG.publishableKey, 'Authorization':'Bearer ' + S.access_token, 'Content-Type':'application/json' },
         body: JSON.stringify({ password: a }) });
       const j = await r.json().catch(()=>({}));
       if(!r.ok){ acctMsg((j && (j.msg || j.message || j.error_description)) || 'Could not change the password.', 'bad'); }
-      else { acctMsg('Password changed.', 'ok'); $('acctNew').value = ''; $('acctNew2').value = ''; }
+      else { acctMsg('Password changed.', 'ok'); $('acctCur').value = ''; $('acctNew').value = ''; $('acctNew2').value = ''; }
     }catch(e){ acctMsg('Could not change the password.', 'bad'); }
     save.disabled = false;
   };
