@@ -1,0 +1,44 @@
+name: kfg-pull
+
+# Scheduled pull of the KFG workbook into the dashboard tables.
+# Only schedule and manual dispatch: no pull-request triggers, so a fork can
+# never reach the repository secrets.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: kfg-pull
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: python pull/fetch_workbook.py /tmp/KFG.xlsx
+      - name: Import every table and run the gate
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: |
+          set -e
+          cd pull
+          python agent_import.py
+          python wa_import.py
+          python fte_import.py
+          python op_import.py
+          python brand_aht_import.py
+          python import_brand.py "$KFG_XL"
