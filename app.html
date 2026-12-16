@@ -1853,16 +1853,23 @@ else window.addEventListener('load', kfgResumePull);
       })
       .then(function(sheets){
         var agg = {};
+        var warn = [], skippedRows = 0, skippedSheets = [];
         Object.keys(SHEETS).forEach(function(code){
           var rows = sheets[SHEETS[code]];
-          if (!rows || !rows.length) return;
+          if (!rows || !rows.length) { skippedSheets.push(code + ' (absent)'); return; }
           var hdr = rows[0].map(function(v){ return String(v == null ? '' : v).trim().toLowerCase(); });
           var iD = hdr.indexOf('dob'), iS = hdr.indexOf('ordr_subtotal'),
               iSrc = hdr.indexOf('src_name'), iSt = hdr.indexOf('orderstatus');
-          if (iD < 0 || iS < 0 || iSrc < 0 || iSt < 0) return;
+          if (iD < 0 || iS < 0 || iSrc < 0 || iSt < 0) { skippedSheets.push(code + ' (headers moved)'); return; }
           for (var i = 1; i < rows.length; i++) {
             var r = rows[i], d = r[iD];
-            if (typeof d !== 'number') continue;
+            if (typeof d !== 'number') {
+              /* a row with content but no usable date must not vanish without a trace */
+              var hasContent = false;
+              for (var c = 0; c < r.length; c++) { if (r[c] !== null && r[c] !== '') { hasContent = true; break; } }
+              if (hasContent) skippedRows++;
+              continue;
+            }
             if (String(r[iSt]) !== 'Closed' || String(r[iSrc]) !== 'Call Center (Default)') continue;
             var k = isoDay(d) + '|' + code;
             var a = agg[k] || (agg[k] = { n: 0, s: 0 });
@@ -1893,14 +1900,28 @@ else window.addEventListener('load', kfgResumePull);
               old[r.metric_date + '|' + r.brand] = r.extra || {};
               if (r.gca_target != null) oldT[r.metric_date + '|' + r.brand] = r.gca_target;
             });
+            /* a brand the workbook has no target for must not drop out of the card:
+               carry the last target this table holds for it and record that we did */
+            var carried = {};
+            Object.keys(agg).forEach(function(k){
+              if (targets[k] != null) return;
+              var brand = k.split('|')[1];
+              if (carried[brand] !== undefined) return;
+              carried[brand] = oldT[k] != null ? oldT[k] : null;
+            });
+            var missingTarget = 0;
             rowsOut = keys.map(function(k){
               var parts = k.split('|'), day = parts[0], brand = parts[1], a = agg[k];
-              var sales = Math.round(a.s * 100) / 100, orders = a.n, t = targets[k] || oldT[k] || null;
+              var sales = Math.round(a.s * 100) / 100, orders = a.n;
+              var t = targets[k] != null ? targets[k] : (oldT[k] != null ? oldT[k] : (carried[brand] != null ? carried[brand] : null));
+              var tSource = targets[k] != null ? 'workbook' : (t != null ? 'carried' : 'none');
+              if (t == null) missingTarget++;
               var aov = orders ? sales / orders : null;
               var act = aov ? Math.round(aov * 1000) / 1000 : null;
               /* the percentage comes off the unrounded average, the way his sheet does it */
               var pct = (aov && t) ? Math.round(aov / t * 10000) / 100 : null;
-              var extra = Object.assign({}, old[k] || {}, { orders_raw: orders, sales_raw: Math.round(sales * 100) / 100, gca_rule: 'closed + call centre' });
+              var extra = Object.assign({}, old[k] || {}, { orders_raw: orders, sales_raw: Math.round(sales * 100) / 100,
+                gca_rule: 'closed + call centre', gca_day_key: 'dob', gca_target_source: tSource });
               return { metric_date: day, brand: brand, orders: orders, sales: sales,
                        gca_actual: act, gca_target: t, gca_pct: pct, extra: extra };
             });
@@ -1910,7 +1931,11 @@ else window.addEventListener('load', kfgResumePull);
           .then(function(r){
             if (!r.ok) return r.text().then(function(t){ throw new Error('the tables could not be written (' + r.status + ') ' + String(t).slice(0, 120)); });
             try { localStorage.setItem('kfg_wb_modified', workbook.modifiedTime || ''); } catch(e) {}
-            return log(true, null).then(function(){ return { ok: true, rows: rowsOut.length, workbook: workbook.name, modified: workbook.modifiedTime }; });
+            var bits = ['brand rows only (' + rowsOut.length + ')'];
+            if (skippedRows) bits.push(skippedRows + ' rows with no usable date skipped');
+            if (skippedSheets.length) bits.push('sheets skipped: ' + skippedSheets.join(', '));
+            if (missingTarget) bits.push(missingTarget + ' rows with no GCA target');
+            return log(true, bits.join('; ')).then(function(){ return { ok: true, rows: rowsOut.length, workbook: workbook.name, modified: workbook.modifiedTime }; });
           });
       })
       .catch(function(e){
