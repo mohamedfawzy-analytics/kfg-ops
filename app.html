@@ -1055,6 +1055,10 @@ function renderGcaPanel(elId, rows){
     `<div class="brow"><span class="bname">${r.brand.replace(/&/g,'&amp;')}</span>${bar(r.pct, 100, 140)}<span class="bval" style="color:${r.pct >= 100 ? 'var(--ok)' : 'var(--bad)'}">${fmtPct(r.pct)}</span></div>`
   ).join('');
 }
+function barPlain(value, max){
+  const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
+  return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:var(--or1)"></div></div>`;
+}
 function barLower(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
   const colour = (value === null || !isFinite(value)) ? 'var(--ink3)' : (value <= target ? 'var(--bar-ok)' : 'var(--bar-bad)');
@@ -1198,8 +1202,8 @@ function renderProject(){
       if(a.util.length){ const m = a.util.reduce((x,y) => x+y, 0)/a.util.length; if(m >= 80) util80++; active++; }
     });
     $('timeFloor').innerHTML =
-      `<div class="brow"><span class="bname">Occupancy</span>${bar(occ, 60, 100)}<span class="bval">${fmtPct(occ)}</span></div>
-       <div class="brow"><span class="bname">Utilization</span>${bar(util, 80, 100)}<span class="bval">${fmtPct(util)}</span></div>`;
+      `<div class="brow"><span class="bname">Occupancy</span>${barPlain(occ, 100)}<span class="bval">${fmtPct(occ)}</span></div>
+       <div class="brow"><span class="bname">Utilization</span>${barPlain(util, 100)}<span class="bval">${fmtPct(util)}</span></div>`;
   }
   if($('activityLog')){
     const sorted = sortBrands(gca).slice(0, 6);
