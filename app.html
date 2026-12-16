@@ -571,6 +571,7 @@ async function restGet(path){
   }catch(e){ loadFail(path, 0); return { ok:false, status:0, json:null }; }
 }
 function loadFail(path, status){
+  if(state.probing) return;
   if(!state.loadErrors) state.loadErrors = [];
   const table = (path.split('?')[0].split('/').pop() || 'request');
   if(state.loadErrors.some(e => e.table === table && e.status === status)) return;
@@ -637,6 +638,9 @@ function cleanPeople(list){
 }
 
 async function findMyProfile(uid, email){
+  /* probing candidate profile tables is expected to miss; those misses are not load failures */
+  state.probing = true;
+  try{
   for(const t of PROFILE_TABLES){
     const probe = await restGet('/rest/v1/' + t + '?select=*&limit=1');
     if(!probe.ok) continue;
@@ -650,6 +654,7 @@ async function findMyProfile(uid, email){
     }
   }
   return null;
+  } finally { state.probing = false; }
 }
 async function loadReference(){
   const ams = await restAll('/rest/v1/account_managers?select=id,code,name');
