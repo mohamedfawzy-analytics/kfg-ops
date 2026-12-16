@@ -663,28 +663,30 @@ function cleanPeople(list){
 }
 
 async function findMyProfile(uid, email){
-  /* probing candidate profile tables is expected to miss; those misses are not load failures */
+  /* one request against the table that actually holds profiles: the old version
+     probed four tables and up to four filters each, about 3.8s before any number */
   state.probing = true;
   try{
-  for(const t of PROFILE_TABLES){
-    const probe = await restGet('/rest/v1/' + t + '?select=*&limit=1');
-    if(!probe.ok) continue;
-    state.reachable.push(t);
-    const filters = [];
-    if(uid){ filters.push('user_id=eq.' + enc(uid), 'id=eq.' + enc(uid), 'auth_user_id=eq.' + enc(uid)); }
-    if(email){ filters.push('email=eq.' + enc(email)); }
-    for(const f of filters){
-      const r = await restGet('/rest/v1/' + t + '?select=*&' + f + '&limit=1');
-      if(r.ok && Array.isArray(r.json) && r.json.length) return { table:t, row:r.json[0] };
+    const ors = [];
+    if(uid){ ors.push('user_id.eq.' + enc(uid), 'id.eq.' + enc(uid), 'auth_user_id.eq.' + enc(uid)); }
+    if(email){ ors.push('email.eq.' + enc(email)); }
+    if(!ors.length) return null;
+    for(const t of PROFILE_TABLES){
+      const r = await restGet('/rest/v1/' + t + '?select=*&or=(' + ors.join(',') + ')&limit=1');
+      if(!r.ok) continue;                     /* table absent: try the next name */
+      state.reachable.push(t);
+      if(Array.isArray(r.json) && r.json.length) return { table:t, row:r.json[0] };
+      return null;                            /* the table exists and has no row for us */
     }
-  }
-  return null;
+    return null;
   } finally { state.probing = false; }
 }
 async function loadReference(){
-  const ams = await restAll('/rest/v1/account_managers?select=id,code,name');
-  const agents = await restAll('/rest/v1/agents?select=id,name,login_id,team_leader_id,account_manager_id,staff_role');
-  const targets = await restAll('/rest/v1/targets?select=scope_type,scope_value,metric,target_value,valid_from,valid_to');
+  const [ams, agents, targets] = await Promise.all([
+    restAll('/rest/v1/account_managers?select=id,code,name'),
+    restAll('/rest/v1/agents?select=id,name,login_id,team_leader_id,account_manager_id,staff_role'),
+    restAll('/rest/v1/targets?select=scope_type,scope_value,metric,target_value,valid_from,valid_to')
+  ]);
   state.agents = agents;
   state.targets = targets;
   state.amsMeta = ams;
@@ -706,12 +708,17 @@ async function loadReference(){
   state.brands = cleanPeople(state.brandRows.map(b => b.brand).concat(state.agentBrand.map(b => b.brand)));
 }
 async function loadData(){
-  state.metrics = await restAll('/rest/v1/daily_agent_metrics?select=metric_date,agent_id,brand,absence_count,calls_offered,calls_answered,talk_time_sec,hold_time_sec,acw_sec,aht_talk_sec,aht_calls,logged_in_sec,schedule_minutes,adherence_pct,utilization_pct,occupancy_pct,extra');
-  state.brandRows = await restAll('/rest/v1/daily_brand_metrics?select=metric_date,brand,orders,sales,gca_actual,gca_target,gca_pct');
-  state.agentBrand = await restAll('/rest/v1/daily_agent_brand_metrics?select=metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls');
-  state.fteRows = await restAll('/rest/v1/daily_queue_fte?select=metric_date,queue,required_fte,logged_hours,fte_pct');
-  state.waRows = await restAll('/rest/v1/daily_whatsapp_metrics?select=*');
-  state.opRows = await restAll('/rest/v1/daily_op_metrics?select=*');
+  /* the six tables are independent: one round of requests, not six in a row */
+  const [metrics, brandRows, agentBrand, fteRows, waRows, opRows] = await Promise.all([
+    restAll('/rest/v1/daily_agent_metrics?select=metric_date,agent_id,brand,absence_count,calls_offered,calls_answered,talk_time_sec,hold_time_sec,acw_sec,aht_talk_sec,aht_calls,logged_in_sec,schedule_minutes,adherence_pct,utilization_pct,occupancy_pct,extra'),
+    restAll('/rest/v1/daily_brand_metrics?select=metric_date,brand,orders,sales,gca_actual,gca_target,gca_pct'),
+    restAll('/rest/v1/daily_agent_brand_metrics?select=metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls'),
+    restAll('/rest/v1/daily_queue_fte?select=metric_date,queue,required_fte,logged_hours,fte_pct'),
+    restAll('/rest/v1/daily_whatsapp_metrics?select=*'),
+    restAll('/rest/v1/daily_op_metrics?select=*')
+  ]);
+  state.metrics = metrics; state.brandRows = brandRows; state.agentBrand = agentBrand;
+  state.fteRows = fteRows; state.waRows = waRows; state.opRows = opRows;
   state.ready = state.metrics.length > 0 || state.brandRows.length > 0;
 }
 
@@ -1396,7 +1403,12 @@ async function refreshAll(){
   const keep = currentView();
   state.reachable = [];
   let email = (S.user && S.user.email) || null, uid = (S.user && S.user.id) || null;
-  const ur = await restGet('/auth/v1/user');
+  /* identity, the data and the pull log have nothing to wait for between them */
+  const urP = restGet('/auth/v1/user');
+  const dataP = loadData();
+  const plP = restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
+  const poP = restGet('/rest/v1/kfg_pull_log?select=ran_at&ok=eq.true&order=ran_at.desc&limit=1');
+  const ur = await urP;
   if(ur.ok && ur.json){ S.user = ur.json; email = ur.json.email || email; uid = ur.json.id || uid; }
   const prof = await findMyProfile(uid, email);
   state.me = prof ? prof.row : null;
@@ -1406,7 +1418,7 @@ async function refreshAll(){
     fteRows: state.fteRows, waRows: state.waRows, opRows: state.opRows,
     agents: state.agents, targets: state.targets, ams: state.ams, tls: state.tls, brands: state.brands
   };
-  await loadData();
+  await dataP;
   await loadReference();
   /* a partial load must not be shown as if it were the page: put the last complete set back */
   if((state.loadErrors || []).length && state.lastGoodLoad){
@@ -1417,24 +1429,29 @@ async function refreshAll(){
   }
   /* the workbook pull writes a row here every time it runs; a failed pull has to
      be visible on the page rather than leaving the numbers silently stale */
-  const pl = await restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
+  const pl = await plP;
   if(pl.ok && Array.isArray(pl.json) && pl.json.length){
     state.lastPull = pl.json[0];
     state.lastPullSeen = pl.json[0].ran_at;
   }
-  const po = await restGet('/rest/v1/kfg_pull_log?select=ran_at&ok=eq.true&order=ran_at.desc&limit=1');
+  const po = await poP;
   state.lastGoodPull = (po.ok && Array.isArray(po.json) && po.json.length) ? po.json[0].ran_at : null;
   state.lastUpdate = new Date();
-  if(!(state.loadErrors || []).length) state.lastGoodLoad = new Date();
   renderIdentity();
   fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
     '', prevAm);
   fillSelect('tlSelect','tlHint', state.tls, 'No team leaders loaded',
     '', prevTl);
-  renderTabs(keep);
-  wireAgentSearch();
-  renderAll();
-  wireCalendar(); renderCalendar();
+  let renderedOk = true;
+  try {
+    renderTabs(keep);
+    wireAgentSearch();
+    renderAll();
+    wireCalendar(); renderCalendar();
+  } catch(e) { renderedOk = false; console.error('render failed', e); }
+  /* the "Updated" time is a promise that what is on screen is the complete set:
+     it may only move once the render finished without throwing */
+  if(renderedOk && !(state.loadErrors || []).length) state.lastGoodLoad = new Date();
   updateBanner();
   state.busy = false;
 }
