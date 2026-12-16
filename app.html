@@ -1482,20 +1482,22 @@ document.addEventListener('change', e => {
   if(e.target && e.target.id === 'tlSelect'){ renderTl(e.target.value); }
 });
 $('refresh').onclick = async ()=>{
+  /* One writer only: the scheduled pull writes every table, this page never does.
+     The button re-reads what the server has, so a press can never leave him with
+     a half-updated page. It waits a moment for a pull that is already running. */
   const b = $('refresh');
   const label = b.textContent;
   b.disabled = true;
-  let pulled = false;
   try{
-    b.textContent = 'Pulling\u2026';
-    if(typeof window.kfgPull === 'function'){
-      try{ await window.kfgPull(); pulled = true; }
-      catch(e){ state.pullError = (e && e.message) ? e.message : 'the pull did not finish'; }
-    }
     b.textContent = 'Refreshing\u2026';
+    const before = state.lastGoodPull;
     await refreshAll();
+    for(let i = 0; i < 6 && state.lastGoodPull === before; i++){
+      await new Promise(r => setTimeout(r, 5000));
+      await refreshAll();
+    }
   } finally {
-    b.textContent = pulled ? '\u2713 Updated' : '\u2713 Refreshed';
+    b.textContent = '\u2713 Refreshed';
     b.disabled = false;
     setTimeout(() => { b.textContent = label || '\u21bb Refresh'; }, 1600); }
 };
@@ -1665,14 +1667,8 @@ setInterval(async function(){
     if(t && t !== state.lastPullSeen){ await refreshAll(); }
   }catch(e){}
 }, 60000);
-function kfgResumePull(){
-  if(typeof window.kfgPullResume !== 'function') return;
-  let rp = null;
-  try{ rp = window.kfgPullResume(); }catch(e){ rp = null; }
-  if(rp) rp.then(function(){ return refreshAll(); }).catch(function(){ return refreshAll(); });
-}
-if(document.readyState === 'complete') setTimeout(kfgResumePull, 0);
-else window.addEventListener('load', kfgResumePull);
+/* the page no longer holds a Google grant and never writes tables: the scheduled
+   pull owns every write. Nothing to resume after an OAuth return. */
 </script>
 <script>
 /* ---- workbook pull: Google Drive (his own consent) -> parse -> tables ---- */
@@ -1977,6 +1973,7 @@ else window.addEventListener('load', kfgResumePull);
   };
   /* while the app is open, watch the workbook with his own grant and pull when it changes */
   window.kfgWatch = function(){
+    return Promise.resolve(null);   /* disabled: one writer only */
     if (!isOwner()) return Promise.resolve(null);
     var t = savedToken();
     if (!t) return Promise.resolve(null);
@@ -1999,7 +1996,10 @@ else window.addEventListener('load', kfgResumePull);
       })
       .catch(function(){ return null; });
   };
-  setInterval(function(){ if (!document.hidden) window.kfgWatch(); }, 120000);
+  /* the workbook watch used to pull from the open page, which made the page a
+     second writer next to the scheduled pull. It is off: the page only reads,
+     and picks up new numbers from the pull log. */
+  void 0;
   window.kfgPullResume = function(){
     if (!isOwner()) return null;
     var t = captureHashToken();
