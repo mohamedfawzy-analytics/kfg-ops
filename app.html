@@ -1390,9 +1390,18 @@ function updateBanner(){
      screen. Keep this function boring: no banner, no error text, no counts. */
   const b = $('banner'); if(b) b.style.display = 'none';
   const f = $('footright');
-  if(f) f.textContent = state.lastGoodLoad
-    ? ('Updated ' + clockText(state.lastGoodLoad) + (state.lastGoodPull ? ' \u00b7 pulled ' + clockText(new Date(state.lastGoodPull)) : ''))
-    : '';
+  if(f){
+    let txt = state.lastGoodLoad ? ('Updated ' + clockText(state.lastGoodLoad)) : '';
+    if(state.lastGoodPull){
+      /* say how old the numbers actually are, so a re-read never looks like a pull */
+      const mins = Math.max(0, Math.round((Date.now() - new Date(state.lastGoodPull).getTime()) / 60000));
+      txt += ' \u00b7 numbers from ' + clockText(new Date(state.lastGoodPull)) +
+             (mins >= 1 ? ' (' + mins + ' min old)' : '');
+    } else if(txt){
+      txt += ' \u00b7 no pull has succeeded yet';
+    }
+    f.textContent = txt;
+  }
 }
 async function refreshAll(){
   if(state.busy) return;
