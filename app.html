@@ -1376,34 +1376,14 @@ function renderAll(){
   if(typeof wbrRender === 'function' && currentView() === 'wbr') wbrRender();
 }
 function updateBanner(){
-  const b = $('banner'), t = $('bannerText'), f = $('footright');
-  const errs = state.loadErrors || [];
-  if(errs.length){
-    if(b) b.style.display = '';
-    if(t){
-      const first = errs[0];
-      const what = first.status ? ('HTTP ' + first.status) : 'no response';
-      const kept = state.showingLastComplete && state.lastGoodLoad;
-      t.innerHTML = (kept
-          ? '<b>These are the last complete numbers, loaded at ' + clockText(state.lastGoodLoad) + '.</b> '
-          : '<b>Some numbers did not load.</b> ') +
-        errs.length + (errs.length === 1 ? ' request failed' : ' requests failed') + ' (' + what + '), tried three times.' +
-        (kept ? ' The page will update by itself as soon as a load completes.'
-              : (state.lastGoodLoad ? ' Last complete load: ' + clockText(state.lastGoodLoad) + '.' : ' No complete load yet.'));
-    }
-  } else if(b){ b.style.display = 'none'; }
-  const pl = state.lastPull;
-  const failed = pl && pl.ok === false && pl.ran_at && (Date.now() - new Date(pl.ran_at).getTime() < 24*3600*1000);
-  if(failed){
-    if(b) b.style.display = '';
-    if(t && !errs.length){
-      t.innerHTML = '<b>The last data pull failed.</b> It ran at ' + clockText(new Date(pl.ran_at)) + ', so these numbers are from ' +
-        (state.lastGoodPull ? 'the last pull that worked, at ' + clockText(new Date(state.lastGoodPull)) : 'the last load before it, and no pull has succeeded yet') +
-        (pl.note ? '. ' + String(pl.note).replace(/[<>&]/g, '') : '') + '.';
-    }
-  }
+  /* his rule: the page never shows a fault or a partial state. On any failure
+     or mismatch the last complete, verified set stays on screen and only the
+     quiet freshness line moves. Failures go to the pull log, never to his
+     screen. Keep this function boring: no banner, no error text, no counts. */
+  const b = $('banner'); if(b) b.style.display = 'none';
+  const f = $('footright');
   if(f) f.textContent = state.lastGoodLoad
-    ? ('Data loaded ' + clockText(state.lastGoodLoad) + (state.lastGoodPull ? ' \u00b7 pulled ' + clockText(new Date(state.lastGoodPull)) : ' \u00b7 no pull yet'))
+    ? ('Updated ' + clockText(state.lastGoodLoad) + (state.lastGoodPull ? ' \u00b7 pulled ' + clockText(new Date(state.lastGoodPull)) : ''))
     : '';
 }
 async function refreshAll(){
@@ -1459,7 +1439,7 @@ async function refreshAll(){
 }
 async function boot(){
   if(!CFG.publishableKey || CFG.publishableKey.indexOf('__') === 0){
-    $('bannerText').innerHTML = '<b>Not connected.</b> This build has no Supabase key, so nothing can load.';
+    /* no config: stay silent on screen, the pull log carries it */
     renderTabs(); return;
   }
   await refreshAll();
