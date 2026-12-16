@@ -15,7 +15,7 @@ concurrency:
 jobs:
   pull:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,18 +27,56 @@ jobs:
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
         run: python pull/fetch_workbook.py /tmp/KFG.xlsx
-      - name: Import every table and run the gate
-        env:
+
+      # Each table is its own step with if: always(), so one importer failing
+      # never skips the other five - that is how a table ends up a day behind.
+      - name: Agent table
+        id: agent
+        if: always()
+        continue-on-error: true
+        env: &dbenv
           KFG_XL: /tmp/KFG.xlsx
           KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
           KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
           KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: cd pull && python agent_import.py
+      - name: WhatsApp table
+        id: wa
+        if: always()
+        continue-on-error: true
+        env: *dbenv
+        run: cd pull && python wa_import.py
+      - name: Queue FTE table
+        id: fte
+        if: always()
+        continue-on-error: true
+        env: *dbenv
+        run: cd pull && python fte_import.py
+      - name: Operators and cost
+        id: op
+        if: always()
+        continue-on-error: true
+        env: *dbenv
+        run: cd pull && python op_import.py
+      - name: AHT by brand
+        id: brandaht
+        if: always()
+        continue-on-error: true
+        env: *dbenv
+        run: cd pull && python brand_aht_import.py
+      - name: Brand and GCA rows
+        id: brand
+        if: always()
+        continue-on-error: true
+        env: *dbenv
+        run: cd pull && python import_brand.py /tmp/KFG.xlsx
+
+      - name: Fail the run if any table failed
+        if: always()
         run: |
-          set -e
-          cd pull
-          python agent_import.py
-          python wa_import.py
-          python fte_import.py
-          python op_import.py
-          python brand_aht_import.py
-          python import_brand.py "$KFG_XL"
+          echo "agent=${{ steps.agent.outcome }} whatsapp=${{ steps.wa.outcome }} fte=${{ steps.fte.outcome }} operators=${{ steps.op.outcome }} aht-brand=${{ steps.brandaht.outcome }} brands=${{ steps.brand.outcome }}"
+          bad=0
+          for o in "${{ steps.agent.outcome }}" "${{ steps.wa.outcome }}" "${{ steps.fte.outcome }}" "${{ steps.op.outcome }}" "${{ steps.brandaht.outcome }}" "${{ steps.brand.outcome }}"; do
+            [ "$o" = "success" ] || bad=1
+          done
+          if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
