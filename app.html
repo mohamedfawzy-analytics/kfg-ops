@@ -678,16 +678,17 @@ async function findMyProfile(uid, email){
      probed four tables and up to four filters each, about 3.8s before any number */
   state.probing = true;
   try{
-    const ors = [];
-    if(uid){ ors.push('user_id.eq.' + enc(uid), 'id.eq.' + enc(uid), 'auth_user_id.eq.' + enc(uid)); }
-    if(email){ ors.push('email.eq.' + enc(email)); }
-    if(!ors.length) return null;
+    /* one filter per request, on a column we know exists: an or= naming a column a
+       table does not have makes PostgREST reject the whole request, which is how a
+       signed-in owner ended up with no profile and no role */
+    if(!uid && !email) return null;
     for(const t of PROFILE_TABLES){
-      const r = await restGet('/rest/v1/' + t + '?select=*&or=(' + ors.join(',') + ')&limit=1');
-      if(!r.ok) continue;                     /* table absent: try the next name */
+      let r = null, row = null;
+      if(uid){ r = await restGet('/rest/v1/' + t + '?select=*&id=eq.' + enc(uid) + '&limit=1'); if(r.ok && Array.isArray(r.json) && r.json[0]) row = r.json[0]; }
+      if(!row && email){ r = await restGet('/rest/v1/' + t + '?select=*&email=eq.' + enc(email) + '&limit=1'); if(r.ok && Array.isArray(r.json) && r.json[0]) row = r.json[0]; }
+      if(!row) continue;
       state.reachable.push(t);
-      if(Array.isArray(r.json) && r.json.length) return { table:t, row:r.json[0] };
-      return null;                            /* the table exists and has no row for us */
+      return { table: t, row: row };
     }
     return null;
   } finally { state.probing = false; }
@@ -1037,7 +1038,7 @@ function snapSlidesReady(){
 }
 /* ---------- rendering ---------- */
 function renderTabs(keep){
-  const allowed = TABDEF.filter(t => !state.role || t.min.includes(state.role));
+  const allowed = TABDEF.filter(t => state.role && t.min.includes(state.role));
   $('tabs').innerHTML = allowed.map(t =>
     `<button class="tab" data-k="${t.k}"><span class="tl">${t.label}</span><span class="ts">${t.short}</span></button>`).join('');
   $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = ()=> go(b.dataset.k));
@@ -1046,13 +1047,15 @@ function renderTabs(keep){
   wbEl.innerHTML = '<i>&#9636;</i><span class="wl">Weekly Presentation</span><span class="ws">Weekly</span>';
   wbEl.onclick = function(){ go('wbr'); };
   $('tabs').appendChild(wbEl);
+  if(!allowed.length){ VIEWS.forEach(v => $('v-'+v).classList.add('hidden')); return; }
   const want = keep || currentView();
   go((want === 'wbr' || allowed.some(t => t.k === want)) ? want : allowed[0].k);
 }
 function go(k){
   if(!VIEWS.includes(k)) k = 'project';
-  const allowed = TABDEF.filter(t => !state.role || t.min.includes(state.role)).map(t=>t.k);
-  if(k !== 'wbr' && !allowed.includes(k)) k = allowed[0];
+  const allowed = TABDEF.filter(t => state.role && t.min.includes(state.role)).map(t=>t.k);
+  if(k !== 'wbr' && !allowed.includes(k)) k = allowed[0] || null;
+  if(!k){ VIEWS.forEach(v => $('v-'+v).classList.add('hidden')); return; }
   VIEWS.forEach(v => $('v-'+v).classList.toggle('hidden', v!==k));
   $('tabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k===k));
   history.replaceState(null,'','#'+k);
