@@ -625,9 +625,9 @@ function dateRange(rows){
 }
 function fmtInt(v){ return (v === null || !isFinite(v)) ? '—' : Math.round(v).toLocaleString('en-US'); }
 function fmtSec(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(1) + 's'; }
-function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return r1(v) <= 100 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
-function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return r1(v) <= 30 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
-function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return r1(v) <= r1(ahtTargetVal()) ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr100(v){ if(v === null || !isFinite(v)) return ''; return v <= 100 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr30(v){ if(v === null || !isFinite(v)) return ''; return v <= 30 ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
+function ahtAttr(v){ if(v === null || !isFinite(v)) return ''; return v <= ahtTargetVal() ? 'style="color:var(--ok);font-weight:600"' : 'style="color:var(--bad);font-weight:600"'; }
 function fmtPct(v){ return (v === null || !isFinite(v)) ? '—' : v.toFixed(2) + '%'; }
 function r2(v){ return (v === null || !isFinite(v)) ? null : Math.round(v*100)/100; }
 function r1(v){ return (v === null || !isFinite(v)) ? null : Math.round(v*10)/10; }
@@ -828,7 +828,7 @@ function dailySeries(rows, key){
 }
 function bar(value, target, max){
   const pct = (value === null || !isFinite(value)) ? 0 : Math.max(0, Math.min(100, value / (max || 100) * 100));
-  const colour = (value === null) ? 'var(--ink3)' : ((r2(value) !== null && r2(target) !== null && r2(value) >= r2(target)) ? 'var(--bar-ok)' : 'var(--bar-bad)');
+  const colour = (value === null || !isFinite(value)) ? 'var(--ink3)' : (value >= target ? 'var(--bar-ok)' : 'var(--bar-bad)');
   const mark = Math.max(0, Math.min(100, (target / (max || 100)) * 100));
   return `<div class="btrack"><div class="bfill" style="width:${pct}%;background:${colour}"></div><div class="bmark" style="left:${mark}%"></div></div>`;
 }
@@ -1378,7 +1378,19 @@ function updateBanner(){
         (state.lastGoodLoad ? ' Last complete load: ' + clockText(state.lastGoodLoad) + '.' : ' No complete load yet.');
     }
   } else if(b){ b.style.display = 'none'; }
-  if(f) f.textContent = state.lastGoodLoad ? ('Data loaded ' + clockText(state.lastGoodLoad)) : '';
+  const pl = state.lastPull;
+  const failed = pl && pl.ok === false && pl.ran_at && (Date.now() - new Date(pl.ran_at).getTime() < 24*3600*1000);
+  if(failed){
+    if(b) b.style.display = '';
+    if(t && !errs.length){
+      t.innerHTML = '<b>The last data pull failed.</b> It ran at ' + clockText(new Date(pl.ran_at)) +
+        (state.lastGoodLoad ? ', so these numbers are from the last good load at ' + clockText(state.lastGoodLoad) : '') +
+        (pl.note ? '. ' + String(pl.note).replace(/[<>&]/g, '') : '') + '.';
+    }
+  }
+  if(f) f.textContent = state.lastGoodLoad
+    ? ('Data loaded ' + clockText(state.lastGoodLoad) + (pl && pl.ok && pl.ran_at ? ' \u00b7 pulled ' + clockText(new Date(pl.ran_at)) : ''))
+    : '';
 }
 async function refreshAll(){
   if(state.busy) return;
@@ -1396,6 +1408,10 @@ async function refreshAll(){
   state.role = prof && prof.row.role ? prof.row.role.toString().toLowerCase() : null;
   await loadData();
   await loadReference();
+  /* the workbook pull writes a row here every time it runs; a failed pull has to
+     be visible on the page rather than leaving the numbers silently stale */
+  const pl = await restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
+  if(pl.ok && Array.isArray(pl.json) && pl.json.length) state.lastPull = pl.json[0];
   state.lastUpdate = new Date();
   if(!(state.loadErrors || []).length) state.lastGoodLoad = new Date();
   renderIdentity();
