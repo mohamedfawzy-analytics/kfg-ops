@@ -1413,7 +1413,10 @@ async function refreshAll(){
   /* the workbook pull writes a row here every time it runs; a failed pull has to
      be visible on the page rather than leaving the numbers silently stale */
   const pl = await restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
-  if(pl.ok && Array.isArray(pl.json) && pl.json.length) state.lastPull = pl.json[0];
+  if(pl.ok && Array.isArray(pl.json) && pl.json.length){
+    state.lastPull = pl.json[0];
+    state.lastPullSeen = pl.json[0].ran_at;
+  }
   const po = await restGet('/rest/v1/kfg_pull_log?select=ran_at&ok=eq.true&order=ran_at.desc&limit=1');
   state.lastGoodPull = (po.ok && Array.isArray(po.json) && po.json.length) ? po.json[0].ran_at : null;
   state.lastUpdate = new Date();
@@ -1631,6 +1634,15 @@ function wireAccount(){
 wireAccount();
 wireSave();
 boot();
+/* a pull that lands while this page is open should show up by itself */
+setInterval(async function(){
+  if(document.hidden || state.busy) return;
+  try{
+    const r = await restGet('/rest/v1/kfg_pull_log?select=ran_at&order=ran_at.desc&limit=1');
+    const t = (r.ok && Array.isArray(r.json) && r.json[0]) ? r.json[0].ran_at : null;
+    if(t && t !== state.lastPullSeen){ await refreshAll(); }
+  }catch(e){}
+}, 60000);
 function kfgResumePull(){
   if(typeof window.kfgPullResume !== 'function') return;
   let rp = null;
@@ -1908,4 +1920,4 @@ else window.addEventListener('load', kfgResumePull);
 })();
 </script>
 </body>
-</html>
+    </html>
