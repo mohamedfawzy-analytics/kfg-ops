@@ -262,7 +262,7 @@
     <div class="calwrap"><button class="pillbox" id="calBtn">All days</button><div class="calpop hidden" id="calPop"></div></div>
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
     <button class="signout" id="themeBtn" title="Switch between light and dark">◐ Theme</button>
-    <button class="signout" id="refresh" title="Pull the latest workbook into the numbers">↻ Pull</button>
+    <button class="signout" id="refresh" title="Reload the numbers from the workbook">↻ Refresh</button>
     <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password">Account</button>
     <button class="signout" id="signout">Sign out</button>
@@ -1512,7 +1512,7 @@ $('refresh').onclick = async ()=>{
   b.disabled = true;
   try{
     if(window.kfgPress){
-      b.textContent = 'Pulling\u2026';
+      b.textContent = 'Refreshing\u2026';
       try{ await window.kfgPress(); }catch(e){}
     }
     b.textContent = 'Refreshing\u2026';
@@ -1696,7 +1696,7 @@ setInterval(async function(){
 /* the page no longer holds a Google grant and never writes tables: the scheduled
    pull owns every write. Nothing to resume after an OAuth return. */
 </script>
-<!-- the press reads his workbook in the page and writes in one transaction -->
+<!-- the Refresh button reads his workbook in the page and writes in one transaction -->
 <script>
 /* ---- the press: read his workbook in the page, compute the six tables, gate, one write ---- */
 (function(){
