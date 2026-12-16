@@ -262,7 +262,7 @@
     <div class="calwrap"><button class="pillbox" id="calBtn">All days</button><div class="calpop hidden" id="calPop"></div></div>
     <div class="userchip"><div class="avatar" id="avatar">—</div><div><b id="uname">—</b><span id="urole">—</span></div></div>
     <button class="signout" id="themeBtn" title="Switch between light and dark">◐ Theme</button>
-    <button class="signout" id="refresh" title="Reload the numbers on this screen">↻ Refresh</button>
+    <button class="signout" id="refresh" title="Pull the latest workbook into the numbers">↻ Pull</button>
     <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password">Account</button>
     <button class="signout" id="signout">Sign out</button>
@@ -1405,6 +1405,7 @@ function updateBanner(){
     /* what he actually wants to know: when his sheet last changed, not when we last pulled */
     const sheet = sheetClock(state.wbModified);
     let txt = sheet ? ('Numbers as of the sheet\u2019s last edit, ' + sheet) : '';
+    if(state.wbFile) txt += (txt ? ' \u00b7 ' : '') + state.wbFile;
     if(state.lastGoodLoad) txt += (txt ? ' \u00b7 ' : '') + 'page loaded ' + clockText(state.lastGoodLoad);
     f.textContent = txt;
   }
@@ -1422,7 +1423,7 @@ async function refreshAll(){
   const urP = restGet('/auth/v1/user');
   const dataP = loadData();
   const plP = restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
-  const stP = restGet('/rest/v1/kfg_pull_state?select=modified&id=eq.1');
+  const stP = restGet('/rest/v1/kfg_pull_state?select=modified,workbook_file_name&id=eq.1');
   const poP = restGet('/rest/v1/kfg_pull_log?select=ran_at&ok=eq.true&order=ran_at.desc&limit=1');
   const ur = await urP;
   if(ur.ok && ur.json){ S.user = ur.json; email = ur.json.email || email; uid = ur.json.id || uid; }
@@ -1455,7 +1456,8 @@ async function refreshAll(){
   try{
     const st = await stP;
     state.wbModified = (st.ok && Array.isArray(st.json) && st.json[0]) ? String(st.json[0].modified || '') : null;
-  }catch(e){ state.wbModified = null; }
+    state.wbFile = (st.ok && Array.isArray(st.json) && st.json[0]) ? (st.json[0].workbook_file_name || null) : null;
+  }catch(e){ state.wbModified = null; state.wbFile = null; }
   state.lastUpdate = new Date();
   renderIdentity();
   fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
@@ -1509,6 +1511,10 @@ $('refresh').onclick = async ()=>{
   const label = b.textContent;
   b.disabled = true;
   try{
+    if(window.kfgPress){
+      b.textContent = 'Pulling\u2026';
+      try{ await window.kfgPress(); }catch(e){}
+    }
     b.textContent = 'Refreshing\u2026';
     const before = state.lastGoodPull;
     await refreshAll();
@@ -1690,6 +1696,418 @@ setInterval(async function(){
 /* the page no longer holds a Google grant and never writes tables: the scheduled
    pull owns every write. Nothing to resume after an OAuth return. */
 </script>
-<!-- the workbook pull runs server-side; this page only reads -->
+<!-- the press reads his workbook in the page and writes in one transaction -->
+<script>
+/* ---- the press: read his workbook in the page, compute the six tables, gate, one write ---- */
+(function(){
+  var FN = 'https://lwoysbznsqjebkwpwjvb.supabase.co/functions/v1/kfg-pull';
+  var KFG_FOLDER = '17Muxo6_bK63JIiWTZo-uAlQ9IxuJfB2N';   /* kFG Dashboard, by id so a rename cannot break it */
+  var NAMES = ['Perf','HOLD','AHT','WhatsApp Data','FTE','OP_Mistak','Pizza Hut','Burger King','Subway','Taco Bell','Kababji & FleyFley ','APB','GCA Target'];
+  var CLIENT_ID = '111280952748-p1fgr8okp35em9i382el22g62su7pf9t.apps.googleusercontent.com';
+  var SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+  var SHEETS = { PH:'Pizza Hut', BK:'Burger King', SW:'Subway', TB:'Taco Bell', 'KB&FF':'Kababji & FleyFley ', APB:'APB' };
+  var EPOCH = Date.UTC(1899, 11, 30);
+
+  function u16(b,o){ return b[o] | (b[o+1]<<8); }
+  function u32(b,o){ return (b[o] | (b[o+1]<<8) | (b[o+2]<<16) | (b[o+3]<<24)) >>> 0; }
+  function inflateRaw(bytes){
+    var ds = new DecompressionStream('deflate-raw');
+    var stream = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Response(stream).arrayBuffer().then(function(ab){ return new Uint8Array(ab); });
+  }
+  function openZip(buffer){
+    var b = new Uint8Array(buffer), eocd = -1, min = Math.max(0, b.length - 66000);
+    for (var i = b.length - 22; i >= min; i--) { if (b[i]===0x50 && b[i+1]===0x4b && b[i+2]===0x05 && b[i+3]===0x06) { eocd = i; break; } }
+    if (eocd < 0) return Promise.reject(new Error('the workbook could not be read'));
+    var count = u16(b, eocd+10), p = u32(b, eocd+16), entries = {};
+    for (var k = 0; k < count; k++) {
+      if (u32(b, p) !== 0x02014b50) break;
+      var method = u16(b,p+10), compSize = u32(b,p+20), nameLen = u16(b,p+28),
+          extraLen = u16(b,p+30), commentLen = u16(b,p+32), localOff = u32(b,p+42);
+      var name = new TextDecoder().decode(b.subarray(p+46, p+46+nameLen));
+      entries[name] = { method: method, compSize: compSize, localOff: localOff };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    return Promise.resolve({
+      read: function(name){
+        var e = entries[name];
+        if (!e) return Promise.resolve(null);
+        var nl = u16(b, e.localOff+26), el = u16(b, e.localOff+28), start = e.localOff + 30 + nl + el;
+        var raw = b.subarray(start, start + e.compSize);
+        if (e.method === 0) return Promise.resolve(new TextDecoder().decode(raw));
+        return inflateRaw(raw).then(function(bytes){ return new TextDecoder().decode(bytes); });
+      }
+    });
+  }
+  function unesc(s){
+    return s.indexOf('&') < 0 ? s : s.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g, function(m,g){
+      if (g.charAt(0) === '#') return String.fromCodePoint(g.charAt(1) === 'x' ? parseInt(g.slice(2),16) : parseInt(g.slice(1),10));
+      return { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'" }[g] || m;
+    });
+  }
+  function colIndex(ref){ var n = 0; for (var i=0;i<ref.length;i++){ var c = ref.charCodeAt(i); if (c<65||c>90) break; n = n*26 + (c-64); } return n-1; }
+  function parseShared(xml){
+    var out = [];
+    if (!xml) return out;
+    var re = /<si>([\s\S]*?)<\/si>/g, m;
+    while ((m = re.exec(xml))) {
+      var parts = m[1].match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+      out.push(parts.map(function(p){ return unesc(p.replace(/<[^>]+>/g,'')); }).join(''));
+    }
+    return out;
+  }
+  function parseSheet(xml, shared){
+    var rows = [], rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g, rm;
+    while ((rm = rowRe.exec(xml))) {
+      var cells = [], cellRe = /<c([^>]*)\/>|<c([^>]*)>([\s\S]*?)<\/c>/g, cm;
+      while ((cm = cellRe.exec(rm[1]))) {
+        var attrs = cm[1] || cm[2] || '', body = cm[3] || '';
+        var refM = /r="([A-Z]+)\d+"/.exec(attrs);
+        var idx = refM ? colIndex(refM[1]) : cells.length;
+        var t = (/t="([^"]+)"/.exec(attrs) || [])[1] || 'n';
+        var val = null;
+        if (t === 'inlineStr') {
+          var parts = body.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+          val = parts.map(function(p){ return unesc(p.replace(/<[^>]+>/g,'')); }).join('');
+        } else {
+          var vm = /<v>([\s\S]*?)<\/v>/.exec(body);
+          if (vm) {
+            var raw = unesc(vm[1]);
+            if (t === 's') val = shared[+raw] === undefined ? null : shared[+raw];
+            else if (t === 'str') val = raw;
+            else if (t === 'b') val = raw === '1';
+            else val = raw === '' ? null : +raw;
+          }
+        }
+        cells[idx] = val;
+      }
+      rows.push(cells);
+    }
+    return rows;
+  }
+  function isoDay(serial){ return new Date(EPOCH + Math.round(serial)*86400000).toISOString().slice(0,10); }
+
+  function readSheets(buffer, names){
+    var zip, shared, sheetPath = {}, relMap = {};
+    return openZip(buffer).then(function(z){
+      zip = z;
+      return Promise.all([z.read('xl/workbook.xml'), z.read('xl/_rels/workbook.xml.rels'), z.read('xl/sharedStrings.xml')]);
+    }).then(function(parts){
+      var wb = parts[0] || '', rels = parts[1] || '';
+      shared = parseShared(parts[2]);
+      var relRe = /<Relationship[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/g, rm;
+      while ((rm = relRe.exec(rels))) relMap[rm[1]] = rm[2].replace(/^\/?xl\//,'');
+      var sRe = /<sheet\b[^>]*>/g, sm;
+      while ((sm = sRe.exec(wb))) {
+        var tag = sm[0], nm = /name="([^"]*)"/.exec(tag), rid = /r:id="([^"]*)"/.exec(tag);
+        if (nm && rid && relMap[rid[1]]) sheetPath[unesc(nm[1])] = relMap[rid[1]];
+      }
+      var out = {};
+      return names.reduce(function(chain, want){
+        return chain.then(function(){
+          var key = sheetPath[want] ? want : Object.keys(sheetPath).filter(function(k){ return k.trim() === want.trim(); })[0];
+          if (!key) return;
+          return zip.read('xl/' + sheetPath[key]).then(function(xml){ out[want] = parseSheet(xml || '', shared); });
+        });
+      }, Promise.resolve()).then(function(){ return out; });
+    });
+  }
+
+  
+
+  function num(v){ var x = Number(v); return isFinite(x) ? x : 0; }
+  function tsec(v){
+    if(v === null || v === undefined || v === '') return 0;
+    if(typeof v === 'number') return v;
+    var p = String(v).split(':').map(Number);
+    while(p.length < 3) p.unshift(0);
+    return p[0]*3600 + p[1]*60 + p[2];
+  }
+  function dayOf(v){ return (typeof v === 'number' && isFinite(v)) ? isoDay(v) : null; }
+  function r3(x){ return Math.round(x*1000)/1000; }
+
+  function computeAll(sheets){
+    var out = { agent: [], wa: [], fte: [], op: [], brand_aht: [], brand: [] }, warn = [], skipped = 0;
+
+    var perf = {}, hold = {};
+    (sheets['Perf'] || []).slice(1).forEach(function(r){
+      var d = dayOf(r[1]); if(!d) return;
+      var login = String(r[3] == null ? '' : r[3]).trim(); if(!login) return;
+      var k = d + '|' + login, a = perf[k] || (perf[k] = { d:d, login:login, off:0, ans:0, short:0, talk:0, logged:0 });
+      a.off += num(r[12]); a.ans += num(r[13]); a.short += num(r[14]);
+      a.talk += tsec(r[5]); a.logged += tsec(r[4]);
+    });
+    (sheets['HOLD'] || []).slice(1).forEach(function(r){
+      var d = dayOf(r[1]); if(!d) return;
+      var login = String(r[3] == null ? '' : r[3]).trim(); if(!login) return;
+      hold[d + '|' + login] = (hold[d + '|' + login] || 0) + tsec(r[11]);
+    });
+    var EX = { 'CDM_Address_update_AR':1, 'CDM_Address_update_EN':1 };
+    var PREFIX = { PH:'PH', BK:'BK', Sub:'SW', TB:'TB', KB:'KB&FF', FF:'KB&FF', APB:'APB' };
+    var aht = {}, baht = {};
+    (sheets['AHT'] || []).slice(1).forEach(function(r){
+      var d = dayOf(r[1]); if(!d) return;
+      var skill = String(r[2] == null ? '' : r[2]);
+      if(EX[skill]) return;
+      var login = String(r[4] == null ? '' : r[4]).trim(); if(!login) return;
+      var t = tsec(r[8]), c = num(r[5]);
+      var k = d + '|' + login, a = aht[k] || (aht[k] = { t:0, c:0 });
+      a.t += t; a.c += c;
+      var brand = PREFIX[skill.split('_')[0]];
+      if(brand){ var bk = d + '|' + login + '|' + brand, b = baht[bk] || (baht[bk] = { t:0, c:0 }); b.t += t; b.c += c; }
+    });
+    /* both writers must produce the same rows: an agent-day can appear in the AHT
+       tab with no Perf row, and the chain writes those too */
+    var keys = {}, allKeys = [];
+    Object.keys(perf).forEach(function(k){ if(!keys[k]){ keys[k]=1; allKeys.push(k); } });
+    Object.keys(aht).forEach(function(k){ if(!keys[k]){ keys[k]=1; allKeys.push(k); } });
+    allKeys.forEach(function(k){
+      var p = perf[k] || { d:k.split('|')[0], login:k.split('|')[1], off:0, ans:0, short:0, talk:0, logged:0 };
+      var a = aht[k] || { t:0, c:0 };
+      out.agent.push({ metric_date: p.d, login_id: p.login, calls_offered: Math.round(p.off),
+        calls_answered: Math.round(p.ans), talk_time_sec: Math.round(p.talk),
+        hold_time_sec: Math.round(hold[k] || 0), logged_in_sec: Math.round(p.logged),
+        aht_talk_sec: Math.round(a.t), aht_calls: Math.round(a.c), extra: { short_calls: Math.round(p.short) } });
+    });
+    Object.keys(baht).forEach(function(k){
+      var p = k.split('|');
+      out.brand_aht.push({ metric_date: p[0], login_id: p[1], brand: p[2], aht_talk_sec: baht[k].t, aht_calls: Math.round(baht[k].c) });
+    });
+    (sheets['WhatsApp Data'] || []).slice(1).forEach(function(r){
+      var d = dayOf(r[0]); if(!d) return;
+      /* column 1 is the per-conversation counter; the agent's login is the Raya ID in column 2 */
+      var login = String(r[2] == null ? '' : r[2]).trim(); if(!login) return;
+      out.wa.push({ metric_date: d, login_id: login, assigned: Math.round(num(r[4])), answered: Math.round(num(r[5])),
+        abandoned: Math.round(num(r[7])), first_response_sec_total: num(r[9]), avg_first_response_sec: num(r[10]),
+        agent_respond_sec_total: num(r[8]), avg_agent_respond_sec: num(r[11]),
+        extra: { avg_responded_per_reply: num(r[12]), avg_messages_per_chat: num(r[13]) } });
+    });
+    var Q = [['AR',3,5],['EN',6,8],['CDM',9,11],['OBS',12,14],['WA',15,17],['SU',18,20]];
+    (sheets['FTE'] || []).slice(1).forEach(function(r){
+      var d = dayOf(r[0]); if(!d) return;
+      Q.forEach(function(q){
+        if(r[q[1]] == null || r[q[2]] == null) return;
+        var req = num(r[q[1]]), lh = num(r[q[2]]);
+        out.fte.push({ metric_date: d, queue: q[0], required_fte: req, logged_hours: lh, fte_pct: req ? lh/req*100 : null });
+      });
+    });
+    var opMap = {};
+    (sheets['OP_Mistak'] || []).slice(1).forEach(function(r){
+      var d = dayOf(r[0]); if(!d || r[1] == null) return;
+      var login = String(r[1]).trim();
+      var k = d + '|' + login, a = opMap[k] || (opMap[k] = { d:d, login:login, cases:0, cost:0, brands:{}, valid:0, blank:0 });
+      a.cases++; a.cost += num(r[15]);
+      var b = String(r[14] == null ? '' : r[14]).trim(); if(b) a.brands[b] = (a.brands[b] || 0) + 1;
+      var v = String(r[16] == null ? '' : r[16]).trim().toLowerCase();
+      if(v === 'valid') a.valid++;
+      if(!v) a.blank++;
+    });
+    Object.keys(opMap).forEach(function(k){
+      var a = opMap[k];
+      out.op.push({ metric_date: a.d, login_id: a.login, operators: a.cost > 0 ? 1 : 0,
+        op_cost: r3(a.cost), cases: a.cases, extra: { valid: a.valid, brands: a.brands, validation_blank: a.blank } });
+    });
+    var SH = { PH:'Pizza Hut', BK:'Burger King', SW:'Subway', TB:'Taco Bell', 'KB&FF':'Kababji & FleyFley ', APB:'APB' };
+    var agg = {};
+    Object.keys(SH).forEach(function(code){
+      var rows = sheets[SH[code]];
+      if(!rows || !rows.length){ warn.push(code + ' sheet absent'); return; }
+      var hdr = (rows[0] || []).map(function(v){ return String(v == null ? '' : v).trim().toLowerCase(); });
+      var iD = hdr.indexOf('dob'), iS = hdr.indexOf('ordr_subtotal'), iSrc = hdr.indexOf('src_name'), iSt = hdr.indexOf('orderstatus');
+      if(iD < 0 || iS < 0 || iSrc < 0 || iSt < 0){ warn.push(code + ' headers moved'); return; }
+      rows.slice(1).forEach(function(r){
+        if(typeof r[iD] !== 'number'){ skipped++; return; }
+        if(String(r[iSt]) !== 'Closed' || String(r[iSrc]) !== 'Call Center (Default)') return;
+        var k = isoDay(r[iD]) + '|' + code, a = agg[k] || (agg[k] = { n:0, s:0 });
+        a.n++; a.s += num(r[iS]);
+      });
+    });
+    var tgt = {}, tRows = sheets['GCA Target'] || [];
+    if(tRows.length){
+      var tIdx = {};
+      (tRows[0] || []).forEach(function(h, i){
+        var m = /GCA\s*\(([^)]+)\)/.exec(String(h == null ? '' : h));
+        if(!m) return;
+        var nm = m[1].trim().replace(/\s+/g, ' ');
+        var code = { 'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW','APB':'APB' }[nm];
+        if(code) tIdx[code] = i;
+      });
+      tRows.slice(1).forEach(function(r){
+        if(typeof r[0] !== 'number') return;
+        var day = isoDay(r[0]);
+        Object.keys(tIdx).forEach(function(code){ if(typeof r[tIdx[code]] === 'number') tgt[day + '|' + code] = r[tIdx[code]]; });
+      });
+    }
+    Object.keys(agg).forEach(function(k){
+      var a = agg[k], p = k.split('|'), t = tgt[k];
+      var sales = Math.round(a.s*100)/100, aov = a.n ? sales/a.n : null;
+      if(t == null) warn.push('no GCA target for ' + k);
+      out.brand.push({ metric_date: p[0], brand: p[1], orders: a.n, sales: sales,
+        gca_actual: aov ? r3(aov) : null, gca_target: t == null ? null : t,
+        gca_pct: (aov && t) ? Math.round(aov/t*10000)/100 : null,
+        extra: { gca_rule: 'closed + call centre', gca_day_key: 'dob' } });
+    });
+    return { rows: out, warn: warn, skipped: skipped };
+  }
+
+  function session(){ try { return JSON.parse(localStorage.getItem('kfg_session') || '{}'); } catch(e) { return {}; } }
+  function cfg(){ return window.KFG_CONFIG || {}; }
+  function sbFetch(path, opts){
+    opts = opts || {};
+    var s = session();
+    var headers = Object.assign({ apikey: cfg().publishableKey, Authorization: 'Bearer ' + (s.access_token || '') }, opts.headers || {});
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    return fetch(cfg().supabaseUrl + path, { method: opts.method || 'GET', headers: headers, body: opts.body });
+  }
+  function sbRpc(fn, body){
+    return sbFetch('/rest/v1/rpc/' + fn, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  }
+  var OWNER = 'mohamed.fawzy.analytics@gmail.com';
+  function isOwner(){ var s = session(); return (s.user && s.user.email) === OWNER; }
+
+  /* the page holds no Google credential: it asks his own function for a one-hour
+     token, proving who it is with his signed-in session */
+  function driveToken(){
+    var s = session();
+    if(!s.access_token) return Promise.reject(new Error('no session'));
+    return fetch(FN + '?token=1', { headers: { Authorization: 'Bearer ' + s.access_token } })
+      .then(function(r){ if(!r.ok) throw new Error('the server refused a token (' + r.status + ')'); return r.json(); })
+      .then(function(j){ if(!j.access_token) throw new Error('no token came back'); return j.access_token; });
+  }
+  /* his workbook, chosen deliberately: newest .xlsx in the dashboard folder whose
+     name starts with "KFG-Raw Data", backups and copies excluded, and a refusal
+     rather than a guess if two candidates are within a minute of each other. */
+  function pickWorkbook(token){
+    var q = "'" + KFG_FOLDER + "' in parents and trashed = false";
+    return fetch('https://www.googleapis.com/drive/v3/files?' + encodeURIComponent('') +
+        'q=' + encodeURIComponent(q) +
+        '&orderBy=' + encodeURIComponent('modifiedTime desc') + '&pageSize=50' +
+        '&fields=' + encodeURIComponent('files(id,name,modifiedTime,mimeType)'),
+        { headers: { Authorization: 'Bearer ' + token } })
+      .then(function(r){ if(!r.ok) throw new Error('the workbook folder could not be listed (' + r.status + ')'); return r.json(); })
+      .then(function(j){
+        var bad = /backup|copy|old/i;
+        var ok = (j.files || []).filter(function(f){
+          var n = String(f.name || '');
+          return /\.xlsx$/i.test(n) && /^kfg-raw data/i.test(n) && !bad.test(n);
+        });
+        if(!ok.length) throw new Error('no KFG-Raw Data workbook in the folder');
+        ok.sort(function(x, y){ return new Date(y.modifiedTime) - new Date(x.modifiedTime); });
+        if(ok.length > 1){
+          var gap = new Date(ok[0].modifiedTime) - new Date(ok[1].modifiedTime);
+          if(Math.abs(gap) < 60000) throw new Error('two workbooks were modified within a minute of each other: ' + ok[0].name + ' and ' + ok[1].name);
+        }
+        return ok[0];
+      });
+  }
+  function downloadWorkbook(id, token){
+    return fetch('https://www.googleapis.com/drive/v3/files/' + id + '?alt=media',
+        { headers: { Authorization: 'Bearer ' + token } })
+      .then(function(r){ if(!r.ok) throw new Error('the download failed (' + r.status + ')'); return r.arrayBuffer(); });
+  }
+  function agentMap(){
+    return sbFetch('/rest/v1/agents?select=id,login_id&limit=2000')
+      .then(function(r){ if(!r.ok) throw new Error('the agent list could not be read (' + r.status + ')'); return r.json(); })
+      .then(function(j){ var m = {}; (j || []).forEach(function(a){ if(a.login_id) m[a.login_id] = a.id; }); return m; });
+  }
+  function mapAgents(rows, map){
+    var lost = 0;
+    ['agent','wa','op','brand_aht'].forEach(function(t){
+      rows[t] = rows[t].filter(function(r){
+        var id = map[r.login_id];
+        if(!id){ lost++; return false; }
+        r.agent_id = id; return true;
+      });
+    });
+    return lost;
+  }
+  function figures(rows){
+    function sum(a, f){ var s = 0; a.forEach(function(r){ var v = f(r); if(typeof v === 'number' && isFinite(v)) s += v; }); return s; }
+    var talk = sum(rows.agent, function(r){ return r.aht_talk_sec; });
+    var calls = sum(rows.agent, function(r){ return r.aht_calls; });
+    return {
+      offered: sum(rows.agent, function(r){ return r.calls_offered; }),
+      answered: sum(rows.agent, function(r){ return r.calls_answered; }),
+      aht_calls: calls,
+      aht: calls ? Math.round(talk / calls * 10000) / 10000 : 0,
+      wa_answered: sum(rows.wa, function(r){ return r.answered; }),
+      wa_assigned: sum(rows.wa, function(r){ return r.assigned; }),
+      sales: Math.round(sum(rows.brand, function(r){ return r.sales; }) * 100) / 100,
+      orders: sum(rows.brand, function(r){ return r.orders; }),
+      op_cost: Math.round(sum(rows.op, function(r){ return r.op_cost; }) * 1000) / 1000,
+      fte_rows: rows.fte.length
+    };
+  }
+  function windowOf(rows){
+    var lo = null, hi = null;
+    ['agent','brand_aht','wa','fte','op','brand'].forEach(function(t){
+      rows[t].forEach(function(r){
+        var d = r.metric_date;
+        if(!d) return;
+        if(!lo || d < lo) lo = d;
+        if(!hi || d > hi) hi = d;
+      });
+    });
+    return { d1: lo, d2: hi };
+  }
+  function log(ok, note){
+    return sbFetch('/rest/v1/kfg_pull_log', { method:'POST', headers:{ Prefer:'return=minimal' },
+      body: JSON.stringify([{ ok: ok, note: note || null, source: 'browser' }]) })
+      .then(function(r){ if(!r.ok) throw new Error('the pull log could not be written (' + r.status + ')'); });
+  }
+
+  /* one press: read the sheet, compute all six tables, gate, then a single write.
+     Nothing is written unless every table computed and the gate agrees. */
+  function press(){
+    if(!isOwner()) return Promise.resolve({ skipped: true });
+    var tok = null, win = null, fig = null;
+    return sbRpc('kfg_pull_lock', { busy: true })
+      .then(function(r){
+        if(!r.ok) throw new Error('the lock could not be taken (' + r.status + ')');
+        return r.json();
+      })
+      .then(function(lock){
+        if(lock && lock.locked) return { locked: true };
+        return driveToken()
+          .then(function(t){ tok = t; return pickWorkbook(tok); })
+          .then(function(f){ win = f; return downloadWorkbook(f.id, tok); })
+          .then(function(buf){ return readSheets(buf, NAMES); })
+          .then(function(sheets){
+            var res = computeAll(sheets);
+            return agentMap().then(function(map){
+              var lost = mapAgents(res.rows, map);
+              if(lost) throw new Error(lost + ' rows could not be matched to an agent');
+              var w = windowOf(res.rows);
+              if(!w.d1 || !w.d2) throw new Error('the sheet has no dates');
+              fig = figures(res.rows);
+              var payload = { d1: w.d1, d2: w.d2, agent: res.rows.agent, brand_aht: res.rows.brand_aht,
+                              wa: res.rows.wa, fte: res.rows.fte, op: res.rows.op, brand: res.rows.brand };
+              return sbRpc('kfg_apply_pull', { p_rows: payload, p_expect: fig });
+            });
+          })
+          .then(function(r){
+            if(!r.ok) return r.json().then(function(j){ throw new Error((j && (j.message || j.hint)) || ('the write was refused (' + r.status + ')')); });
+            return r.json();
+          })
+          .then(function(out){
+            var note = 'gate ok: ' + JSON.stringify(fig) + ' file ' + win.name + ' (' + win.id + ') modified ' + win.modifiedTime;
+            return sbRpc('kfg_pull_mark', { p_file_id: win.id, p_file_name: win.name, p_modified: win.modifiedTime })
+              .then(function(){ return log(true, note); })
+              .then(function(){ return { ok: true, figures: fig, rows: out, sheet: win }; });
+          })
+          .catch(function(e){
+            return log(false, 'press: ' + (e && e.message ? e.message : String(e))).then(function(){ throw e; },
+              function(){ throw e; });
+          });
+      })
+      .then(function(res){
+        return sbRpc('kfg_pull_lock', { busy: false }).catch(function(){}).then(function(){ return res; });
+      }, function(e){
+        return sbRpc('kfg_pull_lock', { busy: false }).catch(function(){}).then(function(){ throw e; });
+      });
+  }
+  window.kfgPress = press;
+})();
+</script>
 </body>
 </html>
