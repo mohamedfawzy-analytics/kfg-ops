@@ -1792,7 +1792,7 @@ boot();
   window.kfgPull = function(){
     var token, workbook, rowsOut;
     return loadGis()
-      .then(function(){ return getToken(true); })
+      .then(function(){ return getToken(false).catch(function(){ return getToken(true); }); })
       .then(function(t){ token = t;
         return driveJson('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("name contains 'KFG-Raw' and trashed = false") +
           '&orderBy=modifiedTime desc&pageSize=5&fields=' + encodeURIComponent('files(id,name,modifiedTime)'), token);
