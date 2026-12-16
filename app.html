@@ -37,6 +37,8 @@
 .btrack{position:relative;height:9px;background:#efe7d7;border-radius:5px}
 .bfill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
 .bmark{position:absolute;top:-4px;bottom:-4px;border-left:1px dashed #a8946f}
+.opline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--line2);color:var(--ink)}
+.opline b{font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .bval{font-size:12.5px;font-weight:700;text-align:right;color:var(--kval-ink)}
 .bfoot{margin-top:10px;padding-top:9px;border-top:1px dashed #e6dcc8;font-size:12px;color:var(--ink2)}
 .bfoot b{color:var(--ink)}
@@ -1201,9 +1203,16 @@ function renderProject(){
       if(a.occ.length){ const m = a.occ.reduce((x,y) => x+y, 0)/a.occ.length; if(m < 40) under40++; else if(m <= 60) mid++; else over60++; }
       if(a.util.length){ const m = a.util.reduce((x,y) => x+y, 0)/a.util.length; if(m >= 80) util80++; active++; }
     });
+    const opRows = OP();
+    const opTotal = opRows.length;
+    const opDirect = opRows.filter(r => (n(r.op_cost) || 0) > 0).length;
+    const opIndirect = opTotal - opDirect;
     $('timeFloor').innerHTML =
       `<div class="brow"><span class="bname">Occupancy</span>${barPlain(occ, 100)}<span class="bval">${fmtPct(occ)}</span></div>
-       <div class="brow"><span class="bname">Utilization</span>${barPlain(util, 100)}<span class="bval">${fmtPct(util)}</span></div>`;
+       <div class="brow"><span class="bname">Utilization</span>${barPlain(util, 100)}<span class="bval">${fmtPct(util)}</span></div>
+       <div class="opline" style="margin-top:6px"><span>Operator overall</span><b>${fmtInt(opTotal)}</b></div>
+       <div class="opline"><span>Direct operators (carry a cost)</span><b>${fmtInt(opDirect)}</b></div>
+       <div class="opline"><span>Indirect operators (no cost)</span><b>${fmtInt(opIndirect)}</b></div>`;
   }
   if($('activityLog')){
     const sorted = sortBrands(gca).slice(0, 6);
