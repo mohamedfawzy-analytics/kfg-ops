@@ -1853,26 +1853,28 @@ else window.addEventListener('load', kfgResumePull);
         var keys = Object.keys(agg);
         if (!keys.length) throw new Error('the workbook has no closed call-centre orders to load');
         var days = keys.map(function(k){ return k.split('|')[0]; }).sort();
-        return sbFetch('/rest/v1/daily_brand_metrics?select=metric_date,brand,extra&metric_date=gte.' + days[0] + '&metric_date=lte.' + days[days.length - 1])
+        return sbFetch('/rest/v1/daily_brand_metrics?select=metric_date,brand,extra,gca_target&metric_date=gte.' + days[0] + '&metric_date=lte.' + days[days.length - 1])
           .then(function(r){ return r.ok ? r.json() : []; })
           .then(function(existing){
-            var old = {};
-            (existing || []).forEach(function(r){ old[r.metric_date + '|' + r.brand] = r.extra || {}; });
+            var old = {}, oldT = {};
+            (existing || []).forEach(function(r){
+              old[r.metric_date + '|' + r.brand] = r.extra || {};
+              if (r.gca_target != null) oldT[r.metric_date + '|' + r.brand] = r.gca_target;
+            });
             rowsOut = keys.map(function(k){
               var parts = k.split('|'), day = parts[0], brand = parts[1], a = agg[k];
-              var sales = Math.round(a.s * 100) / 100, orders = a.n, t = targets[k];
+              var sales = Math.round(a.s * 100) / 100, orders = a.n, t = targets[k] || oldT[k] || null;
               var act = orders ? Math.round(sales / orders * 1000) / 1000 : null;
               var pct = (act && t) ? Math.round(act / t * 1000) / 10 : null;
               var extra = Object.assign({}, old[k] || {}, { orders_raw: orders, sales_raw: Math.round(sales * 100) / 100, gca_rule: 'closed + call centre' });
-              var row = { metric_date: day, brand: brand, orders: orders, sales: sales, gca_actual: act, gca_pct: pct, extra: extra };
-              if (t) row.gca_target = t;
-              return row;
+              return { metric_date: day, brand: brand, orders: orders, sales: sales,
+                       gca_actual: act, gca_target: t, gca_pct: pct, extra: extra };
             });
             return sbFetch('/rest/v1/daily_brand_metrics?on_conflict=metric_date,brand', {
               method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rowsOut) });
           })
           .then(function(r){
-            if (!r.ok) return r.text().then(function(t){ throw new Error('the tables could not be written (' + r.status + ')'); });
+            if (!r.ok) return r.text().then(function(t){ throw new Error('the tables could not be written (' + r.status + ') ' + String(t).slice(0, 120)); });
             return log(true, null).then(function(){ return { ok: true, rows: rowsOut.length, workbook: workbook.name, modified: workbook.modifiedTime }; });
           });
       })
@@ -1894,6 +1896,7 @@ else window.addEventListener('load', kfgResumePull);
     if (!pending) return null;
     return doPull(t);
   };
-})();</script>
+})();
+</script>
 </body>
 </html>
