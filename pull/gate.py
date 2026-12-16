@@ -1,0 +1,300 @@
+"""Reconciliation gate: every card's figure recomputed from the workbook's own
+sheets must match the figure the page reads from the database.
+
+Rule (from the user, via main):
+  * a sheet or block genuinely absent from the workbook -> "no data in the
+    workbook": the pull passes.
+  * a sheet present but our figure differs from the workbook's own cells above
+    rounding -> real mismatch: the pull is marked failed, the last verified set
+    stays on the page, and the banner names the card and both numbers.
+"""
+import datetime, json, collections
+import openpyxl
+import pg8000.native as pg
+import ahtsrc
+
+PW_PATH = '/home/sandbox/.vault/supabase-kfg-ops-db-password-dc48c6/password'
+DB = dict(user='postgres.lwoysbznsqjebkwpwjvb', host='aws-0-eu-west-1.pooler.supabase.com',
+          port=6543, database='postgres')
+
+def connect():
+    """Local runs use the vault file; the scheduled Action passes the narrow role's
+    credentials in the environment (KFG_DB_USER / KFG_DB_PASSWORD / KFG_DB_HOST)."""
+    import os
+    pw = os.environ.get('KFG_DB_PASSWORD')
+    if not pw:
+        pw = open(PW_PATH).read().strip()
+    return pg.Connection(user=os.environ.get('KFG_DB_USER', DB['user']),
+                         host=os.environ.get('KFG_DB_HOST', DB['host']),
+                         port=DB['port'], database=DB['database'],
+                         password=pw, timeout=30)
+
+def secs(v):
+    if v is None: return 0.0
+    if isinstance(v, (int, float)): return float(v)
+    s = str(v)
+    if ':' in s:
+        p = [float(x) for x in s.split(':')]
+        while len(p) < 3: p = [0] + p
+        return p[0]*3600 + p[1]*60 + p[2]
+    return 0.0
+
+def dayof(v):
+    if isinstance(v, datetime.datetime): return v.date()
+    if isinstance(v, datetime.date): return v
+    try: return datetime.datetime.fromisoformat(str(v)[:19]).date()
+    except Exception: return None
+
+BRANDS = {'PH':'Pizza Hut','BK':'Burger King','SW':'Subway','TB':'Taco Bell',
+          'KB&FF':'Kababji & FleyFley ','APB':'APB'}
+QUEUES = [('AR',3,5),('EN',6,8),('CDM',9,11),('OBS',12,14),('WA',15,17),('SU',18,20)]
+TOL = {'operators':0.5,'op_cost':0.01,'offered':0.5,'answered':0.5,'aht':0.5,'short_calls':0.5,'hold_pct':0.02,
+       'wa_answered':0.5,'wa_first':0.05,'wa_per_reply':0.05}
+TOL_FTE = 0.05
+TOL_GCA = 0.05
+
+# ---------------------------------------------------------------- workbook side
+def compute_book(path, d1, d2):
+    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    def inr(d): return d and d1 <= d <= d2
+    def rows(sheet):
+        return list(wb[sheet].iter_rows(values_only=True)) if sheet in wb.sheetnames else None
+    book = {}; missing = []
+    p = rows('Perf')
+    if p:
+        off = ans = short = talk = 0.0
+        for r in p[1:]:
+            d = dayof(r[1])
+            if not inr(d): continue
+            off += float(r[12] or 0); ans += float(r[13] or 0); short += float(r[14] or 0); talk += secs(r[5])
+        book['offered'], book['answered'], book['short_calls'] = off, ans, short
+    else: missing += ['offered','answered','aht','short_calls']
+    # AHT: his definition, from the AHT tab, CDM address-update rows excluded
+    try:
+        am = ahtsrc.build(wb, d1, d2)
+        book['aht'] = ahtsrc.pooled(am)[0]
+    except KeyError:
+        missing.append('aht')
+    # AHT by brand: same tab, grouped by skillset prefix; only the brands the app carries
+    try:
+        import collections as _c
+        PREFIX={'PH':'PH','BK':'BK','Sub':'SW','TB':'TB','KB':'KB&FF','FF':'KB&FF','APB':'APB'}
+        ab=_c.defaultdict(lambda:[0.0,0])
+        for r in wb['AHT'].iter_rows(min_row=2, values_only=True):
+            if not hasattr(r[1],'date'): continue
+            dd=r[1].date()
+            if not (d1<=dd<=d2): continue
+            if str(r[2]) in ahtsrc.EXCLUDE: continue
+            b=PREFIX.get(str(r[2]).split('_')[0])
+            if not b: continue
+            a=ab[b]; a[0]+=ahtsrc._secs(r[8]); a[1]+=int(r[5] or 0)
+        book['ahtbrand']={b:(v[0]/v[1] if v[1] else None) for b,v in ab.items()}
+        book['_ahtbrand_calls']={b:v[1] for b,v in ab.items()}
+    except KeyError:
+        pass
+    # operators and cost: his OP_Mistak sheet, one row per case
+    op = rows('OP_Mistak')
+    if op:
+        ops = set(); cost = 0.0
+        for r in op[1:]:
+            dd = dayof(r[0])
+            if not inr(dd) or r[1] is None: continue
+            c = r[15]
+            c = float(c) if isinstance(c, (int,float)) else 0.0
+            cost += c
+            if c > 0: ops.add((dd, int(r[1])))
+        book['operators'] = float(len(ops)); book['op_cost'] = cost
+    else:
+        missing += ['operators','op_cost']
+    h = rows('HOLD')
+    if h:
+        hh = hl = 0.0
+        for r in h[1:]:
+            d = dayof(r[1])
+            if not inr(d): continue
+            hl += secs(r[4]); hh += secs(r[11])
+        book['hold_pct'] = (hh/hl*100) if hl else None
+    else: missing += ['hold_pct']
+    w = rows('WhatsApp Data')
+    if w:
+        wa = collections.Counter(); tar = tfr = wpr = 0.0
+        for r in w[1:]:
+            d = dayof(r[0])
+            if not inr(d): continue
+            wa['ans'] += float(r[5] or 0); wa['asg'] += float(r[4] or 0)
+            tar += float(r[8] or 0); tfr += float(r[9] or 0)
+            m = r[12]
+            if isinstance(m,(int,float)) and m: wpr += float(r[8] or 0)/m
+        book['wa_answered'], book['wa_offered'] = wa['ans'], wa['asg']
+        book['wa_first'] = (tfr/wa['ans']) if wa['ans'] else None
+        book['wa_per_reply'] = (tar/wpr) if wpr else None
+    else: missing += ['wa_answered','wa_first','wa_per_reply']
+    f = rows('FTE')
+    if f:
+        fte = {}
+        for r in f[1:]:
+            d = dayof(r[0])
+            if not inr(d): continue
+            for q, ir, ip in QUEUES:
+                if r[ir] is None or r[ip] is None: continue
+                a = fte.setdefault(q,[0.0,0.0]); a[0] += float(r[ip])*float(r[ir]); a[1] += float(r[ir])
+        book['fte'] = {q:(v[0]/v[1]*100 if v[1] else None) for q,v in fte.items()}
+    else: missing += ['fte']
+    gt = rows('GCA Target'); tgt = {}
+    if gt:
+        hdr = [str(x) for x in gt[0]]; idx = {}
+        for i, x in enumerate(hdr):
+            m = x.replace('GCA (','').replace(')','').strip()
+            c = {'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW'}.get(m)
+            if c: idx[c] = i
+        for r in gt[1:]:
+            d = dayof(r[0])
+            if not inr(d): continue
+            for c, i in idx.items():
+                if isinstance(r[i],(int,float)): tgt[(d,c)] = float(r[i])
+    agg = {}
+    for code, name in BRANDS.items():
+        sh = rows(name)
+        if not sh: continue
+        hh = [str(x).strip().lower() for x in sh[0]]
+        iD = hh.index('dob'); iS = hh.index('ordr_subtotal')
+        iSrc = hh.index('src_name'); iSt = hh.index('orderstatus')
+        for r in sh[1:]:
+            d = dayof(r[iD])
+            if not inr(d): continue
+            if str(r[iSt]) != 'Closed' or str(r[iSrc]) != 'Call Center (Default)': continue
+            a = agg.setdefault((d,code),[0,0.0]); a[0] += 1; a[1] += float(r[iS] or 0)
+    gca = {}
+    for (d,code),(n,s) in agg.items():
+        t = tgt.get((d,code))
+        if not t: continue
+        a = gca.setdefault(code,[0.0,0.0]); a[0] += s; a[1] += n*t
+    book['gca'] = {c:(v[0]/v[1]*100 if v[1] else None) for c,v in gca.items()}
+    book['_missing'] = missing
+    book['_raw'] = {'brand_days': len(agg)}
+    return book
+
+# ---------------------------------------------------------------- database side
+def compute_db(con, d1, d2):
+    W = "metric_date between '%s' and '%s'" % (d1, d2)
+    db = {}
+    r = con.run(f"select sum(calls_offered), sum(calls_answered), round(sum(aht_talk_sec)/nullif(sum(aht_calls),0),2), sum((extra->>'short_calls')::numeric) from daily_agent_metrics where {W}")[0]
+    db['offered'], db['answered'], db['aht'], db['short_calls'] = [float(x) if x is not None else None for x in r]
+    r = con.run(f"select round(sum(hold_time_sec)::numeric/nullif(sum(logged_in_sec),0)::numeric*100,2) from daily_agent_metrics where {W}")[0]
+    db['hold_pct'] = float(r[0]) if r[0] is not None else None
+    r = con.run(f"select sum(answered), sum(assigned), round(sum(first_response_sec_total)/nullif(sum(answered),0),2), round(sum(agent_respond_sec_total)/nullif(sum(agent_respond_sec_total/(extra->>'avg_responded_per_reply')::numeric),0),2) from daily_whatsapp_metrics where {W}")[0]
+    db['wa_answered'], db['wa_offered'], db['wa_first'], db['wa_per_reply'] = [float(x) if x is not None else None for x in r]
+    db['fte'] = {q: float(p) for q,p in con.run(f"select queue, round(sum(fte_pct*required_fte)/nullif(sum(required_fte),0),2) from daily_queue_fte where {W} group by 1")}
+    db['gca'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where {W} and orders is not null and orders>0 group by 1")}
+    try:
+        r = con.run(f"select sum(operators), sum(op_cost) from daily_op_metrics where {W}")[0]
+        db['operators'] = float(r[0]) if r[0] is not None else None
+        db['op_cost'] = float(r[1]) if r[1] is not None else None
+    except Exception:
+        pass
+    db['ahtbrand'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(aht_talk_sec)::numeric/nullif(sum(aht_calls),0),2) from daily_agent_brand_metrics where {W} group by 1")}
+    db['_ahtbrand_calls'] = {b: int(c) for b,c in con.run(f"select brand, sum(aht_calls) from daily_agent_brand_metrics where {W} group by 1")}
+    return db
+
+# ---------------------------------------------------------------------- compare
+def compare(book, db):
+    """Returns (rows, bad). rows: (card, workbook, page, status)."""
+    out = []; bad = []
+    for k in ['offered','answered','aht','short_calls','hold_pct','wa_answered','wa_first','wa_per_reply','operators','op_cost']:
+        b = book.get(k); d = db.get(k)
+        if b is None and k in book.get('_missing', []):
+            out.append((k, None, d, 'no data in the workbook')); continue
+        ok = (b is not None and d is not None and abs(b-d) <= TOL[k])
+        out.append((k, b, d, 'match' if ok else 'MISMATCH'))
+        if not ok: bad.append(k)
+    for q in sorted(set(book.get('fte',{})) | set(db.get('fte',{}))):
+        b = book['fte'].get(q); d = db['fte'].get(q)
+        ok = (b is not None and d is not None and abs(b-d) <= TOL_FTE)
+        out.append(('fte_'+q, b, d, 'match' if ok else 'MISMATCH'))
+        if not ok: bad.append('fte_'+q)
+    for c in sorted(set(book.get('gca',{})) | set(db.get('gca',{}))):
+        b = book['gca'].get(c); d = db.get('gca').get(c)
+        if b is None:
+            out.append(('gca_'+c, None, d, 'no workbook target')); continue
+        ok = (d is not None and abs(b-d) <= TOL_GCA)
+        out.append(('gca_'+c, b, d, 'match' if ok else 'MISMATCH'))
+        if not ok: bad.append('gca_'+c)
+    for b in sorted(set(book.get('ahtbrand',{})) | set(db.get('ahtbrand',{}))):
+        bb = book['ahtbrand'].get(b); d2 = db['ahtbrand'].get(b)
+        if bb is None:
+            out.append(('ahtbrand_'+b, None, d2, 'no workbook target')); continue
+        bc = book.get('_ahtbrand_calls',{}).get(b); dc = db.get('_ahtbrand_calls',{}).get(b)
+        ok = (d2 is not None and bc == dc and abs(bb-d2) <= TOL_GCA)
+        out.append(('ahtbrand_'+b, bb, d2, 'match' if ok else 'MISMATCH'))
+        if not ok: bad.append('ahtbrand_'+b)
+    return out, bad
+
+def _fmt(v):
+    if v is None: return 'none'
+    return ('%.2f' % v) if isinstance(v, float) else str(v)
+
+def summary(rows, bad, limit=3):
+    """One short line naming the card and both numbers, for the banner."""
+    if not bad: return 'gate ok: %d cards match' % sum(1 for r in rows if r[3].startswith('match'))
+    parts = []
+    for name in bad[:limit]:
+        r = next(x for x in rows if x[0] == name)
+        parts.append('%s workbook %s, page %s' % (name, _fmt(r[1]), _fmt(r[2])))
+    more = '' if len(bad) <= limit else ' (+%d more)' % (len(bad)-limit)
+    return 'gate failed: ' + '; '.join(parts) + more
+
+def run(path, d1, d2, con=None, cards=None):
+    own = con is None
+    con = con or connect()
+    try:
+        book = compute_book(path, d1, d2)
+        db = compute_db(con, d1, d2)
+        rows, bad = compare(book, db)
+        if cards is not None:
+            rows = [r for r in rows if r[0] in cards]
+            bad = [b for b in bad if b in cards]
+        return rows, bad
+    finally:
+        if own: con.close()
+
+# ------------------------------------------------------- snapshot / restore
+def snapshot(con, table, date_col, d1, d2, cols):
+    return con.run(f"select {','.join(cols)} from {table} where {date_col} between cast(:a as date) and cast(:b as date) order by 1",
+                   a=str(d1), b=str(d2))
+
+def restore(con, table, date_col, d1, d2, snap, cols, key='id'):
+    """Put the last verified rows back after a failed pull."""
+    ki = cols.index(key)
+    keep = {r[ki] for r in snap}
+    for row in con.run(f"select {key} from {table} where {date_col} between cast(:a as date) and cast(:b as date)",
+                       a=str(d1), b=str(d2)):
+        if row[0] not in keep:
+            con.run(f"delete from {table} where {key}=:k", k=row[0])
+    for row in snap:
+        sets = ','.join(('%s=cast(:%s as jsonb)' % (c, c)) if isinstance(v, (dict, list)) else ('%s=:%s' % (c, c))
+                        for c, v in zip(cols, row) if c != key)
+        params = {}
+        for c, v in zip(cols, row):
+            if c == key: continue
+            params[c] = json.dumps(v) if isinstance(v, (dict, list)) else v
+        con.run(f"update {table} set {sets} where {key}=:k_", k_=row[ki], **params)
+    return len(snap)
+
+def log(con, ok, note, source, rows=None, bad=None):
+    con.run("insert into kfg_pull_log(ok, note, source) values (:ok, :n, :s)",
+            ok=ok, n=note[:400], s=source)
+
+def finish(con, xl, d1, d2, table, date_col, cols, cards, source, snap, quiet=False):
+    """Run the gate for one importer's cards, restore that table on a real
+    mismatch, and leave the row the page's banner reads. Returns the note."""
+    rows, bad = run(xl, d1, d2, con=con, cards=cards)
+    note = summary(rows, bad)
+    if bad:
+        back = restore(con, table, date_col, d1, d2, snap, cols)
+        note += ' - last verified set kept (%d rows)' % back
+        log(con, False, note, source)
+    else:
+        log(con, True, note, source)
+    if not quiet:
+        print(note)
+    return note, bad

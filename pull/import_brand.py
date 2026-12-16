@@ -1,0 +1,77 @@
+import openpyxl, datetime, collections, sys, pg8000.native as pg
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+import gate
+XL=''+__import__('sys').argv[1] if len(__import__('sys').argv)>1 else '/downloads/KFG-Raw Data-Dec 26.xlsx'+''
+wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
+sheets={'PH':'Pizza Hut','BK':'Burger King','SW':'Subway','TB':'Taco Bell','KB&FF':'Kababji & FleyFley ','APB':'APB'}
+def load(sn):
+    ws=wb[sn]; rows=list(ws.iter_rows(values_only=True))
+    hdr=[str(x).strip().lower() for x in rows[0]]
+    idx={k:hdr.index(k) for k in ('dob','ordr_subtotal','src_name','orderstatus')}
+    out=[]
+    for r in rows[1:]:
+        v=r[idx['dob']]
+        if not isinstance(v,(datetime.datetime,datetime.date)): continue
+        d=v.date() if isinstance(v,datetime.datetime) else v
+        out.append((d,float(r[idx['ordr_subtotal']] or 0),str(r[idx['src_name']]),str(r[idx['orderstatus']])))
+    return out
+# targets from the workbook's own GCA Target sheet
+tgt={}
+ws=wb['GCA Target']
+hdr=[str(x).strip() for x in next(ws.iter_rows(min_row=1,max_row=1,values_only=True))]
+for r in ws.iter_rows(min_row=2,values_only=True):
+    d=r[0]
+    if not isinstance(d,(datetime.datetime,datetime.date)): continue
+    d=d.date() if isinstance(d,datetime.datetime) else d
+    for i,h in enumerate(hdr[1:],start=1):
+        name=h.replace('GCA (','').replace(')','').strip()
+        code={'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW'}.get(name)
+        if code and isinstance(r[i],(int,float)): tgt[(d,code)]=float(r[i])
+print('targets', len(tgt), sorted({str(k[0])[5:] for k in tgt})[:3])
+agg={}
+for code,sn in sheets.items():
+    for d,s,src,st in load(sn):
+        if st=='Closed' and src=='Call Center (Default)':
+            a=agg.setdefault((d,code),[0,0.0]); a[0]+=1; a[1]+=s
+print('brand-days', len(agg))
+con=gate.connect()
+before={}
+for r in con.run("select brand, round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where orders is not null and orders>0 group by 1"): before[r[0]]=r[1]
+print('before GCA', before)
+n=0
+# --- reconciliation gate: keep the last verified set if the pull disagrees ---
+D1=min(d for (d,c) in agg); D2=max(d for (d,c) in agg)
+GCOLS=['id','metric_date','brand','orders','sales','gca_actual','gca_target','gca_pct','extra']
+snap=gate.snapshot(con,'daily_brand_metrics','metric_date',D1,D2,GCOLS)
+for (d,code),(cnt,sales) in sorted(agg.items()):
+    t=tgt.get((d,code))
+    if not t:
+        row=con.run("select gca_target from daily_brand_metrics where metric_date=cast(:d as date) and brand=:b", d=str(d), b=code)
+        t=float(row[0][0]) if row and row[0][0] is not None else None
+    aov=(sales/cnt) if cnt else None
+    act=round(aov,3) if aov else None
+    pct=round(aov/t*100,2) if (aov and t) else None
+    ex={'orders_raw':cnt,'sales_raw':round(sales,3),'gca_rule':'closed + call centre'}
+    upd=con.run("update daily_brand_metrics set orders=:n, sales=:s, gca_actual=:a, gca_target=coalesce(:t,gca_target), gca_pct=:p, extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where metric_date=cast(:d as date) and brand=:b",
+        n=cnt, s=str(round(sales,3)), a=str(act) if act else None, t=str(t) if t else None, p=str(pct) if pct else None, ex=__import__('json').dumps(ex), d=str(d), b=code)
+    n+=1
+print('updated brand-days', n)
+after=con.run("select brand, sum(orders), round(sum(sales),2), round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where orders is not null and orders>0 group by 1 order by 1")
+print('after (brand, orders, sales, GCA%)')
+for r in after: print('  ',r)
+# --- gate: every GCA card must equal the workbook's own GCA Target maths ----
+gcards=['gca_'+c for c in sheets]
+rows,bad=gate.run(XL, D1, D2, con=con, cards=gcards)
+note=gate.summary(rows,bad)
+print(note)
+if bad:
+    back=gate.restore(con,'daily_brand_metrics','metric_date',D1,D2,snap,GCOLS)
+    print('restored %d rows; the page keeps the last verified set' % back)
+    gate.log(con, False, note, 'action')
+    raise SystemExit(1)
+# leave a trace the page can read, so a background pull shows up there too
+try:
+    con.run("insert into kfg_pull_log(ok, note, source) values (true, :n, 'action')", n=('%d brand-days; ' % n)+note)
+except Exception as e:
+    print('could not write the pull log:', str(e)[:120])
+con.close()
