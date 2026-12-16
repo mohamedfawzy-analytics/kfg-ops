@@ -18,9 +18,13 @@ def get(url, headers=None, timeout=180):
 
 
 tok = json.loads(get(FN + '?token=1', {'x-kfg-key': KEY}))['access_token']
-q = urllib.parse.quote("name contains 'KFG-Raw' and trashed = false")
-fields = urllib.parse.quote('files(id,name,modifiedTime)')
-lst = json.loads(get('https://www.googleapis.com/drive/v3/files?q=%s&orderBy=modifiedTime desc&pageSize=5&fields=%s' % (q, fields),
+qs = urllib.parse.urlencode({
+    'q': "name contains 'KFG-Raw' and trashed = false",
+    'orderBy': 'modifiedTime desc',
+    'pageSize': '5',
+    'fields': 'files(id,name,modifiedTime)',
+})
+lst = json.loads(get('https://www.googleapis.com/drive/v3/files?' + qs,
                      {'Authorization': 'Bearer ' + tok}))
 files = lst.get('files') or []
 if not files:
