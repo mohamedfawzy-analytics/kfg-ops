@@ -1631,11 +1631,14 @@ function wireAccount(){
 wireAccount();
 wireSave();
 boot();
-if(typeof window.kfgPullResume === 'function'){
+function kfgResumePull(){
+  if(typeof window.kfgPullResume !== 'function') return;
   let rp = null;
   try{ rp = window.kfgPullResume(); }catch(e){ rp = null; }
   if(rp) rp.then(function(){ return refreshAll(); }).catch(function(){ return refreshAll(); });
 }
+if(document.readyState === 'complete') setTimeout(kfgResumePull, 0);
+else window.addEventListener('load', kfgResumePull);
 </script>
 <script>
 /* ---- workbook pull: Google Drive (his own consent) -> parse -> tables ---- */
