@@ -1126,9 +1126,13 @@ function renderProject(){
   const wa = WA();
   const waAnswered = sumBy(wa, r => n(r.answered));
   const waFirst = waAnswered ? sumBy(wa, r => n(r.first_response_sec_total)) / waAnswered : null;
+  /* Per reply, as the workbook's own formula: total agent respond time over the
+     count of agent replies. The workbook's Avg Responed Per Reply column gives the
+     seconds per reply for each agent-day, so replies = time / that value, and the
+     week's figure is the time-weighted mean of those rows. */
   let waReplyTot = 0, waReplies = 0;
-  wa.forEach(r => { const t = n(r.agent_respond_sec_total), a = n(r.avg_agent_respond_sec);
-    if(t && a){ waReplyTot += t; waReplies += t / a; } });
+  wa.forEach(r => { const t = n(r.agent_respond_sec_total), m = extra(r, 'avg_responded_per_reply');
+    if(t && m){ waReplyTot += t; waReplies += t / m; } });
   const waReply = waReplies ? waReplyTot / waReplies : null;
   const waRange = dateRange(wa);
   const op = OP();
@@ -1137,7 +1141,7 @@ function renderProject(){
   kpiRow('wakpis', [
     { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered \u00b7 ' + rangeShort(wa) },
     { l:'Avg Responded Per Reply (Sec)',
-      v: '—',
+      v: waReply === null ? '—' : '<span style="color:' + (waReply <= 100 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:800">' + waReply.toFixed(2) + 's</span>',
       f:'Target 100s' },
     { l:'Avg First Respond (Sec)',
       v: waFirst === null ? '—' : '<span style="color:' + (waFirst <= 30 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:800">' + waFirst.toFixed(2) + 's</span>',
