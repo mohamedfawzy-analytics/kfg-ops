@@ -566,9 +566,17 @@ async function restGet(path){
   try{
     const r = await api(path);
     let j = null; try{ j = await r.json(); }catch(e){ j = null; }
+    if(!r.ok) loadFail(path, r.status);
     return { ok:r.ok, status:r.status, json:j };
-  }catch(e){ return { ok:false, status:0, json:null }; }
+  }catch(e){ loadFail(path, 0); return { ok:false, status:0, json:null }; }
 }
+function loadFail(path, status){
+  if(!state.loadErrors) state.loadErrors = [];
+  const table = (path.split('?')[0].split('/').pop() || 'request');
+  if(state.loadErrors.some(e => e.table === table && e.status === status)) return;
+  state.loadErrors.push({ table: table, status: status });
+}
+function clockText(d){ try{ return d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }); }catch(e){ return ''; } }
 async function restAll(path){
   const out = []; const size = 1000;
   for(let i=0;i<25;i++){
@@ -1334,12 +1342,24 @@ function renderAll(){
   if(typeof wbrRender === 'function' && currentView() === 'wbr') wbrRender();
 }
 function updateBanner(){
-  const b = $('banner'); if(b) b.style.display = 'none';
-  const f = $('footright'); if(f) f.textContent = '';
+  const b = $('banner'), t = $('bannerText'), f = $('footright');
+  const errs = state.loadErrors || [];
+  if(errs.length){
+    if(b) b.style.display = '';
+    if(t){
+      const first = errs[0];
+      const what = first.status ? ('HTTP ' + first.status) : 'no response';
+      t.innerHTML = '<b>Some numbers did not load.</b> ' + errs.length +
+        (errs.length === 1 ? ' request failed' : ' requests failed') + ' (' + what + '). What you see may be incomplete.' +
+        (state.lastGoodLoad ? ' Last complete load: ' + clockText(state.lastGoodLoad) + '.' : ' No complete load yet.');
+    }
+  } else if(b){ b.style.display = 'none'; }
+  if(f) f.textContent = state.lastGoodLoad ? ('Data loaded ' + clockText(state.lastGoodLoad)) : '';
 }
 async function refreshAll(){
   if(state.busy) return;
   state.busy = true;
+  state.loadErrors = [];
   const prevAm = ($('amSelect') || {}).value;
   const prevTl = ($('tlSelect') || {}).value;
   const keep = currentView();
@@ -1353,6 +1373,7 @@ async function refreshAll(){
   await loadData();
   await loadReference();
   state.lastUpdate = new Date();
+  if(!(state.loadErrors || []).length) state.lastGoodLoad = new Date();
   renderIdentity();
   fillSelect('amSelect','amHint', state.ams, 'No account managers loaded',
     '', prevAm);
