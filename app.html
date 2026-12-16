@@ -1864,8 +1864,10 @@ else window.addEventListener('load', kfgResumePull);
             rowsOut = keys.map(function(k){
               var parts = k.split('|'), day = parts[0], brand = parts[1], a = agg[k];
               var sales = Math.round(a.s * 100) / 100, orders = a.n, t = targets[k] || oldT[k] || null;
-              var act = orders ? Math.round(sales / orders * 1000) / 1000 : null;
-              var pct = (act && t) ? Math.round(act / t * 1000) / 10 : null;
+              var aov = orders ? sales / orders : null;
+              var act = aov ? Math.round(aov * 1000) / 1000 : null;
+              /* the percentage comes off the unrounded average, the way his sheet does it */
+              var pct = (aov && t) ? Math.round(aov / t * 10000) / 100 : null;
               var extra = Object.assign({}, old[k] || {}, { orders_raw: orders, sales_raw: Math.round(sales * 100) / 100, gca_rule: 'closed + call centre' });
               return { metric_date: day, brand: brand, orders: orders, sales: sales,
                        gca_actual: act, gca_target: t, gca_pct: pct, extra: extra };
