@@ -1181,25 +1181,21 @@ function renderProject(){
   ]);
   const opBox = $('opkpis');
   if(opBox){
-    /* his order and his words: mistakes, then direct operators, then indirect
-       operators, then the cost. 28 is a count of mistakes, not of operators. */
+    /* his card, approved as rendered: label left, figure right, four equal rows,
+       one date range at the bottom. 28 is a count of mistakes, 21 the operators
+       who carry a cost, 7 the ones who do not. */
     const opDirect = op.filter(r => (n(r.op_cost) || 0) > 0).length;
     const opIndirect = op.length - opDirect;
     const cost = sumBy(op, r => n(r.op_cost));
     const mistakes = sumBy(op, r => n(r.cases));
-    const sep = '<div style="border-top:1px solid rgba(0,0,0,.08);margin:9px 0 7px"></div>';
-    opBox.innerHTML = `<section class="card kpi" style="grid-column:span 2">
-      <div class="khead"><span class="ico"></span>Operator mistakes</div>
-      <div class="kval">${fmtInt(mistakes)}</div>
-      <div class="kfoot" style="margin-top:2px">${rangeShort(op)}</div>
-      ${sep}
-      <div class="khead"><span class="ico"></span>Direct operators</div>
-      <div class="kval">${fmtInt(opDirect)}</div>
-      <div class="opline"><span>Indirect operators</span><b>${fmtInt(opIndirect)}</b></div>
-      ${sep}
-      <div class="khead"><span class="ico"></span>Cost</div>
-      <div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div>
-      <div class="kfoot" style="margin-top:2px">${rangeShort(op)}</div>
+    const opRow = (label, val) => `<div class="opline" style="padding:4px 0"><span>${label}</span><b style="font-size:17px">${val}</b></div>`;
+    opBox.innerHTML = `<section class="card kpi" style="grid-column:span 2;display:block">
+      <div class="khead"><span class="ico"></span>Operators</div>
+      ${opRow('Operator mistakes', fmtInt(mistakes))}
+      ${opRow('Direct operators', fmtInt(opDirect))}
+      ${opRow('Indirect operators', fmtInt(opIndirect))}
+      ${opRow('Cost', fmtMoney(cost) + ' <span style="font-size:11px;font-weight:700;color:#a99c88">KWD</span>')}
+      <div class="kfoot" style="margin-top:5px">${rangeShort(op)}</div>
     </section>`;
   }
   /* FTE is a rate over the selected range, not the last day's snapshot:
