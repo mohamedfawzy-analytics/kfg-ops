@@ -1181,9 +1181,10 @@ function renderProject(){
   ]);
   const opBox = $('opkpis');
   if(opBox){
-    /* his order: mistakes first, then the operators who carry a cost, then the cost.
-       Nothing else in this card, and 21 is the only number called an operator count. */
+    /* his order and his words: mistakes, then direct operators, then indirect
+       operators, then the cost. 28 is a count of mistakes, not of operators. */
     const opDirect = op.filter(r => (n(r.op_cost) || 0) > 0).length;
+    const opIndirect = op.length - opDirect;
     const cost = sumBy(op, r => n(r.op_cost));
     const mistakes = sumBy(op, r => n(r.cases));
     const sep = '<div style="border-top:1px solid rgba(0,0,0,.08);margin:9px 0 7px"></div>';
@@ -1192,8 +1193,9 @@ function renderProject(){
       <div class="kval">${fmtInt(mistakes)}</div>
       <div class="kfoot" style="margin-top:2px">${rangeShort(op)}</div>
       ${sep}
-      <div class="khead"><span class="ico"></span>Operators</div>
+      <div class="khead"><span class="ico"></span>Direct operators</div>
       <div class="kval">${fmtInt(opDirect)}</div>
+      <div class="opline"><span>Indirect operators</span><b>${fmtInt(opIndirect)}</b></div>
       ${sep}
       <div class="khead"><span class="ico"></span>Cost</div>
       <div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div>
