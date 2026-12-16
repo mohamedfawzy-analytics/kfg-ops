@@ -606,6 +606,16 @@ function pooledAht(rows){
   if(!ans) return null;
   return sumBy(rows, r => n(r.talk_time_sec)) / ans;
 }
+function rangeShort(rows){
+  const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const ds = rows.map(r => String(r.metric_date)).filter(Boolean).sort();
+  if(!ds.length) return '';
+  const p = d => d.split('-');
+  const a = p(ds[0]), b = p(ds[ds.length-1]);
+  if(ds[0] === ds[ds.length-1]) return Number(a[2]) + ' ' + M[Number(a[1])-1];
+  if(a[0] === b[0] && a[1] === b[1]) return Number(a[2]) + '\u2013' + Number(b[2]) + ' ' + M[Number(a[1])-1];
+  return Number(a[2]) + ' ' + M[Number(a[1])-1] + ' \u2013 ' + Number(b[2]) + ' ' + M[Number(b[1])-1];
+}
 function dateRange(rows){
   const ds = rows.map(r => String(r.metric_date)).filter(Boolean).sort();
   if(!ds.length) return '';
@@ -1121,7 +1131,7 @@ function renderProject(){
   const opRange = dateRange(op);
   const waOffered = sumBy(wa, r => n(r.assigned));
   kpiRow('wakpis', [
-    { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered' },
+    { l:'WhatsApp Answered', v:fmtInt(waAnswered), f:'of ' + fmtInt(waOffered) + ' offered \u00b7 ' + rangeShort(wa) },
     { l:'Avg Responded Per Reply (Sec)',
       v: '—',
       f:'Target 100s' },
@@ -1138,6 +1148,7 @@ function renderProject(){
         <div><div class="khead"><span class="ico"></span>Operators</div><div class="kval">${fmtInt(ops)}</div></div>
         <div><div class="khead"><span class="ico"></span>Cost</div><div class="kval">${fmtMoney(cost)}<span style="font-size:12px;font-weight:700;margin-left:6px;color:#6b5f4d">KWD</span></div></div>
       </div>
+      <div class="kfoot" style="margin-top:2px">${rangeShort(op)}</div>
       <div class="kspark">${sparkline(dailySeries(op, d => sumBy(d, r => n(r.op_cost))))}</div>
     </section>`;
   }
