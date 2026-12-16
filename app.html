@@ -567,12 +567,20 @@ async function api(path, opts){
   return r;
 }
 async function restGet(path){
-  try{
-    const r = await api(path);
-    let j = null; try{ j = await r.json(); }catch(e){ j = null; }
-    if(!r.ok) loadFail(path, r.status);
-    return { ok:r.ok, status:r.status, json:j };
-  }catch(e){ loadFail(path, 0); return { ok:false, status:0, json:null }; }
+  /* a phone connection drops requests now and then; try again before calling it a failure */
+  let last = { ok:false, status:0, json:null };
+  for(let attempt = 0; attempt < 3; attempt++){
+    try{
+      const r = await api(path);
+      let j = null; try{ j = await r.json(); }catch(e){ j = null; }
+      if(r.ok) return { ok:true, status:r.status, json:j };
+      last = { ok:false, status:r.status, json:j };
+      if(r.status < 500 && r.status !== 408 && r.status !== 429) break;
+    }catch(e){ last = { ok:false, status:0, json:null }; }
+    await new Promise(res => setTimeout(res, attempt === 0 ? 600 : 1800));
+  }
+  loadFail(path, last.status);
+  return last;
 }
 function loadFail(path, status){
   if(state.probing) return;
@@ -1375,9 +1383,13 @@ function updateBanner(){
     if(t){
       const first = errs[0];
       const what = first.status ? ('HTTP ' + first.status) : 'no response';
-      t.innerHTML = '<b>Some numbers did not load.</b> ' + errs.length +
-        (errs.length === 1 ? ' request failed' : ' requests failed') + ' (' + what + '). What you see may be incomplete.' +
-        (state.lastGoodLoad ? ' Last complete load: ' + clockText(state.lastGoodLoad) + '.' : ' No complete load yet.');
+      const kept = state.showingLastComplete && state.lastGoodLoad;
+      t.innerHTML = (kept
+          ? '<b>These are the last complete numbers, loaded at ' + clockText(state.lastGoodLoad) + '.</b> '
+          : '<b>Some numbers did not load.</b> ') +
+        errs.length + (errs.length === 1 ? ' request failed' : ' requests failed') + ' (' + what + '), tried three times.' +
+        (kept ? ' The page will update by itself as soon as a load completes.'
+              : (state.lastGoodLoad ? ' Last complete load: ' + clockText(state.lastGoodLoad) + '.' : ' No complete load yet.'));
     }
   } else if(b){ b.style.display = 'none'; }
   const pl = state.lastPull;
@@ -1408,8 +1420,20 @@ async function refreshAll(){
   const prof = await findMyProfile(uid, email);
   state.me = prof ? prof.row : null;
   state.role = prof && prof.row.role ? prof.row.role.toString().toLowerCase() : null;
+  const snapshot = {
+    metrics: state.metrics, brandRows: state.brandRows, agentBrand: state.agentBrand,
+    fteRows: state.fteRows, waRows: state.waRows, opRows: state.opRows,
+    agents: state.agents, targets: state.targets, ams: state.ams, tls: state.tls, brands: state.brands
+  };
   await loadData();
   await loadReference();
+  /* a partial load must not be shown as if it were the page: put the last complete set back */
+  if((state.loadErrors || []).length && state.lastGoodLoad){
+    Object.keys(snapshot).forEach(function(k){ if(snapshot[k] !== undefined && snapshot[k] !== null) state[k] = snapshot[k]; });
+    state.showingLastComplete = true;
+  } else {
+    state.showingLastComplete = false;
+  }
   /* the workbook pull writes a row here every time it runs; a failed pull has to
      be visible on the page rather than leaving the numbers silently stale */
   const pl = await restGet('/rest/v1/kfg_pull_log?select=ran_at,ok,note&order=ran_at.desc&limit=1');
@@ -1889,6 +1913,7 @@ else window.addEventListener('load', kfgResumePull);
           })
           .then(function(r){
             if (!r.ok) return r.text().then(function(t){ throw new Error('the tables could not be written (' + r.status + ') ' + String(t).slice(0, 120)); });
+            try { localStorage.setItem('kfg_wb_modified', workbook.modifiedTime || ''); } catch(e) {}
             return log(true, null).then(function(){ return { ok: true, rows: rowsOut.length, workbook: workbook.name, modified: workbook.modifiedTime }; });
           });
       })
@@ -1908,6 +1933,28 @@ else window.addEventListener('load', kfgResumePull);
     if (!t) return redirectForToken();
     return doPull(t);
   };
+  /* while the app is open, watch the workbook with his own grant and pull when it changes */
+  window.kfgWatch = function(){
+    if (!isOwner()) return Promise.resolve(null);
+    var t = savedToken();
+    if (!t) return Promise.resolve(null);
+    return fetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("name contains 'KFG-Raw' and trashed = false") +
+        '&orderBy=modifiedTime desc&pageSize=1&fields=' + encodeURIComponent('files(id,modifiedTime)'),
+        { headers: { Authorization: 'Bearer ' + t } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        var f = (j && j.files || [])[0];
+        if (!f || !f.modifiedTime) return null;
+        var prev = null;
+        try { prev = localStorage.getItem('kfg_wb_modified'); } catch(e) {}
+        if (!prev) { try { localStorage.setItem('kfg_wb_modified', f.modifiedTime); } catch(e) {} return null; }
+        if (prev === f.modifiedTime) return null;
+        try { localStorage.setItem('kfg_wb_modified', f.modifiedTime); } catch(e) {}
+        return window.kfgPull().then(function(){ return 'pulled'; }).catch(function(){ return 'failed'; });
+      })
+      .catch(function(){ return null; });
+  };
+  setInterval(function(){ if (!document.hidden) window.kfgWatch(); }, 120000);
   window.kfgPullResume = function(){
     if (!isOwner()) return null;
     var t = captureHashToken();
@@ -1920,4 +1967,4 @@ else window.addEventListener('load', kfgResumePull);
 })();
 </script>
 </body>
-    </html>
+</html>
