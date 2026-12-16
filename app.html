@@ -1629,6 +1629,12 @@ function wireAccount(){
 wireAccount();
 wireSave();
 boot();
+/* returning from Google's consent: finish the pull that was waiting */
+if(typeof window.kfgPullResume === 'function'){
+  let rp = null;
+  try{ rp = window.kfgPullResume(); }catch(e){ rp = null; }
+  if(rp) rp.then(function(){ return refreshAll(); }).catch(function(){ return refreshAll(); });
+}
 </script>
 <script>
 /* ---- workbook pull: Google Drive (his own consent) -> parse -> tables ---- */
@@ -1752,31 +1758,29 @@ boot();
     if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     return fetch(cfg().supabaseUrl + path, { method: opts.method || 'GET', headers: headers, body: opts.body });
   }
-  function loadGis(){
-    return new Promise(function(res, rej){
-      if (window.google && google.accounts && google.accounts.oauth2) return res();
-      var s = document.createElement('script');
-      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = function(){ res(); };
-      s.onerror = function(){ rej(new Error('Google sign-in could not be loaded')); };
-      document.head.appendChild(s);
-    });
+  var TOKEN_KEY = 'kfg_drive_token', PENDING = 'kfg_pull_pending';
+  function savedToken(){
+    try { var o = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (o && o.v && o.t > Date.now() + 60000) return o.v; } catch(e) {}
+    return null;
   }
-  function getToken(interactive){
-    return new Promise(function(res, rej){
-      var client = google.accounts.oauth2.initTokenClient({
-        client_id: CLIENT_ID, scope: SCOPE,
-        callback: function(r){
-          if (r && r.access_token) return res(r.access_token);
-          rej(new Error((r && (r.error_description || r.error)) || 'no Google authorization'));
-        },
-        error_callback: function(err){
-          rej(new Error((err && (err.message || err.type)) || 'Google authorization was not given'));
-        }
-      });
-      var ask = client.requestAccessToken ? client.requestAccessToken.bind(client) : client.request.bind(client);
-      ask({ prompt: interactive ? 'consent' : '' });
-    });
+  function saveToken(t){ try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ v: t, t: Date.now() + 3300 * 1000 })); } catch(e) {} }
+  function captureHashToken(){
+    var h = location.hash || '';
+    var m = /(?:^#|&)access_token=([^&]+)/.exec(h);
+    if (!m) return null;
+    var t = decodeURIComponent(m[1]);
+    saveToken(t);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {}
+    return t;
+  }
+  function redirectForToken(){
+    var u = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=' + encodeURIComponent(CLIENT_ID)
+      + '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname)
+      + '&response_type=token&scope=' + encodeURIComponent(SCOPE)
+      + '&include_granted_scopes=true&prompt=consent';
+    try { sessionStorage.setItem(PENDING, '1'); } catch(e) {}
+    location.assign(u);
+    return new Promise(function(){});
   }
   function driveJson(url, token){
     return fetch(url, { headers: { Authorization: 'Bearer ' + token } }).then(function(r){
@@ -1789,11 +1793,10 @@ boot();
       body: JSON.stringify([{ ok: ok, note: note || null, source: 'refresh' }]) }).catch(function(){});
   }
 
-  window.kfgPull = function(){
-    var token, workbook, rowsOut;
-    return loadGis()
-      .then(function(){ return getToken(false).catch(function(){ return getToken(true); }); })
-      .then(function(t){ token = t;
+  function doPull(token){
+    var workbook, rowsOut;
+    return Promise.resolve()
+      .then(function(){
         return driveJson('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("name contains 'KFG-Raw' and trashed = false") +
           '&orderBy=modifiedTime desc&pageSize=5&fields=' + encodeURIComponent('files(id,name,modifiedTime)'), token);
       })
@@ -1871,10 +1874,20 @@ boot();
         var msg = (e && e.message) ? e.message : 'the pull did not finish';
         return log(false, msg).then(function(){ throw new Error(msg); });
       });
+  }
+  window.kfgPull = function(){
+    var t = captureHashToken() || savedToken();
+    if (!t) return redirectForToken();
+    return doPull(t);
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ loadGis().catch(function(){}); });
-  else loadGis().catch(function(){});
-})();
-</script>
+  window.kfgPullResume = function(){
+    var t = captureHashToken();
+    if (!t) return null;
+    var pending = false;
+    try { pending = sessionStorage.getItem(PENDING) === '1'; sessionStorage.removeItem(PENDING); } catch(e) {}
+    if (!pending) return null;
+    return doPull(t);
+  };
+})();</script>
 </body>
 </html>
