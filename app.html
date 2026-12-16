@@ -1885,12 +1885,19 @@ else window.addEventListener('load', kfgResumePull);
         return log(false, msg).then(function(){ throw new Error(msg); });
       });
   }
+  var OWNER = 'mohamed.fawzy.analytics@gmail.com';
+  function isOwner(){
+    try { var s = JSON.parse(localStorage.getItem('kfg_session') || '{}'); return (s.user && s.user.email) === OWNER; } catch(e) { return false; }
+  }
   window.kfgPull = function(){
+    /* only his own sign-in may pull: the tables accept writes from his user alone */
+    if (!isOwner()) return Promise.resolve({ skipped: true });
     var t = captureHashToken() || savedToken();
     if (!t) return redirectForToken();
     return doPull(t);
   };
   window.kfgPullResume = function(){
+    if (!isOwner()) return null;
     var t = captureHashToken();
     if (!t) return null;
     var pending = false;
