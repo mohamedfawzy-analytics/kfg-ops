@@ -1784,6 +1784,8 @@ else window.addEventListener('load', kfgResumePull);
     return null;
   }
   function saveToken(t){ try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ v: t, t: Date.now() + 3300 * 1000 })); } catch(e) {} }
+  /* a grant Google has rejected must never be reused: drop it and ask again */
+  function dropToken(){ try { sessionStorage.removeItem(TOKEN_KEY); } catch(e) {} }
   function captureHashToken(){
     var h = '';
     try { h = sessionStorage.getItem('kfg_hash_tok') || ''; sessionStorage.removeItem('kfg_hash_tok'); } catch(e) {}
@@ -1801,18 +1803,31 @@ else window.addEventListener('load', kfgResumePull);
       + '&response_type=token&scope=' + encodeURIComponent(SCOPE)
       + '&include_granted_scopes=true';
     try { sessionStorage.setItem(PENDING, '1'); } catch(e) {}
-    location.assign(u);
-    return new Promise(function(){});
+    /* the navigation may be blocked or cancelled: never leave the button on "Pulling..." */
+    var p = new Promise(function(resolve, reject){
+      setTimeout(function(){
+        try { sessionStorage.removeItem(PENDING); } catch(e) {}
+        reject(new Error('the Google sign-in did not open, press Refresh to try again'));
+      }, 20000);
+    });
+    try { location.assign(u); } catch(e) {
+      try { sessionStorage.removeItem(PENDING); } catch(_) {}
+      return Promise.reject(e);
+    }
+    return p;
   }
+  function authError(msg){ var e = new Error(msg); e.auth = true; return e; }
   function driveJson(url, token){
     return fetch(url, { headers: { Authorization: 'Bearer ' + token } }).then(function(r){
+      if (r.status === 401) { dropToken(); throw authError('Google rejected the saved grant'); }
       if (!r.ok) throw new Error('Drive returned ' + r.status);
       return r.json();
     });
   }
   function log(ok, note){
     return sbFetch('/rest/v1/kfg_pull_log', { method:'POST', headers:{ Prefer:'return=minimal' },
-      body: JSON.stringify([{ ok: ok, note: note || null, source: 'refresh' }]) }).catch(function(){});
+      body: JSON.stringify([{ ok: ok, note: note || null, source: 'refresh' }]) })
+      .then(function(r){ if (!r.ok) throw new Error('the pull log could not be written (' + r.status + ')'); });
   }
 
   function doPull(token){
@@ -1829,6 +1844,7 @@ else window.addEventListener('load', kfgResumePull);
         return fetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { headers: { Authorization: 'Bearer ' + token } });
       })
       .then(function(r){
+        if (r.status === 401) { dropToken(); throw authError('Google rejected the saved grant'); }
         if (!r.ok) throw new Error('the workbook could not be downloaded (' + r.status + ')');
         return r.arrayBuffer();
       })
@@ -1899,7 +1915,7 @@ else window.addEventListener('load', kfgResumePull);
       })
       .catch(function(e){
         var msg = (e && e.message) ? e.message : 'the pull did not finish';
-        return log(false, msg).then(function(){ throw new Error(msg); });
+        return log(false, msg).catch(function(){}).then(function(){ throw new Error(msg); });
       });
   }
   var OWNER = 'mohamed.fawzy.analytics@gmail.com';
@@ -1911,7 +1927,10 @@ else window.addEventListener('load', kfgResumePull);
     if (!isOwner()) return Promise.resolve({ skipped: true });
     var t = captureHashToken() || savedToken();
     if (!t) return redirectForToken();
-    return doPull(t);
+    return doPull(t).catch(function(e){
+      if (e && e.auth) return redirectForToken();
+      throw e;
+    });
   };
   /* while the app is open, watch the workbook with his own grant and pull when it changes */
   window.kfgWatch = function(){
@@ -1929,8 +1948,11 @@ else window.addEventListener('load', kfgResumePull);
         try { prev = localStorage.getItem('kfg_wb_modified'); } catch(e) {}
         if (!prev) { try { localStorage.setItem('kfg_wb_modified', f.modifiedTime); } catch(e) {} return null; }
         if (prev === f.modifiedTime) return null;
-        try { localStorage.setItem('kfg_wb_modified', f.modifiedTime); } catch(e) {}
-        return window.kfgPull().then(function(){ return 'pulled'; }).catch(function(){ return 'failed'; });
+        /* only mark it seen once the write landed, so a failed pull is retried */
+        return window.kfgPull().then(function(res){
+          if (res && res.ok) { try { localStorage.setItem('kfg_wb_modified', f.modifiedTime); } catch(e) {} return 'pulled'; }
+          return 'failed';
+        }).catch(function(){ return 'failed'; });
       })
       .catch(function(){ return null; });
   };
