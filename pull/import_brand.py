@@ -7,13 +7,17 @@ sheets={'PH':'Pizza Hut','BK':'Burger King','SW':'Subway','TB':'Taco Bell','KB&F
 def load(sn):
     ws=wb[sn]; rows=list(ws.iter_rows(values_only=True))
     hdr=[str(x).strip().lower() for x in rows[0]]
-    idx={k:hdr.index(k) for k in ('dob','ordr_subtotal','src_name','orderstatus')}
+    keys=['dob','ordr_subtotal','src_name','orderstatus']
+    if 'agent' in hdr: keys.append('agent')
+    idx={k:hdr.index(k) for k in keys}
     out=[]
     for r in rows[1:]:
         v=r[idx['dob']]
         if not isinstance(v,(datetime.datetime,datetime.date)): continue
         d=v.date() if isinstance(v,datetime.datetime) else v
-        out.append((d,float(r[idx['ordr_subtotal']] or 0),str(r[idx['src_name']]),str(r[idx['orderstatus']])))
+        ag=r[idx['agent']] if 'agent' in idx else None
+        login=(str(int(ag)) if isinstance(ag,(int,float)) else str(ag or '').strip())
+        out.append((d,float(r[idx['ordr_subtotal']] or 0),str(r[idx['src_name']]),str(r[idx['orderstatus']]),login))
     return out
 # targets from the workbook's own GCA Target sheet
 tgt={}
@@ -29,11 +33,14 @@ for r in ws.iter_rows(min_row=2,values_only=True):
         if code and isinstance(r[i],(int,float)): tgt[(d,code)]=float(r[i])
 print('targets', len(tgt), sorted({str(k[0])[5:] for k in tgt})[:3])
 agg={}
+agentagg={}
 for code,sn in sheets.items():
-    for d,s,src,st in load(sn):
+    for d,s,src,st,login in load(sn):
         if st=='Closed' and src=='Call Center (Default)':
             a=agg.setdefault((d,code),[0,0.0]); a[0]+=1; a[1]+=s
-print('brand-days', len(agg))
+            if login:
+                b=agentagg.setdefault((d,login,code),[0,0.0]); b[0]+=1; b[1]+=s
+print('brand-days', len(agg), 'agent-brand-days', len(agentagg))
 con=gate.connect()
 before={}
 for r in con.run("select brand, round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where orders is not null and orders>0 group by 1"): before[r[0]]=r[1]
@@ -59,6 +66,25 @@ print('updated brand-days', n)
 after=con.run("select brand, sum(orders), round(sum(sales),2), round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where orders is not null and orders>0 group by 1 order by 1")
 print('after (brand, orders, sales, GCA%)')
 for r in after: print('  ',r)
+# --- per-agent brand orders, so the per-agent GCA on the AM, TL and Agent tabs
+#     follows the pull instead of a table someone built once by hand ----------
+amap={str(r[0]).strip(): r[1] for r in con.run("select login_id, id::text from agents where login_id is not null")}
+have={}
+for r in con.run("select metric_date::text, agent_id::text, brand, id::text from daily_agent_brand_metrics"):
+    have[(r[0], r[1], r[2])] = r[3]
+upd_rows=[]; ins_rows=[]; skipped=0
+for (d,login,code),(cnt,sales) in sorted(agentagg.items()):
+    uid=amap.get(login)
+    if not uid: skipped+=1; continue
+    row=have.get((str(d), uid, code))
+    if row: upd_rows.append((row, cnt, round(sales,3)))
+    else: ins_rows.append((str(d), uid, code, cnt, round(sales,3)))
+gate.batched(con, 'daily_agent_brand_metrics', [('orders','int'),('sales','numeric')], upd_rows, idcast='bigint')
+for d,uid,code,cnt,sales in ins_rows:
+    con.run("insert into daily_agent_brand_metrics(metric_date, agent_id, brand, orders, sales) values (cast(:d as date), cast(:a as uuid), :b, :n, :s)",
+            d=d, a=uid, b=code, n=cnt, s=str(sales))
+print('agent-brand orders: updated', len(upd_rows), 'inserted', len(ins_rows), 'unmatched logins', skipped)
+
 # --- gate: every GCA card must equal the workbook's own GCA Target maths ----
 gcards=['gca_'+c for c in sheets]+['daily_gca_*','daily_orders_*']
 rows,bad=gate.run(XL, D1, D2, con=con, cards=gcards)
