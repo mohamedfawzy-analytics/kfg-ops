@@ -68,7 +68,10 @@ print('after (brand, orders, sales, GCA%)')
 for r in after: print('  ',r)
 # --- per-agent brand orders, so the per-agent GCA on the AM, TL and Agent tabs
 #     follows the pull instead of a table someone built once by hand ----------
-amap={str(r[0]).strip(): r[1] for r in con.run("select login_id, id::text from agents where login_id is not null")}
+amap={}
+for _r in con.run("select login_id, legacy_login_id, id::text from agents"):
+    if _r[0]: amap[str(_r[0]).strip()] = _r[2]
+    if _r[1]: amap.setdefault(str(_r[1]).strip(), _r[2])   # the brand tabs still carry some employees' old short ids
 have={}
 for r in con.run("select metric_date::text, agent_id::text, brand, id::text from daily_agent_brand_metrics"):
     have[(r[0], r[1], r[2])] = r[3]
