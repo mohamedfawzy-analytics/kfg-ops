@@ -61,6 +61,8 @@ def compute_book(path, d1, d2):
     def rows(sheet):
         return list(wb[sheet].iter_rows(values_only=True)) if sheet in wb.sheetnames else None
     book = {}; missing = []
+    # per-day figures for the daily detail panels, accumulated in the same pass
+    daily = {'aht': {}, 'ahtbrand': {}, 'gca': {}, 'orders': {}, 'wf': {}, 'wa': {}}
     p = rows('Perf')
     if p:
         off = ans = short = talk = 0.0
@@ -74,6 +76,9 @@ def compute_book(path, d1, d2):
     try:
         am = ahtsrc.build(wb, d1, d2)
         book['aht'] = ahtsrc.pooled(am)[0]
+        for (dd, _login), (tk, ca) in am.items():
+            a = daily['aht'].setdefault(str(dd), [0.0, 0])
+            a[0] += tk; a[1] += int(ca)
     except KeyError:
         missing.append('aht')
     # AHT by brand: same tab, grouped by skillset prefix; only the brands the app carries
@@ -89,6 +94,8 @@ def compute_book(path, d1, d2):
             b=PREFIX.get(str(r[2]).split('_')[0])
             if not b: continue
             a=ab[b]; a[0]+=ahtsrc._secs(r[8]); a[1]+=int(r[5] or 0)
+            x=daily['ahtbrand'].setdefault((str(dd), b), [0.0, 0])
+            x[0]+=ahtsrc._secs(r[8]); x[1]+=int(r[5] or 0)
         book['ahtbrand']={b:(v[0]/v[1] if v[1] else None) for b,v in ab.items()}
         book['_ahtbrand_calls']={b:v[1] for b,v in ab.items()}
     except KeyError:
@@ -126,6 +133,9 @@ def compute_book(path, d1, d2):
             tar += float(r[8] or 0); tfr += float(r[9] or 0)
             m = r[12]
             if isinstance(m,(int,float)) and m: wpr += float(r[8] or 0)/m
+            v = daily['wa'].setdefault(str(d), [0.0, 0.0, 0.0, 0.0])
+            v[0] += float(r[5] or 0); v[1] += float(r[9] or 0); v[2] += float(r[8] or 0)
+            v[3] += float(r[8] or 0) / (m if isinstance(m,(int,float)) and m else 1)
         book['wa_answered'], book['wa_offered'] = wa['ans'], wa['asg']
         book['wa_first'] = (tfr/wa['ans']) if wa['ans'] else None
         book['wa_per_reply'] = (tar/wpr) if wpr else None
@@ -156,6 +166,9 @@ def compute_book(path, d1, d2):
             conf += float(r[iC] or 0) * float(s or 0)
             absn += int(float(r[iB] or 0))
             n += 1
+            w = daily['wf'].setdefault(str(d), [0.0, 0.0, 0.0, 0, 0])
+            w[0] += float(s or 0); w[1] += float(r[iO] or 0)
+            w[2] += float(r[iC] or 0) * float(s or 0); w[3] += int(float(r[iB] or 0)); w[4] += 1
         book['adherence'] = (100 * (1 - out / sch)) if sch else None
         book['conformance'] = (100 * conf / sch) if sch else None
         book['absenteeism'] = (100 * absn / n) if n else None
@@ -187,41 +200,82 @@ def compute_book(path, d1, d2):
             a = agg.setdefault((d,code),[0,0.0]); a[0] += 1; a[1] += float(r[iS] or 0)
     gca = {}
     for (d,code),(n,s) in agg.items():
+        daily['orders'][(str(d),code)] = int(n)
         t = tgt.get((d,code))
         if not t: continue
         a = gca.setdefault(code,[0.0,0.0]); a[0] += s; a[1] += n*t
+        if n: daily['gca'][(str(d),code)] = s/(n*t)*100
     book['gca'] = {c:(v[0]/v[1]*100 if v[1] else None) for c,v in gca.items()}
     book['_missing'] = missing
     book['_raw'] = {'brand_days': len(agg)}
+    # turn the accumulators into the figures the panels print
+    book['_daily'] = {
+        'aht': {k: ((v[0]/v[1] if v[1] else None), v[1]) for k, v in daily['aht'].items()},
+        'ahtbrand': {k: ((v[0]/v[1] if v[1] else None), v[1]) for k, v in daily['ahtbrand'].items()},
+        'gca': daily['gca'],
+        'orders': daily['orders'],
+        'wf': {k: ((100*(1-v[1]/v[0]) if v[0] else None),
+                   (100*v[2]/v[0] if v[0] else None),
+                   (100*v[3]/v[4] if v[4] else None)) for k, v in daily['wf'].items()},
+        'wa': {k: (v[0], (v[1]/v[0] if v[0] else None), (v[2]/v[3] if v[3] else None))
+               for k, v in daily['wa'].items()},
+    }
     return book
 
 # ---------------------------------------------------------------- database side
+def compute_db_daily(con, d1, d2):
+    """The same per-day figures, read from the tables the page reads."""
+    W = "metric_date between '%s' and '%s'" % (d1, d2)
+    out = {'aht': {}, 'ahtbrand': {}, 'gca': {}, 'orders': {}, 'wf': {}, 'wa': {}}
+    for d, t, c in con.run(f"select metric_date::text as d, sum(aht_talk_sec) as talk, sum(aht_calls) as calls from daily_agent_metrics where {W} group by 1"):
+        out['aht'][d] = ((float(t)/float(c) if c else None), int(c or 0))
+    for d, b, t, c in con.run(f"select metric_date::text as d, brand as b, sum(aht_talk_sec) as talk, sum(aht_calls) as calls from daily_agent_brand_metrics where {W} group by 1,2"):
+        out['ahtbrand'][(d, b)] = ((float(t)/float(c) if c else None), int(c or 0))
+    for d, b, o, s, t in con.run(f"select metric_date::text as d, brand as b, sum(orders) as orders, sum(sales) as sales, avg(gca_target) as tgt from daily_brand_metrics where {W} and orders is not null and orders>0 group by 1,2"):
+        out['orders'][(d, b)] = int(o)
+        if t: out['gca'][(d, b)] = float(s)/float(o)/float(t)*100
+    for d, adh, cf, ab in con.run(f"select metric_date::text as d, round(100*(1-sum(out_of_adherence)/nullif(sum(scheduled),0)),4) as adh, "
+                                  f"round(100*sum(conformance*scheduled)/nullif(sum(scheduled),0),4) as conf, round(100*avg(abs_flag),4) as absn "
+                                  f"from daily_agent_workforce where {W} group by 1"):
+        out['wf'][d] = (float(adh) if adh is not None else None,
+                        float(cf) if cf is not None else None,
+                        float(ab) if ab is not None else None)
+    for d, ans, frt, art, den in con.run(f"select metric_date::text as d, sum(answered) as ans, sum(first_response_sec_total) as frt, "
+                                         f"sum(agent_respond_sec_total) as art, "
+                                         f"sum(agent_respond_sec_total / coalesce(nullif((extra->>'avg_responded_per_reply')::numeric,0),1)) as den "
+                                         f"from daily_whatsapp_metrics where {W} group by 1"):
+        a = float(ans or 0)
+        out['wa'][d] = (a, (float(frt or 0)/a if a else None), (float(art or 0)/float(den) if den else None))
+    return out
+
+
 def compute_db(con, d1, d2):
     W = "metric_date between '%s' and '%s'" % (d1, d2)
     db = {}
-    r = con.run(f"select sum(calls_offered), sum(calls_answered), round(sum(aht_talk_sec)/nullif(sum(aht_calls),0),2), sum((extra->>'short_calls')::numeric) from daily_agent_metrics where {W}")[0]
+    r = con.run(f"select sum(calls_offered) as offered, sum(calls_answered) as answered, round(sum(aht_talk_sec)/nullif(sum(aht_calls),0),2) as aht, sum((extra->>'short_calls')::numeric) as short_calls from daily_agent_metrics where {W}")[0]
     db['offered'], db['answered'], db['aht'], db['short_calls'] = [float(x) if x is not None else None for x in r]
-    r = con.run(f"select round(sum(hold_time_sec)::numeric/nullif(sum(logged_in_sec),0)::numeric*100,2) from daily_agent_metrics where {W}")[0]
+    r = con.run(f"select round(sum(hold_time_sec)::numeric/nullif(sum(logged_in_sec),0)::numeric*100,2) as hold_pct from daily_agent_metrics where {W}")[0]
     db['hold_pct'] = float(r[0]) if r[0] is not None else None
-    r = con.run(f"select sum(answered), sum(assigned), round(sum(first_response_sec_total)/nullif(sum(answered),0),2), round(sum(agent_respond_sec_total)/nullif(sum(agent_respond_sec_total/(extra->>'avg_responded_per_reply')::numeric),0),2) from daily_whatsapp_metrics where {W}")[0]
+    r = con.run(f"select sum(answered) as answered, sum(assigned) as assigned, round(sum(first_response_sec_total)/nullif(sum(answered),0),2) as wa_first, round(sum(agent_respond_sec_total)/nullif(sum(agent_respond_sec_total/(extra->>'avg_responded_per_reply')::numeric),0),2) as wa_per_reply from daily_whatsapp_metrics where {W}")[0]
     db['wa_answered'], db['wa_offered'], db['wa_first'], db['wa_per_reply'] = [float(x) if x is not None else None for x in r]
     db['fte'] = {q: float(p) for q,p in con.run(f"select queue, round(sum(fte_pct*required_fte)/nullif(sum(required_fte),0),2) from daily_queue_fte where {W} group by 1")}
     db['gca'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where {W} and orders is not null and orders>0 group by 1")}
     try:
-        r = con.run(f"select sum(operators), sum(op_cost) from daily_op_metrics where {W}")[0]
+        r = con.run(f"select sum(operators) as operators, sum(op_cost) as op_cost from daily_op_metrics where {W}")[0]
         db['operators'] = float(r[0]) if r[0] is not None else None
         db['op_cost'] = float(r[1]) if r[1] is not None else None
     except Exception:
         pass
     try:
-        r = con.run(f"select round(100*(1-sum(out_of_adherence)/nullif(sum(scheduled),0)),2), "
-                    f"round(100*sum(conformance*scheduled)/nullif(sum(scheduled),0),2), "
-                    f"round(100*avg(abs_flag),2) from daily_agent_workforce where {W}")[0]
+        r = con.run(f"select round(100*(1-sum(out_of_adherence)/nullif(sum(scheduled),0)),2) as adherence, "
+                    f"round(100*sum(conformance*scheduled)/nullif(sum(scheduled),0),2) as conformance, "
+                    f"round(100*avg(abs_flag),2) as absenteeism from daily_agent_workforce where {W}")[0]
         db['adherence'], db['conformance'], db['absenteeism'] = [float(x) if x is not None else None for x in r]
     except Exception:
         pass
     db['ahtbrand'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(aht_talk_sec)::numeric/nullif(sum(aht_calls),0),2) from daily_agent_brand_metrics where {W} group by 1")}
     db['_ahtbrand_calls'] = {b: int(c) for b,c in con.run(f"select brand, sum(aht_calls) from daily_agent_brand_metrics where {W} group by 1")}
+    db['_daily'] = compute_db_daily(con, d1, d2)
     return db
 
 # ---------------------------------------------------------------------- compare
@@ -258,6 +312,66 @@ def compare(book, db):
         if not ok: bad.append('ahtbrand_'+b)
     return out, bad
 
+# ------------------------------------------------- per-day (panel) compare
+DTOL = {'aht': 0.05, 'ahtbrand': 0.05, 'gca': 0.05, 'orders': 0.0, 'wf': 0.02, 'wa_ans': 0.0, 'wa_fr': 0.05, 'wa_rp': 0.05}
+
+def _close(a, b, tol):
+    if a is None and b is None: return True
+    if a is None or b is None: return False
+    return abs(float(a) - float(b)) <= tol
+
+def compare_daily(book_d, db_d):
+    """Every cell the daily detail panels print, workbook side against page side.
+    Returns (rows, bad) in the same shape as compare()."""
+    out = []; bad = []
+    def put(name, b, d, ok):
+        out.append((name, b, d, 'match' if ok else 'MISMATCH'))
+        if not ok: bad.append(name)
+
+    for day in sorted(set(book_d.get('aht', {})) | set(db_d.get('aht', {}))):
+        b = book_d['aht'].get(day); d = db_d['aht'].get(day)
+        ok = (b is not None and d is not None and _close(b[0], d[0], DTOL['aht']) and b[1] == d[1])
+        put('daily_aht_' + day, b[0] if b else None, d[0] if d else None, ok)
+
+    for key in sorted(set(book_d.get('ahtbrand', {})) | set(db_d.get('ahtbrand', {}))):
+        b = book_d['ahtbrand'].get(key); d = db_d['ahtbrand'].get(key)
+        ok = (b is not None and d is not None and _close(b[0], d[0], DTOL['ahtbrand']) and b[1] == d[1])
+        put('daily_ahtbrand_%s_%s' % (key[1], key[0]), b[0] if b else None, d[0] if d else None, ok)
+
+    for key in sorted(set(book_d.get('gca', {})) | set(db_d.get('gca', {}))):
+        b = book_d['gca'].get(key); d = db_d['gca'].get(key)
+        if b is None:
+            # a brand with orders but no GCA target in the workbook: the card shows a
+            # dash for it, so there is nothing to disagree with
+            out.append(('daily_gca_%s_%s' % (key[1], key[0]), None, d, 'no workbook target'))
+            continue
+        put('daily_gca_%s_%s' % (key[1], key[0]), b, d, _close(b, d, DTOL['gca']))
+
+    for key in sorted(set(book_d.get('orders', {})) | set(db_d.get('orders', {}))):
+        b = book_d['orders'].get(key); d = db_d['orders'].get(key)
+        put('daily_orders_%s_%s' % (key[1], key[0]), b, d, _close(b, d, DTOL['orders']))
+
+    for day in sorted(set(book_d.get('wf', {})) | set(db_d.get('wf', {}))):
+        b = book_d['wf'].get(day); d = db_d['wf'].get(day)
+        ok = (b is not None and d is not None and all(_close(b[i], d[i], DTOL['wf']) for i in range(3)))
+        put('daily_wf_' + day, b[0] if b else None, d[0] if d else None, ok)
+
+    for day in sorted(set(book_d.get('wa', {})) | set(db_d.get('wa', {}))):
+        b = book_d['wa'].get(day); d = db_d['wa'].get(day)
+        ok = (b is not None and d is not None and _close(b[0], d[0], DTOL['wa_ans'])
+              and _close(b[1], d[1], DTOL['wa_fr']) and _close(b[2], d[2], DTOL['wa_rp']))
+        put('daily_wa_' + day, b[0] if b else None, d[0] if d else None, ok)
+    return out, bad
+
+def _want(name, cards):
+    """A card name, or a prefix ending in '*' for a whole family (daily_aht_*)."""
+    for c in cards:
+        if c.endswith('*'):
+            if name.startswith(c[:-1]): return True
+        elif name == c:
+            return True
+    return False
+
 def _fmt(v):
     if v is None: return 'none'
     return ('%.2f' % v) if isinstance(v, float) else str(v)
@@ -279,9 +393,11 @@ def run(path, d1, d2, con=None, cards=None):
         book = compute_book(path, d1, d2)
         db = compute_db(con, d1, d2)
         rows, bad = compare(book, db)
+        drows, dbad = compare_daily(book.get('_daily') or {}, db.get('_daily') or {})
+        rows = rows + drows; bad = bad + dbad
         if cards is not None:
-            rows = [r for r in rows if r[0] in cards]
-            bad = [b for b in bad if b in cards]
+            rows = [r for r in rows if _want(r[0], cards)]
+            bad = [b for b in bad if _want(b, cards)]
         return rows, bad
     finally:
         if own: con.close()
