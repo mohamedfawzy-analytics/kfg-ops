@@ -1,8 +1,8 @@
 import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 import openpyxl, datetime, json, pg8000.native as pg
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
+D1, D2 = gate.window(wb)
 ws=wb['WhatsApp Data']
 rows=list(ws.iter_rows(values_only=True))
 hdr=[str(x).strip().lower() for x in rows[0]]
@@ -46,7 +46,6 @@ for r in rows[1:]:
 print('inserted', n, 'skipped (no agent match)', skipped)
 print(con.run("select min(metric_date), max(metric_date), sum(answered), sum(assigned) from daily_whatsapp_metrics"))
 # --- reconciliation gate (WhatsApp card) ---
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 note,bad=gate.finish(con,XL,D1,D2,'daily_whatsapp_metrics','metric_date',['id','metric_date','agent_id','assigned','answered','abandoned','first_response_sec_total','avg_first_response_sec','agent_respond_sec_total','avg_agent_respond_sec','extra'],['wa_answered','wa_first','wa_per_reply'],'whatsapp',SNAP)
 if bad: raise SystemExit(1)
 con.close()
