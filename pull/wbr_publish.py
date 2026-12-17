@@ -43,6 +43,3 @@ else:
                 bytes = excluded.bytes, workbook = excluded.workbook, built_at = now()""",
            h=html, m=md5, b=len(raw), w=WORKBOOK)
     print('published %d bytes, md5 %s' % (len(raw), md5))
-
-rows = db.run("select email from public.wbr_deck_access order by email")
-print('accounts allowed to open the deck: %d' % len(rows))
