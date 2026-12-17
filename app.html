@@ -1349,7 +1349,12 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var gl = axis('#gca .gaxis span'), gcols = document.querySelectorAll('#gca .gcol');
     for(var j = 0; j < gcols.length && j < gl.length; j++){
       var g = d.gca[gl[j]];
-      if(g === undefined) continue;
+      if(g === undefined || g === null || !isFinite(g)){      /* no orders in this period: a dash, no bar */
+        var gv1 = gcols[j].querySelector('.gval'), bar1 = gcols[j].querySelector('i');
+        if(gv1){ gv1.textContent = '\u2014'; gv1.style.bottom = '6px'; gv1.style.color = 'var(--ink3)'; }
+        if(bar1){ bar1.style.height = '0px'; bar1.style.background = 'transparent'; }
+        continue;
+      }
       var good = g >= 100, h = Math.max(4, 2.699 * g - 161.9);
       var gv = gcols[j].querySelector('.gval');
       if(gv){ gv.textContent = p2(g); gv.style.bottom = (h + 6).toFixed(1) + 'px'; gv.style.color = good ? '#1f6b45' : '#a8321f'; }
@@ -1375,12 +1380,17 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
 
     var weakest = null, at = 0;
-    for(var b3 in d.gca){ if(weakest === null || d.gca[b3] < d.gca[weakest]) weakest = b3; if(d.gca[b3] >= 100) at++; }
+    for(var b3 in d.gca){
+      var v3 = d.gca[b3];
+      if(v3 === null || v3 === undefined || !isFinite(v3)) continue;
+      if(weakest === null || v3 < d.gca[weakest]) weakest = b3;
+      if(v3 >= 100) at++;
+    }
     var erows = document.querySelectorAll('#keyHigh .erow');
     for(var m = 0; m < erows.length; m++){
       var name = label(erows[m].querySelector('.ename')), fig = erows[m].querySelector('.efig');
       if(!fig) continue;
-      if(name.indexOf('weakest brand') >= 0) fig.textContent = weakest + ' ' + p2(d.gca[weakest]);
+      if(name.indexOf('weakest brand') >= 0) fig.textContent = weakest === null ? '\u2014' : weakest + ' ' + p2(d.gca[weakest]);
       else if(name.indexOf('brands at or above') >= 0) fig.textContent = at + ' of 6';
       else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht);
     }
