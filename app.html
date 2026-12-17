@@ -1893,219 +1893,105 @@
 
 </script>
 <script>
-/* Weekly Presentation: a short deck built from the same numbers as the page.
-   Slides are drawn on a fixed 1000x562 canvas and scaled into the stage. */
+/* Weekly Presentation: the real WBR deck (27 slides) shown from deck.html in a frame.
+   The app supplies the frame, the Prev/Next controls and the counter; the slides
+   themselves are the deck's own images, nothing is redrawn from the app's numbers. */
 (function(){
+  var view = document.getElementById('v-wbr');
   var stage = document.getElementById('wbrStage');
-  if(!stage) return;
-  var scaleBox = document.getElementById('wbrScale');
-  var canvas = document.getElementById('wbrSlide');
-  if(!scaleBox){
-    scaleBox = document.createElement('div'); scaleBox.id = 'wbrScale';
-    stage.innerHTML = ''; stage.appendChild(scaleBox);
-  }
-  if(!canvas){
-    canvas = document.createElement('div'); canvas.id = 'wbrSlide';
-    scaleBox.innerHTML = ''; scaleBox.appendChild(canvas);
-  }
+  if(!view || !stage) return;
   var prev = document.getElementById('wbrPrev');
   var next = document.getElementById('wbrNext');
   var count = document.getElementById('wbrCount');
   var full = document.getElementById('wbrFull');
-  var tabs = document.getElementById('wbrTabs');
-  var W = 1000, H = 562, deck = [], at = 0;
+  var frame = null, at = 0, total = 27;
 
   var CSS = ''
   + '#v-wbr{padding:0 24px}'
   + '@media (max-width:760px){#v-wbr{padding:0 2px}}'
   + '#v-wbr .wbrgrid{grid-template-columns:1fr}'
   + '#v-wbr .wbrside{display:none}'
-  + '#wbrStage{overflow:hidden;padding:10px;background:#f2ead9;border:1px solid #e6d9bd;border-radius:14px}'
-  + '#wbrScale{position:relative;width:100%;overflow:hidden}'
-  + '#wbrSlide{position:absolute;top:0;left:0;width:1000px;height:562px;transform-origin:top left;background:#fff;'
-  + 'box-sizing:border-box;padding:36px 42px;display:flex;flex-direction:column;gap:16px;'
-  + 'font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#241c12}'
-  + '.wbr-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a99c88;font-weight:800}'
-  + '.wbr-h{font-size:33px;font-weight:800;letter-spacing:-.025em;margin:6px 0 0;line-height:1.1}'
-  + '.wbr-sub{color:#8a7f6d;font-weight:700;font-size:13px;margin-top:5px}'
-  + '.wbr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;flex:1;grid-auto-rows:1fr}'
-  + '.wbr-stat{background:#fbf7ee;border:1px solid #eee2c9;border-radius:14px;padding:16px 18px;min-width:0;display:flex;flex-direction:column;justify-content:center}'
-  + '.wbr-lbl{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8a7f6d;font-weight:800}'
-  + '.wbr-val{font-size:38px;font-weight:800;letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.05}'
-  + '.wbr-foot{font-size:11.5px;color:#8a7f6d;font-weight:700;margin-top:3px}'
-  + '.wbr-bars{display:flex;flex-direction:column;gap:6px;flex:1;justify-content:center}'
-  + '.wbr-bar{display:grid;grid-template-columns:84px 1fr 96px;align-items:center;gap:16px;flex:1;min-height:0}'
-  + '.wbr-bname{font-weight:800;color:#4a4034;font-size:16px}'
-  + '.wbr-track{height:26px;background:#f2ead9;border-radius:13px;overflow:hidden}'
-  + '.wbr-fill{display:block;height:100%}'
-  + '.wbr-bval{text-align:right;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}'
-  + '.wbr-tile{justify-content:space-between;align-items:stretch;padding:20px 22px}'
-  + '.wbr-rows{display:flex;flex-direction:column;flex:1;justify-content:center;gap:6px}'
-  + '.wbr-wrow{display:grid;grid-template-columns:190px 1fr 220px auto;align-items:center;gap:18px;flex:1;min-height:0;'
-  + 'border-bottom:1px dashed #efe3c9;padding:0 4px}'
-  + '.wbr-wrow:last-child{border-bottom:0}'
-  + '.wbr-wtar{text-align:right;font-size:13px;font-weight:700;color:#a99c88}'
-  + '.wbr-chip{font-size:9.5px;font-weight:800;letter-spacing:.08em;border-radius:999px;padding:3px 9px;border:1px solid}'
-  + '.wbr-chip.met{color:#137a4f;background:#e6f7ee;border-color:#bfe8d2}'
-  + '.wbr-chip.miss{color:#a8321f;background:#fdecea;border-color:#f6cfc7}'
-  + '.wbr-big{font-size:56px;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;line-height:1}'
-  + '.wbr-mark{height:1px;background:#e6d9bd;margin:2px 0 4px}'
-  + '@media (max-width:760px){'
-  + '#wbrSlide{position:static;width:100%;height:auto;min-height:0;transform:none !important;padding:18px 14px;gap:12px;border-radius:10px}'
-  + '.wbr-h{font-size:23px}.wbr-sub{font-size:11.5px}.wbr-kicker{font-size:9.5px}'
-  + '.wbr-grid{grid-template-columns:1fr;grid-auto-rows:auto;flex:0 0 auto;gap:9px}'
-  + '.wbr-stat{padding:11px 13px}.wbr-val{font-size:27px}.wbr-lbl{font-size:9.5px}.wbr-foot{font-size:10.5px}'
-  + '.wbr-bars,.wbr-rows{flex:0 0 auto;gap:9px;justify-content:flex-start}'
-  + '.wbr-bar{grid-template-columns:1fr;gap:3px;flex:0 0 auto;padding:6px 0}'
-  + '.wbr-bar .wbr-bname{grid-row:1}.wbr-bar .wbr-track{grid-row:2}.wbr-bar .wbr-bval{grid-row:3;text-align:left}'
-  + '.wbr-bname{font-size:12px}.wbr-bval{font-size:12px}.wbr-track{height:15px;border-radius:8px}'
-  + '.wbr-wrow{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex:0 0 auto;padding:11px 2px;border-bottom:1px dashed #efe3c9}'
-  + '.wbr-wrow .wbr-bname{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8a7f6d}'
-  + '.wbr-big{font-size:34px}.wbr-wtar{font-size:11px;text-align:left}'
-  + '.wbr-wrow .wbr-chip{order:3}'
-  + '}';
-  var st = document.createElement('style');
-  st.textContent = CSS;
-  document.head.appendChild(st);
+  + '#wbrStage{padding:8px;background:#0b1220;border:1px solid var(--line);border-radius:14px;overflow:hidden}'
+  + '#wbrFrame{width:100%;border:0;display:block;background:#0b1220;border-radius:10px}';
+  var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
-  var p2 = function(n){ return Number(n).toFixed(2) + '%'; };
-  var s1 = function(n){ return Number(n).toFixed(1) + 's'; };
-  var i0 = function(n){ return Math.round(n).toLocaleString('en-US'); };
-
-  function stat(label, value, foot, tone){
-    return '<div class="wbr-stat"><div class="wbr-lbl">' + label + '</div>'
-      + '<div class="wbr-val" style="color:' + (tone || '#241c12') + '">' + value + '</div>'
-      + (foot ? '<div class="wbr-foot">' + foot + '</div>' : '') + '</div>';
-  }
-  function tile(label, value, foot, ok, note){
-    return '<div class="wbr-stat wbr-tile"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'
-      + '<div class="wbr-lbl">' + label + '</div>'
-      + '<span class="wbr-chip ' + (ok ? 'met' : 'miss') + '">' + (note || (ok ? 'met' : 'below')) + '</span></div>'
-      + '<div class="wbr-big" style="color:' + (ok ? '#1f6b45' : '#a8321f') + '">' + value + '</div>'
-      + '<div class="wbr-foot">' + foot + '</div></div>';
-  }
-  function wrow(label, value, target, ok){
-    return '<div class="wbr-wrow"><div class="wbr-bname">' + label + '</div>'
-      + '<div class="wbr-big" style="color:' + (ok ? '#1f6b45' : '#a8321f') + '">' + value + '</div>'
-      + '<div class="wbr-wtar">' + target + '</div>'
-      + '<span class="wbr-chip ' + (ok ? 'met' : 'miss') + '">' + (ok ? 'met' : 'below') + '</span></div>';
-  }
-  function bar(label, value, max, ok, text){
-    var w = Math.max(2, Math.min(100, value / max * 100));
-    return '<div class="wbr-bar"><div class="wbr-bname">' + label + '</div>'
-      + '<div class="wbr-track"><i class="wbr-fill" style="width:' + w.toFixed(1) + '%;background:' + (ok ? '#3f8f5b' : '#c0492e') + '"></i></div>'
-      + '<div class="wbr-bval" style="color:' + (ok ? '#1f6b45' : '#a8321f') + '">' + text + '</div></div>';
-  }
-  function head(title, sub){
-    return '<div><div class="wbr-kicker">KFG Ops &middot; 1&ndash;15 Dec 2026</div>'
-      + '<h2 class="wbr-h">' + title + '</h2>'
-      + (sub ? '<div class="wbr-sub">' + sub + '</div>' : '') + '</div>';
-  }
-
-  function build(d){
-    var out = [], titles = [], brands = ['PH', 'BK', 'KB&FF', 'TB', 'SW', 'APB'], i, b, v;
-    out.push(head('Headline', '') + '<div class="wbr-grid">'
-      + stat('Calls offered', i0(d.offered), '1\u201315 Dec')
-      + stat('Calls answered', i0(d.answered), (d.answered / d.offered * 100).toFixed(1) + '% of offered')
-      + stat('AHT', s1(d.aht), 'target 150s', d.aht > 150 ? '#a8321f' : '#1f6b45')
-      + stat('Short calls', i0(d.short), (d.short / d.answered * 100).toFixed(2) + '% of answered')
-      + stat('HOLD', p2(d.hold_pct), 'of logged in')
-      + stat('WhatsApp answered', i0(d.wa_answered), 'of ' + i0(d.wa_offered) + ' offered')
-      + '</div>');
-    titles.push('Headline');
-    var g = head('GCA by brand', 'target 100% per brand') + '<div class="wbr-bars">';
-    for(i = 0; i < brands.length; i++){ b = brands[i]; v = d.gca[b]; if(v === undefined) continue; g += bar(b, v, 140, v >= 100, p2(v)); }
-    out.push(g + '</div>'); titles.push('GCA');
-    var a = head('AHT by brand', 'target 150s, lower is better') + '<div class="wbr-bars">';
-    for(i = 0; i < brands.length; i++){ b = brands[i]; v = d.ahtbrand[b]; if(v === undefined) continue; a += bar(b, v, 300, v <= 150, s1(v)); }
-    out.push(a + '</div>'); titles.push('AHT');
-    var w = head('Workforce', 'per agent, every day') + '<div class="wbr-rows">';
-    if(d.wf){
-      w += wrow('Adherence', p2(d.wf.adherence), 'target 95%', d.wf.adherence >= 95)
-        + wrow('Conformance', p2(d.wf.conformance), 'target 99%', d.wf.conformance >= 99)
-        + wrow('Absenteeism', p2(d.wf.absenteeism), 'target 5%, lower is better', d.wf.absenteeism <= 5);
-    }
-    out.push(w + '</div>'); titles.push('Workforce');
-    var q = head('FTE % by queue', 'target 99%') + '<div class="wbr-bars">';
-    var qs = ['AR', 'CDM', 'EN', 'OBS', 'SU', 'WA'];
-    for(i = 0; i < qs.length; i++){ b = qs[i]; v = d.fte[b]; if(v === undefined) continue; q += bar(b, v, 100, v >= 99, p2(v)); }
-    out.push(q + '</div>'); titles.push('FTE');
-    deck = out;
-    if(tabs){
-      tabs.innerHTML = '';
-      for(i = 0; i < titles.length; i++){
-        var bt = document.createElement('button');
-        bt.type = 'button';
-        bt.innerHTML = '<b>' + (i + 1) + '</b>' + titles[i];
-        bt.setAttribute('data-i', i);
-        bt.addEventListener('click', function(e){ e.preventDefault(); go(+this.getAttribute('data-i')); });
-        tabs.appendChild(bt);
-      }
-    }
-    at = 0; render();
-  }
-
-  var narrow = function(){ return (document.documentElement.clientWidth || window.innerWidth) <= 760; };
-  function fit(){
-    if(narrow()){
-      canvas.style.transform = 'none';
-      canvas.style.width = '100%';
-      canvas.style.height = 'auto';
-      scaleBox.style.width = 'auto';
-      scaleBox.style.height = 'auto';
-      scaleBox.style.margin = '0';
-      return;
-    }
-    var inner = (stage.clientWidth || W) - 22;
+  function size(){
+    if(!frame) return;
+    if(view.classList.contains('hidden')) return;
     var top = stage.getBoundingClientRect().top;
     var vh = document.documentElement.clientHeight || window.innerHeight;
-    var availH = vh - top - 64;
-    var k = Math.min(inner / W, (availH > 240 ? availH : inner / W * H) / H);
-    if(!(k > 0.1)) k = inner / W;
-    canvas.style.transform = 'scale(' + k.toFixed(4) + ')';
-    scaleBox.style.width = Math.round(W * k) + 'px';
-    scaleBox.style.height = Math.round(H * k) + 'px';
-    scaleBox.style.margin = '0 auto';
+    var h = Math.round(vh - top - 74);
+    if(!(h > 300)) h = 300;
+    frame.style.height = h + 'px';
   }
-  function render(){
-    if(!deck.length){
-      canvas.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#8a7f6d;font-weight:700">Reading the numbers\u2026</div>';
-      if(count) count.textContent = '\u2014';
-      fit();
-      return;
-    }
-    canvas.innerHTML = deck[at];
-    if(count) count.textContent = (at + 1) + ' / ' + deck.length;
+  function paint(){
+    if(count) count.textContent = (at + 1) + ' / ' + total;
     if(prev) prev.style.opacity = at === 0 ? '.4' : '';
-    if(next) next.style.opacity = at === deck.length - 1 ? '.4' : '';
-    if(tabs){
-      var bs = tabs.querySelectorAll('button');
-      for(var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', i === at);
-    }
-    fit();
+    if(next) next.style.opacity = at === total - 1 ? '.4' : '';
   }
-  function go(n){ if(!deck.length) return; at = Math.max(0, Math.min(deck.length - 1, n)); render(); }
-
+  function go(n){
+    at = Math.max(0, Math.min(total - 1, n));
+    try{ if(frame && frame.contentWindow && frame.contentWindow.deckGo) frame.contentWindow.deckGo(at); }catch(e){}
+    paint();
+  }
+  function ensure(){
+    if(frame) return frame;
+    stage.innerHTML = '';
+    frame = document.createElement('iframe');
+    frame.id = 'wbrFrame';
+    frame.title = 'KFG WBR deck';
+    frame.setAttribute('allowfullscreen', '');
+    frame.addEventListener('load', function(){
+      try{
+        if(frame.contentWindow && frame.contentWindow.deckPos){
+          var pos = frame.contentWindow.deckPos();
+          if(pos && pos.total){ total = pos.total; at = pos.at || 0; }
+        }
+      }catch(e){}
+      size(); paint();
+    });
+    frame.src = 'deck.html';
+    stage.appendChild(frame);
+    size(); paint();
+    return frame;
+  }
   if(prev) prev.addEventListener('click', function(e){ e.preventDefault(); go(at - 1); });
   if(next) next.addEventListener('click', function(e){ e.preventDefault(); go(at + 1); });
   if(full) full.addEventListener('click', function(e){
     e.preventDefault();
-    var el = document.getElementById('v-wbr');
+    var el = view;
     if(!document.fullscreenElement){ if(el && el.requestFullscreen) el.requestFullscreen(); }
     else if(document.exitFullscreen) document.exitFullscreen();
   });
   document.addEventListener('keydown', function(e){
-    var v = document.getElementById('v-wbr');
-    if(!v || v.classList.contains('hidden')) return;
+    if(!view || view.classList.contains('hidden')) return;
     if(e.key === 'ArrowRight') go(at + 1);
     if(e.key === 'ArrowLeft') go(at - 1);
   });
-  window.addEventListener('resize', fit);
-  document.addEventListener('fullscreenchange', function(){ setTimeout(fit, 60); });
-
-  function start(){ if(window.__kfgData){ build(window.__kfgData); return true; } return false; }
-  if(!start()) document.addEventListener('kfg-data', function(){ start(); });
-  render();
+  window.addEventListener('message', function(e){
+    var d = e.data || {};
+    if(d.type !== 'kfg-deck') return;
+    if(typeof d.total === 'number' && d.total > 0) total = d.total;
+    if(typeof d.at === 'number'){ at = d.at; paint(); }
+  });
+  window.addEventListener('resize', size);
+  document.addEventListener('fullscreenchange', function(){ setTimeout(size, 60); });
+  /* the deck is 1.6 MB: load it the first time the tab is opened, not on page load */
+  var btn = document.getElementById('wbrBtn');
+  if(btn) btn.addEventListener('click', function(){ ensure(); setTimeout(size, 30); });
+  var tabs = document.getElementById('tabs');
+  if(tabs) tabs.addEventListener('click', function(e){
+    var t = e.target;
+    while(t && t !== tabs && !(t.getAttribute && t.getAttribute('data-k') === 'wbr')) t = t.parentNode;
+    if(t && t !== tabs){ ensure(); setTimeout(size, 30); }
+  });
+  if(window.MutationObserver){
+    new MutationObserver(function(){
+      if(!view.classList.contains('hidden')){ ensure(); setTimeout(size, 30); }
+    }).observe(view, { attributes:true, attributeFilter:['class'] });
+  }
+  if(!view.classList.contains('hidden')){ ensure(); }
+  paint();
 })();
 
 </script>
