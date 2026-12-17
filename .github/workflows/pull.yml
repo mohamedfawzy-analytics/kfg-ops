@@ -5,7 +5,9 @@ name: kfg-pull
 # never reach the repository secrets.
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Backstop only: the real schedule is Supabase pg_cron calling the
+    # kfg-dispatch function every 10 minutes, which GitHub does not throttle.
+    - cron: '23 */2 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -27,6 +29,10 @@ jobs:
       # The Drive fetch goes through the kfg-pull function, which can answer
       # 5xx while it refreshes the Google token. Retry a few times before
       # failing, so a transient blip does not mark the whole pull failed.
+      - name: Mark start
+        id: start
+        run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       - name: Fetch the workbook from Drive
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
@@ -107,3 +113,19 @@ jobs:
           Brand and GCA rows|${{ steps.brand.outcome }}
           ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
+
+      # One row per pull in public.kfg_pull_log: the dashboard reads the newest
+      # row to know a pull finished, so a button can wait for a real write
+      # instead of trusting the request that started it.
+      - name: Log the pull
+        if: always()
+        continue-on-error: true
+        env:
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+          KFG_RUN_ID: ${{ github.run_id }}
+          KFG_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          KFG_RUN_STARTED: ${{ steps.start.outputs.started }}
+          KFG_OUTCOMES: "agent=${{ steps.agent.outcome }} whatsapp=${{ steps.wa.outcome }} fte=${{ steps.fte.outcome }} operators=${{ steps.op.outcome }} aht-brand=${{ steps.brandaht.outcome }} brands=${{ steps.brand.outcome }}"
+        run: cd pull && python pull_log.py
