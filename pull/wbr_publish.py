@@ -1,17 +1,18 @@
-"""Publish the built deck into the database, behind the deck's own access list.
+"""Publish the built deck into public.wbr_deck, behind the deck's own access list.
 
-The deck is not a file in the public repo any more. This writes the built HTML
-into public.wbr_deck, a table only signed-in accounts on public.wbr_deck_access
-can read, so a person who was not deliberately given the deck cannot fetch its
-bytes at all - not just miss the button.
+The deck is not a file in the public repo any more. It lives in one row of
+public.wbr_deck, a table whose only read policy is public.deck_allowed(): the
+signed-in account has to be an active app account whose email is on
+public.wbr_deck_access. Anyone else - signed in or not - is refused the bytes by
+the database, not by a hidden button.
 
-It runs from the deck workflow, which already holds the database credentials, so
-the deck has no new secret of its own.
+The table and its policy are created once, by the project owner, in
+db/wbr_deck.sql; this script only writes the row, using the credentials the deck
+workflow already has.
 
 Usage: python wbr_publish.py /tmp/deck_a.html [workbook name]
 """
 import hashlib
-import json
 import os
 import sys
 
@@ -24,48 +25,15 @@ raw = open(HTML, 'rb').read()
 html = raw.decode('utf-8')
 md5 = hashlib.md5(raw).hexdigest()
 
-DDL = [
-    """create table if not exists public.wbr_deck (
-         id int primary key,
-         html text not null,
-         md5 text not null,
-         bytes int not null,
-         workbook text,
-         built_at timestamptz not null default now()
-       )""",
-    # who may open the deck: one row per account, added by him
-    """create table if not exists public.wbr_deck_access (
-         email text primary key,
-         note text,
-         added_at timestamptz not null default now()
-       )""",
-    "alter table public.wbr_deck enable row level security",
-    "alter table public.wbr_deck_access enable row level security",
-    "revoke all on public.wbr_deck from anon, authenticated",
-    "revoke all on public.wbr_deck_access from anon, authenticated",
-    "grant select on public.wbr_deck to authenticated",
-    "drop policy if exists wbr_deck_read on public.wbr_deck",
-    # the only way in: the signed-in account's email is on the access list
-    """create policy wbr_deck_read on public.wbr_deck for select to authenticated
-       using (exists (select 1 from public.wbr_deck_access a
-                      where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))))""",
-    # admins and owners of the app start with the deck; anyone else he adds himself
-    """insert into public.wbr_deck_access (email, note)
-       select lower(u.email), 'seeded from the app admin role'
-         from public.app_users u
-        where u.email is not null and u.role in ('admin', 'owner')
-       on conflict (email) do nothing""",
-    "notify pgrst, 'reload schema'",
-]
-
 db = pg8000.native.Connection(
     user=os.environ['KFG_DB_USER'], password=os.environ['KFG_DB_PASSWORD'],
     host=os.environ['KFG_DB_HOST'], database='postgres', port=5432)
 
-for stmt in DDL:
-    db.run(stmt)
+try:
+    have = db.run("select md5 from public.wbr_deck where id = 1")
+except Exception as exc:                                   # noqa: BLE001
+    sys.exit('public.wbr_deck is not there yet (%s) - run db/wbr_deck.sql once' % exc)
 
-have = db.run("select md5 from public.wbr_deck where id = 1")
 if have and have[0][0] == md5:
     print('the published deck is already this build (%s) - nothing written' % md5)
 else:
@@ -77,4 +45,4 @@ else:
     print('published %d bytes, md5 %s' % (len(raw), md5))
 
 rows = db.run("select email from public.wbr_deck_access order by email")
-print('accounts allowed to open the deck: %s' % ', '.join(r[0] for r in rows))
+print('accounts allowed to open the deck: %d' % len(rows))
