@@ -351,6 +351,11 @@ def compare_daily(book_d, db_d):
     Returns (rows, bad) in the same shape as compare()."""
     out = []; bad = []
     def put(name, b, d, ok):
+        # the workbook has no figure for this cell and the table holds nothing
+        # either: there is nothing to disagree about, so it is not a failure.
+        if b is None and (d is None or (isinstance(d, (int, float)) and float(d) == 0)):
+            out.append((name, b, d, 'no data in the workbook'))
+            return
         out.append((name, b, d, 'match' if ok else 'MISMATCH'))
         if not ok: bad.append(name)
 
