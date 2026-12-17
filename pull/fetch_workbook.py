@@ -18,18 +18,32 @@ def get(url, headers=None, timeout=180):
 
 
 tok = json.loads(get(FN + '?token=1', {'x-kfg-key': KEY}))['access_token']
-qs = urllib.parse.urlencode({
-    'q': "name contains 'KFG-Raw' and trashed = false",
-    'orderBy': 'modifiedTime desc',
-    'pageSize': '5',
-    'fields': 'files(id,name,modifiedTime)',
-})
-lst = json.loads(get('https://www.googleapis.com/drive/v3/files?' + qs,
-                     {'Authorization': 'Bearer ' + tok}))
-files = lst.get('files') or []
+EXACT = 'KFG-Raw Data-Dec 26.xlsx'
+
+
+def listing(query):
+    qs = urllib.parse.urlencode({
+        'q': query,
+        'orderBy': 'modifiedTime desc',
+        'pageSize': '5',
+        'fields': 'files(id,name,modifiedTime)',
+    })
+    return (json.loads(get('https://www.googleapis.com/drive/v3/files?' + qs,
+                           {'Authorization': 'Bearer ' + tok})).get('files') or [])
+
+
+# Exact name first, so a stray duplicate ("... (1).xlsx") can never win by being
+# edited more recently. The contains lookup stays as a fallback so a rename of the
+# intended workbook cannot silently stop the pull; every run logs which one it used.
+files = listing("name = '%s' and trashed = false" % EXACT)
+how = 'exact'
+if not files:
+    files = listing("name contains 'KFG-Raw' and trashed = false")
+    how = 'fallback: newest name containing KFG-Raw'
 if not files:
     sys.exit('no workbook named KFG-Raw found in Drive')
 f = files[0]
+print('drive lookup used %s' % how)
 data = get('https://www.googleapis.com/drive/v3/files/%s?alt=media' % f['id'], {'Authorization': 'Bearer ' + tok})
 with open(OUT, 'wb') as fh:
     fh.write(data)
