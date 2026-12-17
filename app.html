@@ -431,7 +431,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="userchip"><div class="avatar" id="avatar">V</div><div><b id="uname">Visitor</b><span id="urole">visitor</span></div></div>
     
     <button class="signout" id="themeBtn" title="Switch between the light and dark theme">☾ Dark</button>
-    <button class="signout" id="refresh" title="Re-read the numbers from the database">↻ Refresh</button>
+    <button class="signout" id="refresh" title="Re-read the numbers from the database">↻ Refresh</button><button class="signout" id="pullnow" title="Ask the database to fetch the workbook from Drive now">⤓ Pull now</button>
     <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password" style="display: none;">Account</button>
     <button class="signout" id="signout">Sign out</button>
@@ -1556,6 +1556,88 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       .then(function(){ busy(false); });
   }
   var rb = document.getElementById('refresh');
+  /* Pull now: asks the database to run the pull straight away, then waits for a
+     new row in kfg_pull_log before it clears. One press a minute, and the button
+     never claims success from the request alone. */
+  var pn = document.getElementById('pullnow');
+  if(pn){
+    var PN_WAIT = 9 * 60 * 1000, PN_GAP = 60000, pnUntil = 0, pnBusy = false, pnTimer = null;
+    function pnLabel(){
+      if(pnBusy) return;
+      var left = Math.ceil((pnUntil - Date.now()) / 1000);
+      if(left > 0){ pn.disabled = true; pn.textContent = '⤓ Pull now (' + left + 's)'; }
+      else { pn.disabled = false; pn.textContent = '⤓ Pull now'; }
+    }
+    function pnSet(text, on){
+      pnBusy = !!on;
+      pn.disabled = !!on;
+      pn.style.opacity = on ? '.55' : '';
+      pn.textContent = text;
+    }
+    function newestLog(){
+      return fetch(U + '/rest/v1/kfg_pull_log?select=id,status,finished_at&order=id.desc&limit=1',
+                   { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+        .then(function(r){ return r.ok ? r.json() : []; })
+        .then(function(j){ return (j && j[0]) ? j[0] : null; })
+        .catch(function(){ return null; });
+    }
+    function pnFinish(){
+      pnBusy = false;
+      pnUntil = Date.now() + PN_GAP;
+      pn.style.opacity = '';
+      pnLabel();
+    }
+    function pnDone(row){
+      var ok = row && row.status === 'ok';
+      pnFinish();
+      stamp('Pull finished · ' + (ok ? 'all tables written' : 'some tables failed') + ' ' +
+            whenLabel(row && row.finished_at ? row.finished_at : new Date().toISOString()),
+            ok ? '' : 'bad');
+      refreshNow();
+    }
+    function pnPoll(base){
+      var deadline = Date.now() + PN_WAIT;
+      clearInterval(pnTimer);
+      pnTimer = setInterval(function(){
+        newestLog().then(function(row){
+          if(row && Number(row.id) > Number(base)){ clearInterval(pnTimer); pnDone(row); return; }
+          if(Date.now() > deadline){
+            clearInterval(pnTimer);
+            pnFinish();
+            stamp('Pull started but no new log row yet · press again in a minute', 'warn');
+          }
+        });
+      }, 5000);
+    }
+    pn.addEventListener('click', function(e){
+      e.preventDefault();
+      if(pnBusy || Date.now() < pnUntil) return;
+      pnUntil = Date.now() + PN_GAP;
+      pnSet('⤓ Asking the database…', true);
+      newestLog().then(function(row){
+        var base = row ? Number(row.id) : 0;
+        return fetch(U + '/functions/v1/kfg-dispatch', {
+          method: 'POST',
+          headers: { apikey: K, Authorization: 'Bearer ' + S.access_token, 'Content-Type': 'application/json' },
+          body: '{}'
+        }).then(function(r){ return r.json(); }).then(function(j){
+          if(j && (j.dispatched || j.reason === 'running')){
+            pnSet('⤓ Pulling…', true);
+            stamp('Pull started · waiting for the numbers');
+            pnPoll(base);
+          } else {
+            pnFinish();
+            stamp(j && j.reason === 'cooldown' ? 'A pull ran less than a minute ago' : 'Could not start the pull', 'warn');
+          }
+        });
+      }).catch(function(){
+        pnFinish();
+        stamp('Could not reach the database to start the pull', 'bad');
+      });
+    });
+    setInterval(pnLabel, 1000);
+    pnLabel();
+  }
   if(rb) rb.addEventListener('click', function(e){ e.preventDefault(); refreshNow(); });
   load().catch(function(){ /* keep the snapshot */ });
 })();
