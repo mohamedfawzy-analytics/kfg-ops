@@ -588,7 +588,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   <section id="v-am" class="view hidden">
     <div class="amhead">
       <label for="amSelect">Account manager</label>
-      <select id="amSelect"><option value="ce761802-74b2-4ebc-ac5d-4c81577a5d20">Ashraf Ramadan Saber Hassan</option><option value="07ae3053-4b27-44da-bae6-b1d598b7383f">Amgad Kamal Gad</option></select>
+      <select id="amSelect"><option value="">Loading…</option></select>
       <span class="amhint" id="amHint"></span>
     </div>
     <div class="kpis" id="akpis" style="grid-template-columns: repeat(5, minmax(0px, 1fr));">
@@ -640,11 +640,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint"></span></div>
       <div class="tscroll"><table class="tbl"><thead><tr><th style="min-width:120px">Team leader</th><th style="min-width:230px">AHT by brand</th><th style="min-width:230px">GCA by brand</th><th class="r" style="min-width:90px">Absence count</th><th class="r" style="min-width:90px">Adherence</th><th class="r" style="min-width:100px">Conformance</th></tr></thead>
-      <tbody id="amTlBody"><tr><td>Employee</td><td><div class="chips"><span class="chip ok"><i>BK</i><b>147.0s</b></span><span class="chip bad"><i>KB&amp;FF</i><b>160.0s</b></span><span class="chip bad"><i>PH</i><b>172.8s</b></span><span class="chip bad"><i>SW</i><b>188.5s</b></span><span class="chip bad"><i>TB</i><b>190.0s</b></span></div></td><td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Employee</td><td><div class="chips"><span class="chip bad"><i>PH</i><b>177.2s</b></span><span class="chip bad"><i>BK</i><b>159.2s</b></span></div></td><td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Employee</td><td><div class="chips"><span class="chip bad"><i>BK</i><b>215.9s</b></span><span class="chip bad"><i>PH</i><b>244.6s</b></span><span class="chip bad"><i>TB</i><b>184.8s</b></span><span class="chip bad"><i>KB&amp;FF</i><b>227.0s</b></span></div></td><td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Employee</td><td><div class="chips"><span class="chip bad"><i>BK</i><b>154.4s</b></span><span class="chip bad"><i>KB&amp;FF</i><b>168.5s</b></span><span class="chip bad"><i>PH</i><b>183.0s</b></span><span class="chip bad"><i>SW</i><b>188.4s</b></span><span class="chip bad"><i>TB</i><b>206.8s</b></span></div></td><td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr></tbody></table></div>
+      <tbody id="amTlBody"></tbody></table></div>
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>GCA by brand</h3><span class="hint" id="agcaHint">Target 100% each</span></div>
@@ -656,7 +652,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   <section id="v-tl" class="view hidden">
     <div class="amhead">
       <label for="tlSelect">Team leader</label>
-      <select id="tlSelect"><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="TL-YOUSSEF-ESSAM">Youssef Essam Tadrous · TL-YOUSSEF-ESSAM</option></select>
+      <select id="tlSelect"><option value="">Loading…</option></select>
       <span class="amhint" id="tlHint"></span>
     </div>
     <div class="kpis" id="tkpis" style="grid-template-columns: repeat(4, minmax(0px, 1fr));">
@@ -703,71 +699,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint"></span></div>
       <div class="tscroll"><table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Absence</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-      <tbody id="tlAgentsBody"><tr><td>Manar Taha Mohamed Taha</td><td class="r">841</td><td class="r">841</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">161.3s</td>
-          <td><div class="chips"><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mariam Ehab Salah Eldeen</td><td class="r">522</td><td class="r">522</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">178.4s</td>
-          <td><div class="chips"><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mohamed Montaser Helal Ahmed</td><td class="r">797</td><td class="r">797</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">170.3s</td>
-          <td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nada Elhussien Sayed Abdelwahab</td><td class="r">497</td><td class="r">496</td>
-          <td class="r">99.8%</td><td class="r" style="color:var(--bad);font-weight:600">201.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Joudy Mohamed Maher Hassan</td><td class="r">917</td><td class="r">871</td>
-          <td class="r">95.0%</td><td class="r" style="color:var(--bad);font-weight:600">160.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mahmoud Shalaby Mohamden Shalaby</td><td class="r">482</td><td class="r">482</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">154.1s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mostafa Mohamed Elsayed Elsehrawy</td><td class="r">790</td><td class="r">790</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">192.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Dina Mahmoud Hassan Ahmed</td><td class="r">344</td><td class="r">343</td>
-          <td class="r">99.7%</td><td class="r" style="color:var(--ok);font-weight:600">141.4s</td>
-          <td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Youstina Emad Nagy Youssef</td><td class="r">613</td><td class="r">613</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">153.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mona saeed hussien</td><td class="r">619</td><td class="r">619</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">166.0s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nourhan Alaa Ali Mohamed Elalfi</td><td class="r">539</td><td class="r">485</td>
-          <td class="r">90.0%</td><td class="r" style="color:var(--ok);font-weight:600">133.0s</td>
-          <td><div class="chips"><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Roudaina Ahmed Anwar Refaai</td><td class="r">924</td><td class="r">884</td>
-          <td class="r">95.7%</td><td class="r" style="color:var(--ok);font-weight:600">119.4s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nour yasser mohamed</td><td class="r">627</td><td class="r">597</td>
-          <td class="r">95.2%</td><td class="r" style="color:var(--bad);font-weight:600">165.4s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nourhan ALshazly Abady Ismail</td><td class="r">753</td><td class="r">750</td>
-          <td class="r">99.6%</td><td class="r" style="color:var(--bad);font-weight:600">165.4s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mariem Ali abdalhamied Ahmed</td><td class="r">1</td><td class="r">1</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--ok);font-weight:600">39.0s</td>
-          <td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Haneen Tayea Hassan Tayea</td><td class="r">97</td><td class="r">97</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">181.8s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr></tbody></table></div>
+      <tbody id="tlAgentsBody"></tbody></table></div>
     </div>
   </section>
 
@@ -1179,9 +1111,58 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
   }
 
+  /* ---- the five KPI sparklines: drawn from the same daily rows the cards are
+          summed from, so a spark can never show a shape the number below it does
+          not have. Same 86x38 box and 3..35 band the markup used. ---- */
+  function sparkPts(vals){
+    var lo = vals[0], hi = vals[0];
+    for(var i = 1; i < vals.length; i++){ if(vals[i] < lo) lo = vals[i]; if(vals[i] > hi) hi = vals[i]; }
+    var out = [], n = vals.length;
+    for(var j = 0; j < n; j++){
+      var x = 3 + 80 * j / Math.max(1, n - 1);
+      var y = (hi === lo) ? 19 : 35 - 32 * (vals[j] - lo) / (hi - lo);
+      out.push(x.toFixed(1) + ',' + y.toFixed(1));
+    }
+    return out;
+  }
+  function renderSparks(A){
+    if(!A || !A.length) return;
+    var by = {}, order = [];
+    for(var i = 0; i < A.length; i++){
+      var r = A[i], d = r && r.metric_date;
+      if(!d) continue;
+      if(!by[d]){ by[d] = {off: 0, ans: 0, talk: 0, calls: 0, short: 0, hold: 0, logged: 0}; order.push(d); }
+      var a = by[d];
+      a.off += num(r.calls_offered); a.ans += num(r.calls_answered);
+      a.talk += num(r.aht_talk_sec); a.calls += num(r.aht_calls);
+      a.short += num((r.extra || {}).short_calls);
+      a.hold += num(r.hold_time_sec); a.logged += num(r.logged_in_sec);
+    }
+    order.sort();
+    if(order.length < 2) return;
+    var off = [], ans = [], aht = [], sh = [], hold = [];
+    for(var j = 0; j < order.length; j++){
+      var b = by[order[j]];
+      off.push(b.off); ans.push(b.ans); sh.push(b.short);
+      aht.push(b.calls ? b.talk / b.calls : 0);
+      hold.push(b.logged ? b.hold / b.logged * 100 : 0);
+    }
+    var keys = ['offered calls', 'answered', 'aht', 'short calls', 'hold'];
+    var series = [off, ans, aht, sh, hold];
+    for(var k = 0; k < keys.length; k++){
+      var card = kpiCard(keys[k]); if(!card) continue;
+      var svg = card.querySelector('.kspark'); if(!svg) continue;
+      var pts = sparkPts(series[k]);
+      var line = svg.querySelector('polyline'), poly = svg.querySelector('polygon');
+      if(line) line.setAttribute('points', pts.join(' '));
+      if(poly) poly.setAttribute('points', pts.join(' ') + ' ' + pts[pts.length - 1].split(',')[0] + ',35 3,35');
+    }
+  }
+
 /* ---- everything above, wired to the rows it belongs to ---- */
   function renderDerived(d, res){
     renderTrend(res[0] || []);
+    renderSparks(res[0] || []);
     renderActivity(res[3] || []);
     renderOps(res[6] || []);
     renderFteSpan(res[2] || []);
@@ -1485,7 +1466,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       try{ document.dispatchEvent(new Event('kfg-data')); }catch(e){}
       window.__liveAt = new Date().toISOString();
       document.documentElement.setAttribute('data-live', 'on');
+      clearWarn();
       LAST_ROWS = res;
+      window.KFG_ROWS = res;            /* the same rows every panel and spark draws from */
       stampData();
       try{ scrubDates(); }catch(e){}
       return true;
@@ -1553,7 +1536,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     busy(true);
     stamp('Reading the latest numbers\u2026');
     load().then(function(){ stampData(); })
-      .catch(function(){ stamp('Could not read the numbers', 'bad'); })
+      .catch(function(){ stamp('Could not read the numbers', 'bad'); warnSnapshot(); })
       .then(function(){ busy(false); });
   }
   var rb = document.getElementById('refresh');
@@ -1642,8 +1625,54 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     pnLabel();
   }
   if(rb) rb.addEventListener('click', function(e){ e.preventDefault(); refreshNow(); });
+  /* ---- if the tables cannot be read, say so instead of letting the baked
+          snapshot pass for the current pull ---- */
+  function warnSnapshot(){
+    var b = document.getElementById('banner'), t = document.getElementById('bannerText');
+    if(!b || !t) return;
+    t.textContent = 'Could not read the live tables. What is on this page is the saved snapshot, not the current pull.';
+    b.style.display = '';
+    stamp('Not read from the tables', 'bad');
+  }
+  function clearWarn(){
+    var b = document.getElementById('banner');
+    if(b) b.style.display = 'none';
+  }
+
   pullRan(stampData);
-  load().catch(function(){ /* keep the snapshot */ });
+  load().then(function(ok){ if(ok === false) warnSnapshot(); }).catch(function(){ warnSnapshot(); });
+  setTimeout(function(){ if(window.__liveOk !== true) warnSnapshot(); }, 20000);
+  /* ---- the page follows the pull by itself: a new row in the pull log means the
+     tables were just written, so read the numbers again and move the header.
+     One tiny read a minute; no click, no reload of the page. ---- */
+  (function watchPull(){
+    var lastId = null, timer = null;
+    function newest(){
+      return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok&order=id.desc&limit=1',
+                   { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+        .then(function(r){ return r.ok ? r.json() : []; })
+        .then(function(j){ return (j && j[0]) ? j[0] : null; })
+        .catch(function(){ return null; });
+    }
+    function again(){
+      if(timer) return;                       /* one reload per burst of import rows */
+      timer = setTimeout(function(){
+        timer = null;
+        load().then(function(){ PULL_ASKED = false; pullRan(stampData); })
+            .catch(function(){ warnSnapshot(); });
+        if(window.__levelReload) window.__levelReload();
+      }, 15000);                              /* let the run finish writing its tables */
+    }
+    newest().then(function(row){ if(row) lastId = Number(row.id); });
+    setInterval(function(){
+      newest().then(function(row){
+        if(!row) return;
+        var id = Number(row.id);
+        if(lastId === null){ lastId = id; return; }
+        if(id > lastId){ lastId = id; again(); }
+      });
+    }, 60000);
+  })();
 })();
 
 </script>
@@ -1704,7 +1733,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   /* ---- the tree, straight from the database ---- */
   var agents = [], byId = {}, kids = {}, ams = [], tls = [];
-  var metrics = [], workforce = [], brandAht = [], gcaRows = [];
+  var metrics = [], workforce = [], brandAht = [], gcaRows = [], amRows = [];
 
   function buildTree(){
     byId = {};
@@ -2021,6 +2050,17 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         }
       }
     }
+    if(amSel && amRows.length){
+      var keepAm = amSel.value;
+      amSel.innerHTML = amRows.map(function(m){
+        return '<option value="' + m.id + '">' + (m.name || m.code || m.id) + '</option>';
+      }).join('');
+      if(keepAm){
+        for(var i3 = 0; i3 < amSel.options.length; i3++){
+          if(amSel.options[i3].value === keepAm){ amSel.selectedIndex = i3; break; }
+        }
+      }
+    }
     if(tlSel) tlSel.addEventListener('change', paintTl);
     if(search && agentPick){
       var render = function(){
@@ -2040,27 +2080,37 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
   }
 
-  Promise.all([
-    get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'),
-    get('daily_agent_metrics'),
-    get('daily_agent_workforce').catch(function(){ return []; }),
-    get('daily_agent_brand_metrics').catch(function(){ return []; }),
-    get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; })
-  ]).then(function(res){
-    agents = res[0]; metrics = res[1]; workforce = res[2]; brandAht = res[3] || []; gcaRows = res[4] || [];
-    buildTree();
-    wire();
-    window.__levelOk = true;
-    /* first paint of every level so no view is ever left with placeholder dashes */
-    if(amSel && amSel.value){
-      var amIds = agentsOf({ am: amSel.value });
-      fillKpis(document.getElementById('akpis'), scopeNumbers(amIds));
-      tlRows(amSel.value);
-      gcaPanel('agca', amIds);
-    }
-    paintTl();
-    if(agentPick && agentPick.value) paintAgent(agentPick.value);
-  }).catch(function(e){ window.__levelErr = String(e); });
+  /* one reader for the three level views, so the automatic reload can run it
+     again: the AM, TL and Agent tabs follow the pull exactly like the cards do */
+  var wired = false;
+  function reloadLevels(){
+    return Promise.all([
+      get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'),
+      get('daily_agent_metrics'),
+      get('daily_agent_workforce').catch(function(){ return []; }),
+      get('daily_agent_brand_metrics').catch(function(){ return []; }),
+      get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; }),
+      get('account_managers', '?select=id,name,code&limit=200').catch(function(){ return []; })
+    ]).then(function(res){
+      agents = res[0]; metrics = res[1]; workforce = res[2]; brandAht = res[3] || []; gcaRows = res[4] || [];
+      amRows = res[5] || [];
+      buildTree();
+      if(!wired){ wire(); wired = true; }   /* bind the pickers once; a reload must not double-bind them */
+      window.__levelOk = true;
+      /* paint every level so no view is ever left with placeholder dashes */
+      if(amSel && amSel.value){
+        var amIds = agentsOf({ am: amSel.value });
+        fillKpis(document.getElementById('akpis'), scopeNumbers(amIds));
+        tlRows(amSel.value);
+        gcaPanel('agca', amIds);
+      }
+      paintTl();
+      if(agentPick && agentPick.value) paintAgent(agentPick.value);
+      return true;
+    }).catch(function(e){ window.__levelErr = String(e); return false; });
+  }
+  window.__levelReload = reloadLevels;
+  reloadLevels();
 })();
 
 </script>
@@ -2336,7 +2386,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 </script>
 </body></html>
 
-<script>(function(){var WAT={"wf": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Workforce &middot; daily</h4><div class=\"dsub\">Adherence, conformance and absenteeism per day, 1\u201315 Dec 2026 &middot; targets 95%, 99% and 5%, and lower is better for absenteeism</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Adherence</th><th>Conformance</th><th>Absenteeism</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmiss\">94.99%</td><td class=\"dmiss\">98.23%</td><td class=\"dmiss\">7.32%</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmiss\">93.97%</td><td class=\"dmiss\">98.61%</td><td class=\"dmet\">3.70%</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmiss\">94.01%</td><td class=\"dmiss\">98.26%</td><td class=\"dmiss\">8.05%</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">95.92%</td><td class=\"dmet\">99.04%</td><td class=\"dmiss\">10.00%</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmiss\">94.66%</td><td class=\"dmiss\">98.88%</td><td class=\"dmiss\">7.06%</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">96.85%</td><td class=\"dmet\">99.25%</td><td class=\"dmiss\">6.25%</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">95.92%</td><td class=\"dmet\">99.56%</td><td class=\"dmet\">2.53%</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">95.02%</td><td class=\"dmiss\">98.48%</td><td class=\"dmet\">4.94%</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmiss\">94.83%</td><td class=\"dmiss\">98.46%</td><td class=\"dmet\">2.41%</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmiss\">94.64%</td><td class=\"dmiss\">98.54%</td><td class=\"dmiss\">6.98%</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">95.57%</td><td class=\"dmet\">99.20%</td><td class=\"dmet\">4.55%</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">95.61%</td><td class=\"dmiss\">98.52%</td><td class=\"dmet\">1.23%</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">95.76%</td><td class=\"dmet\">99.41%</td><td class=\"dmet\">3.85%</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmiss\">94.56%</td><td class=\"dmiss\">98.09%</td><td class=\"dmet\">1.19%</td></tr><tr><td class=\"dday\">15 Dec</td><td class=\"dmiss\">94.65%</td><td class=\"dmiss\">98.26%</td><td class=\"dmet\">3.70%</td></tr></tbody></table></div>", "wa_ans": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>WhatsApp answered &middot; daily</h4><div class=\"dsub\">Answered per day, 1\u201314 Dec 2026 \u00b7 replies handled by the team</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dord\">284</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dord\">276</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dord\">306</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dord\">260</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dord\">241</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dord\">211</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dord\">253</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dord\">238</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dord\">273</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dord\">301</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dord\">293</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dord\">244</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dord\">234</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dord\">207</td></tr></tbody></table></div>", "wa_rp": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Avg responded per reply &middot; daily</h4><div class=\"dsub\">Seconds per day, 1\u201314 Dec 2026 \u00b7 target 100s</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmet\">41.93s</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmet\">38.88s</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmet\">35.03s</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">34.99s</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmet\">41.92s</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">42.87s</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">38.62s</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">37.46s</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmet\">36.05s</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmet\">40.70s</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">35.90s</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">41.91s</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">36.84s</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmet\">40.68s</td></tr></tbody></table></div>", "wa_fr": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Avg first respond &middot; daily</h4><div class=\"dsub\">Seconds per day, 1\u201314 Dec 2026 \u00b7 target 30s</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmiss\">47.20s</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmet\">28.49s</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmet\">21.35s</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">21.18s</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmet\">27.68s</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">21.07s</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">25.35s</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">23.03s</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmet\">21.53s</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmet\">21.15s</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">19.46s</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">26.02s</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">26.84s</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmet\">29.73s</td></tr></tbody></table></div>"};var b=window.__openDaily;document.addEventListener("click",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("db")&&WAT[t.getAttribute("data-c")]){var o=document.getElementById("dovl");o.innerHTML=WAT[t.getAttribute("data-c")];o.classList.add("on");}},true);})();</script>
+document.addEventListener("click",function(e){var t=e.target;if(t&&t.classList&&t.classList.contains("db")&&WAT[t.getAttribute("data-c")]){var o=document.getElementById("dovl");o.innerHTML=WAT[t.getAttribute("data-c")];o.classList.add("on");}},true);})();</script>
 <style>
 #dovl{position:fixed;inset:0;background:rgba(6,14,26,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60}
 #dovl.on{display:flex}
@@ -2376,17 +2426,183 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 .dapb b{color:#16233a}
 </style><style>.card.kpi{position:relative}.khead .ico svg{display:block}.waico{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.95}.qcell .qline{display:flex;align-items:center;justify-content:center;gap:6px}.fmet{font-size:8px;font-weight:800;letter-spacing:.07em;color:#137a4f;background:#e6f7ee;border:1px solid #bfe8d2;border-radius:999px;padding:2px 6px}.fmet.miss{color:#a8321f;background:#fdecea;border-color:#f6cfc7}.frail{height:5px;border-radius:3px;background:#efe7d7;margin:6px 0 2px;overflow:hidden}.frail i{display:block;height:100%;border-radius:3px;background:#2f8f5b}.db{margin-left:8px;border:1px solid #e6dcc6;background:#fffdf7;color:#7a6a4c;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:7px;cursor:pointer;vertical-align:2px}.db:hover{background:#f6efdf;color:#4a3f2c}.dwrap{display:flex;align-items:center;gap:18px;padding:6px 0 2px}.dsvg{flex:0 0 196px}.dlegend{flex:1;min-width:0}.dlrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#4a4034;font-weight:600;padding:5px 0}.dldot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}.dlname{flex:1}.dlnum{color:#8a7f6d;font-weight:700;margin-right:10px}.dlshare{font-weight:800;color:#241c12}.eik{position:relative;overflow:hidden;background:transparent;border:none;border-radius:12px;padding:2px 0 6px}.erow{position:relative;z-index:2;display:grid;grid-template-columns:1fr 34px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #f0e7d5}.erow:last-of-type{border-bottom:none}.eipill{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:999px}.eipill.crit{background:#fdecea;color:#c0331f;border:1px solid #f6cfc7}.eipill.attn{background:#fdf3e3;color:#b8720e;border:1px solid #f3ddb8}.ename{font-size:11px;font-weight:800;color:#4a4034;margin-top:4px}.efig{font-size:23px;font-weight:800;color:#241c12;margin-top:2px;letter-spacing:-.02em}.erow:nth-of-type(1) .efig{color:#c0331f}.erow:nth-of-type(2) .efig,.erow:nth-of-type(3) .efig{color:#b8720e}.eiwave{position:absolute;left:0;bottom:0;width:100%;height:40px;z-index:1;pointer-events:none;display:block}section.card,.card{border-radius:14px !important;border:1px solid #efe7d7 !important;background:#fff !important;box-shadow:0 1px 2px #3a2f1410 !important;padding:14px 16px !important}section.card>.hd,.card>.hd{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 12px !important;padding:0 !important;border:0 !important;text-align:left}.cih2{flex:0 0 15px;width:15px;height:15px;display:flex;align-items:center;justify-content:center}.cih2 svg{width:15px;height:15px;fill:none;stroke:#b08a2e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}section.card>.hd h3,.card>.hd h3{font-size:12.5px !important;font-weight:800 !important;letter-spacing:.02em;margin:0 !important;line-height:1.2;text-align:left}.wrow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #f2ead9}.wrow:last-child{border-bottom:none}.wname{font-size:11.5px;font-weight:800;color:#4a4034}.wval{font-size:17px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wtar{font-size:10px;font-weight:700;color:#a99c88;min-width:58px;text-align:right}.kval,.qv,.bval,.efig,.kn{font-variant-numeric:tabular-nums}.hd .db{margin-left:auto}[style*="align-items:start"]{align-items:stretch !important}[style*="grid-template-columns:1fr 1fr"]>section.card,[style*="minmax(0,1fr) minmax(0,1fr)"]>section.card,[style*="repeat(3,minmax(0,1fr))"]>section.card{height:100%;box-sizing:border-box}[style*="repeat(3,minmax(0,1fr))"] .wname{font-size:10.5px}[style*="repeat(3,minmax(0,1fr))"] .wval{font-size:15px}[style*="repeat(3,minmax(0,1fr))"] .wtar{min-width:0;white-space:nowrap}[style*="repeat(3,minmax(0,1fr))"] .bname{font-size:11px}[style*="repeat(3,minmax(0,1fr))"] .opline span{font-size:11px}section.card.eqcard{align-self:start;min-height:244px;box-sizing:border-box}.grid2{grid-template-columns:264px minmax(0,1fr) !important;align-items:stretch !important}.grid2>.col{display:flex;flex-direction:column}.grid2>.col:first-child{justify-content:space-between;gap:0 !important}.grid2>.col:first-child>*{margin:0 !important;flex:0 0 auto !important}section.card:has(#ahtBrand){display:flex;flex-direction:column}section.card:has(#gca){display:flex;flex-direction:column}#gca{margin-top:18px;flex:1 1 auto;min-height:0}#gca .gplot{position:relative;flex:0 0 auto;height:216px;display:flex;align-items:flex-end;justify-content:space-around;border-bottom:1px solid #e6dcc6}#gca .gplot::before{content:"";position:absolute;left:0;right:0;bottom:50%;border-top:1.4px dashed #b9a06a}#gca .gcol{position:relative;flex:0 0 40px;height:216px;display:flex;align-items:flex-end;justify-content:center}#gca .gcol i{display:block;width:40px;border-radius:3px}#gca .gval{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}#gca .gaxis{display:flex;justify-content:space-around;padding-top:6px}#gca .gaxis span{flex:0 0 40px;text-align:center;font-size:12.5px;font-weight:800;color:#4a4034;line-height:16px}#ahtBrand{padding-bottom:22px}#trend .twrap{display:flex;gap:12px;align-items:stretch}#trend .tleft{flex:1 1 auto;min-width:0}#trend .tstats{flex:0 0 118px;display:flex;flex-direction:column;justify-content:center;gap:8px}#trend .tstat{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff}#trend .tstat-l{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700}#trend .tstat b{display:block;font-size:16px;margin-top:2px;letter-spacing:-.2px}#trend .tstat-d{display:block;font-size:9.5px;color:var(--ink3);margin-top:1px}#trend .tlegend{display:flex;gap:12px;justify-content:flex-end;font-size:9.5px;color:var(--ink2);margin-bottom:1px}#trend .tlegend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}#trend .tlegend .tl-a i{background:var(--acc)}#trend .tlegend .tl-t i{width:15px;height:0;border-radius:0;border-top:1.5px dashed #b9a06a}.brandlogos{display:flex;align-items:center;gap:14px}.lgplate{display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;height:auto;box-sizing:border-box;flex:0 0 auto}.lgplate img{display:block;height:22px;width:auto;max-width:none;object-fit:contain}.branddiv{width:1px;height:22px;background:var(--line);margin:0 2px}#ahtBrand{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:0}#ahtBrand .brow{padding:0;height:36px;grid-template-columns:58px 1fr 66px}#ahtBrand .btrack{height:18px;border-radius:6px}#ahtBrand .bfill{border-radius:6px;z-index:1}#ahtBrand .bname{font-size:13px}#ahtBrand .bval{font-size:14px}#ahtBrand{position:relative;margin-top:18px}#ahtBrand .bmark{display:none}#ahtBrand::before{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(58px + 10px + (100% - 144px)/2);width:0;border-left:1.4px dashed #b9a06a;z-index:0}.grid2>.col:first-child>section.card{flex:1 1 auto;display:flex;flex-direction:column}.grid2>.col:first-child .eik{flex:0 0 auto}.dlegend .dlrow{padding:3px 0}.eipill.good{background:#e6f7ee;color:#137a4f;border:1px solid #bfe8d2}.eipill.ctx{background:#f3eee2;color:#7a6a4c;border:1px solid #e6dcc6}.dsvg{flex:0 0 176px}.dsvg svg{width:176px;height:176px}.grid2{grid-template-columns:minmax(0,1fr) !important}#ahtBrand{height:216px !important;padding-top:21px !important;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}#ahtBrand .brow{height:18px !important;padding:0 !important}.topgrid{display:grid;grid-template-columns:264px minmax(0,1fr);gap:13px;align-items:stretch;margin-bottom:13px}.toprail{display:flex;flex-direction:column;min-width:0}.toprail>section.card{height:100%;box-sizing:border-box;display:flex;flex-direction:column}.toprail #keyHigh{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 34px !important}.topmain{min-width:0;display:flex;flex-direction:column;justify-content:space-between}.topmain>*{margin-top:0 !important}.toprail #keyHigh .erow{padding:3px 0}.toprail #keyHigh .efig{font-size:17.5px}.toprail #keyHigh .ename{font-size:10px;margin-top:1px}.toprail #keyHigh .eipill{font-size:7.5px;padding:1px 6px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.wf1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 4px}.wf1cell{display:flex;flex-direction:column;gap:3px;min-width:0}.wf1name{font-size:10.5px;font-weight:800;color:#4a4034;letter-spacing:.01em}.wf1val{font-size:19px;font-weight:800;color:#241c12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wf1tgt{align-self:flex-start;font-size:8.5px;font-weight:800;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:1px 6px}.wf1 .wspark{width:100%;height:30px;margin-top:3px}.wf2{display:flex;flex-direction:column;padding:4px 0 0}.wf2row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px dashed #f2ead9}.wf2row:last-child{border-bottom:0}.wf2l{display:flex;align-items:baseline;gap:9px;min-width:0}.wf2name{font-size:11px;font-weight:800;color:#4a4034}.wf2l b{font-size:15px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wf2tgt{font-size:9px;font-weight:700;color:#a99c88;white-space:nowrap}.wf2 .wspark{width:150px;height:26px}.wf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 2px;justify-items:center}.wf3cell{display:flex;flex-direction:column;align-items:center;gap:2px}.wf3name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px}.wf3tgt{font-size:9px;font-weight:700;color:#a99c88}.opA{display:flex;align-items:center;gap:14px;padding:2px 0 0}.opAdonut{flex:0 0 128px}.opAlegend{flex:1 1 auto;min-width:0}.opArow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:11.5px;color:#4a4034;font-weight:700}.opArow .opAname{flex:1 1 auto;font-weight:800}.opArow b{font-size:13px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opArow .opApct{font-size:10.5px;color:#8a7f6d;font-weight:800;min-width:38px;text-align:right}.opAline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0 0;border-top:1px dashed #f0e7d5;margin-top:5px;font-size:11px;color:#4a4034;font-weight:700}.opAline b{font-size:13.5px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opAline b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.opB{display:flex;flex-direction:column;gap:9px;padding:6px 0 2px}.opBrow{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:10px}.opBname{font-size:11.5px;font-weight:800;color:#4a4034}.opBbar{height:10px;border-radius:5px;background:#f2ead9;overflow:hidden}.opBfill{height:100%;border-radius:5px}.opBval{font-size:13.5px;font-weight:800;color:#241c12;text-align:right;font-variant-numeric:tabular-nums}.opBcost{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed #f0e7d5;padding-top:8px;margin-top:2px;font-size:11.5px;font-weight:800;color:#4a4034}.opBcost b{font-size:14px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opBcost b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.row3 .wrow{display:grid;grid-template-columns:1fr 96px auto auto auto;align-items:center;gap:10px;padding:9px 0}.row3 .wspark{width:96px;height:26px;display:block}.row3 .wrow .wval{text-align:right}.row3 .wrow .wtar{min-width:0;text-align:right;white-space:nowrap}.row3>section.card,.row3>div.kpis>section.card{height:100%;box-sizing:border-box}.row3 section.card:has(#timeFloor){display:flex;flex-direction:column}.row3 #timeFloor{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}.row3>#opkpis{display:contents}.row3 #opkpis>*{grid-column:auto !important}.eqcard{align-self:stretch !important;width:100%}.card.kpi .khead{display:flex;align-items:center;gap:6px}.card.kpi .khead .db{margin-left:auto;font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0}.dpan table.dt2{width:100%}</style><style>.row3 section.card:has(.wf4){display:flex;flex-direction:column;min-height:191px}.wf4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 auto;align-items:center;justify-items:center;padding:0}.g4cell{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}.g4svg{width:100%;max-width:132px;height:auto;display:block}.g4name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px;text-align:center}.g4tgt{font-size:8.5px;font-weight:800;color:#a99c88;margin-top:1px}</style><style>.opBrow{grid-template-columns:150px 1fr 34px 34px !important}.opBpct{font-size:10.5px;font-weight:800;color:#8a7f6d;text-align:right;font-variant-numeric:tabular-nums}</style><style>.erow:nth-of-type(3) .efig,.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.row3 .hd .db{font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0;min-width:72px;text-align:center}</style>
 <script>
+/* Daily detail panels: every cell is computed from the rows the pull wrote.
+   FB_WAT / FB_DD below are the offline fallback only (file://, or a session that
+   cannot read the tables); they are never used while the rows are loaded. */
 (function(){
-var DD = {"days": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15"], "aht": {"BK": {"2026-12-01": {"aht": 145.0, "calls": 1078}, "2026-12-02": {"aht": 143.3, "calls": 946}, "2026-12-03": {"aht": 150.4, "calls": 1254}, "2026-12-04": {"aht": 147.7, "calls": 1335}, "2026-12-05": {"aht": 146.7, "calls": 1011}, "2026-12-06": {"aht": 151.0, "calls": 913}, "2026-12-07": {"aht": 151.9, "calls": 926}, "2026-12-08": {"aht": 156.6, "calls": 969}, "2026-12-09": {"aht": 153.6, "calls": 1117}, "2026-12-10": {"aht": 153.2, "calls": 1312}, "2026-12-11": {"aht": 149.4, "calls": 1179}, "2026-12-12": {"aht": 145.8, "calls": 991}, "2026-12-13": {"aht": 165.1, "calls": 866}, "2026-12-14": {"aht": 165.4, "calls": 900}, "2026-12-15": {"aht": 166.5, "calls": 889}}, "PH": {"2026-12-01": {"aht": 169.7, "calls": 1228}, "2026-12-02": {"aht": 172.1, "calls": 1118}, "2026-12-03": {"aht": 176.1, "calls": 1299}, "2026-12-04": {"aht": 175.2, "calls": 1291}, "2026-12-05": {"aht": 176.7, "calls": 1117}, "2026-12-06": {"aht": 175.6, "calls": 971}, "2026-12-07": {"aht": 181.2, "calls": 937}, "2026-12-08": {"aht": 173.8, "calls": 1080}, "2026-12-09": {"aht": 182.3, "calls": 1214}, "2026-12-10": {"aht": 180.4, "calls": 1424}, "2026-12-11": {"aht": 176.7, "calls": 1371}, "2026-12-12": {"aht": 175.3, "calls": 1168}, "2026-12-13": {"aht": 184.8, "calls": 1008}, "2026-12-14": {"aht": 188.5, "calls": 998}, "2026-12-15": {"aht": 190.5, "calls": 1130}}, "SW": {"2026-12-01": {"aht": 170.2, "calls": 137}, "2026-12-02": {"aht": 204.0, "calls": 136}, "2026-12-03": {"aht": 194.8, "calls": 111}, "2026-12-04": {"aht": 181.1, "calls": 124}, "2026-12-05": {"aht": 197.0, "calls": 113}, "2026-12-06": {"aht": 217.8, "calls": 116}, "2026-12-07": {"aht": 217.9, "calls": 100}, "2026-12-08": {"aht": 189.6, "calls": 142}, "2026-12-09": {"aht": 203.6, "calls": 115}, "2026-12-10": {"aht": 200.4, "calls": 146}, "2026-12-11": {"aht": 177.8, "calls": 107}, "2026-12-12": {"aht": 206.8, "calls": 113}, "2026-12-13": {"aht": 172.8, "calls": 123}, "2026-12-14": {"aht": 179.1, "calls": 110}, "2026-12-15": {"aht": 167.9, "calls": 107}}, "KB&FF": {"2026-12-01": {"aht": 156.6, "calls": 57}, "2026-12-02": {"aht": 162.9, "calls": 56}, "2026-12-03": {"aht": 168.2, "calls": 78}, "2026-12-04": {"aht": 170.0, "calls": 74}, "2026-12-05": {"aht": 149.7, "calls": 50}, "2026-12-06": {"aht": 149.6, "calls": 45}, "2026-12-07": {"aht": 152.9, "calls": 51}, "2026-12-08": {"aht": 176.8, "calls": 53}, "2026-12-09": {"aht": 150.2, "calls": 69}, "2026-12-10": {"aht": 155.2, "calls": 68}, "2026-12-11": {"aht": 146.1, "calls": 70}, "2026-12-12": {"aht": 162.8, "calls": 125}, "2026-12-13": {"aht": 192.2, "calls": 78}, "2026-12-14": {"aht": 155.4, "calls": 82}, "2026-12-15": {"aht": 233.7, "calls": 56}}, "TB": {"2026-12-01": {"aht": 220.8, "calls": 39}, "2026-12-02": {"aht": 139.4, "calls": 24}, "2026-12-03": {"aht": 142.3, "calls": 26}, "2026-12-04": {"aht": 129.2, "calls": 15}, "2026-12-05": {"aht": 175.2, "calls": 25}, "2026-12-06": {"aht": 212.9, "calls": 15}, "2026-12-07": {"aht": 244.6, "calls": 22}, "2026-12-08": {"aht": 158.8, "calls": 27}, "2026-12-09": {"aht": 138.7, "calls": 27}, "2026-12-10": {"aht": 199.6, "calls": 26}, "2026-12-11": {"aht": 268.8, "calls": 30}, "2026-12-12": {"aht": 241.9, "calls": 28}, "2026-12-13": {"aht": 181.5, "calls": 23}, "2026-12-14": {"aht": 233.9, "calls": 24}, "2026-12-15": {"aht": 168.0, "calls": 28}}, "APB": {"2026-12-01": {"aht": null, "calls": 0}, "2026-12-03": {"aht": 65.0, "calls": 3}, "2026-12-04": {"aht": 63.0, "calls": 3}, "2026-12-05": {"aht": 123.0, "calls": 2}, "2026-12-06": {"aht": 182.0, "calls": 1}, "2026-12-08": {"aht": 157.5, "calls": 2}, "2026-12-09": {"aht": 62.5, "calls": 4}, "2026-12-10": {"aht": 107.8, "calls": 6}, "2026-12-11": {"aht": 137.5, "calls": 2}, "2026-12-12": {"aht": 99.5, "calls": 2}, "2026-12-13": {"aht": 192.0, "calls": 2}, "2026-12-14": {"aht": 136.0, "calls": 1}, "2026-12-15": {"aht": 217.0, "calls": 1}}}, "gca": {"PH": {"2026-12-01": {"pct": 92.74, "orders": 595}, "2026-12-02": {"pct": 92.11, "orders": 603}, "2026-12-03": {"pct": 101.76, "orders": 643}, "2026-12-04": {"pct": 104.2, "orders": 661}, "2026-12-05": {"pct": 97.74, "orders": 629}, "2026-12-06": {"pct": 89.89, "orders": 552}, "2026-12-07": {"pct": 94.16, "orders": 522}, "2026-12-08": {"pct": 90.52, "orders": 574}, "2026-12-09": {"pct": 99.42, "orders": 654}, "2026-12-10": {"pct": 103.01, "orders": 744}, "2026-12-11": {"pct": 100.46, "orders": 722}, "2026-12-12": {"pct": 99.94, "orders": 656}, "2026-12-13": {"pct": 93.81, "orders": 528}, "2026-12-14": {"pct": 99.87, "orders": 547}, "2026-12-15": {"pct": 95.6, "orders": 595}}, "BK": {"2026-12-01": {"pct": 97.0, "orders": 472}, "2026-12-02": {"pct": 101.93, "orders": 427}, "2026-12-03": {"pct": 113.49, "orders": 533}, "2026-12-04": {"pct": 108.31, "orders": 551}, "2026-12-05": {"pct": 107.5, "orders": 493}, "2026-12-06": {"pct": 102.04, "orders": 432}, "2026-12-07": {"pct": 102.87, "orders": 424}, "2026-12-08": {"pct": 100.02, "orders": 445}, "2026-12-09": {"pct": 105.67, "orders": 475}, "2026-12-10": {"pct": 111.45, "orders": 565}, "2026-12-11": {"pct": 111.28, "orders": 530}, "2026-12-12": {"pct": 102.35, "orders": 480}, "2026-12-13": {"pct": 104.27, "orders": 444}, "2026-12-14": {"pct": 99.58, "orders": 408}, "2026-12-15": {"pct": 104.05, "orders": 420}}, "SW": {"2026-12-01": {"pct": 90.86, "orders": 61}, "2026-12-02": {"pct": 99.5, "orders": 60}, "2026-12-03": {"pct": 99.28, "orders": 44}, "2026-12-04": {"pct": 99.26, "orders": 49}, "2026-12-05": {"pct": 102.47, "orders": 54}, "2026-12-06": {"pct": 109.91, "orders": 73}, "2026-12-07": {"pct": 99.34, "orders": 49}, "2026-12-08": {"pct": 104.55, "orders": 67}, "2026-12-09": {"pct": 109.12, "orders": 62}, "2026-12-10": {"pct": 98.52, "orders": 60}, "2026-12-11": {"pct": 95.31, "orders": 45}, "2026-12-12": {"pct": 92.4, "orders": 58}, "2026-12-13": {"pct": 93.88, "orders": 60}, "2026-12-14": {"pct": 93.53, "orders": 39}, "2026-12-15": {"pct": 80.14, "orders": 54}}, "TB": {"2026-12-01": {"pct": 98.86, "orders": 8}, "2026-12-02": {"pct": 125.06, "orders": 4}, "2026-12-03": {"pct": 74.51, "orders": 5}, "2026-12-04": {"pct": 76.94, "orders": 3}, "2026-12-05": {"pct": 75.59, "orders": 7}, "2026-12-06": {"pct": 77.01, "orders": 6}, "2026-12-07": {"pct": 78.88, "orders": 10}, "2026-12-08": {"pct": 80.83, "orders": 4}, "2026-12-09": {"pct": 73.03, "orders": 9}, "2026-12-10": {"pct": 68.69, "orders": 9}, "2026-12-11": {"pct": 75.44, "orders": 10}, "2026-12-12": {"pct": 94.42, "orders": 13}, "2026-12-13": {"pct": 66.66, "orders": 10}, "2026-12-14": {"pct": 65.08, "orders": 8}, "2026-12-15": {"pct": 93.83, "orders": 7}}, "KB&FF": {"2026-12-01": {"pct": 90.87, "orders": 24}, "2026-12-02": {"pct": 109.23, "orders": 21}, "2026-12-03": {"pct": 83.52, "orders": 38}, "2026-12-04": {"pct": 122.7, "orders": 29}, "2026-12-05": {"pct": 102.92, "orders": 26}, "2026-12-06": {"pct": 78.61, "orders": 19}, "2026-12-07": {"pct": 74.61, "orders": 26}, "2026-12-08": {"pct": 71.68, "orders": 27}, "2026-12-09": {"pct": 82.97, "orders": 25}, "2026-12-10": {"pct": 90.6, "orders": 32}, "2026-12-11": {"pct": 117.94, "orders": 26}, "2026-12-12": {"pct": 97.16, "orders": 23}, "2026-12-13": {"pct": 78.71, "orders": 16}, "2026-12-14": {"pct": 82.88, "orders": 17}, "2026-12-15": {"pct": 116.53, "orders": 25}}, "APB": {"2026-12-02": {"pct": 58.57, "orders": 1}, "2026-12-04": {"pct": 146.8, "orders": 2}, "2026-12-11": {"pct": 174.26, "orders": 1}}}};
+var FB_WAT = {"wf": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Workforce &middot; daily</h4><div class=\"dsub\">Adherence, conformance and absenteeism per day, 1\u201315 Dec 2026 &middot; targets 95%, 99% and 5%, and lower is better for absenteeism</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Adherence</th><th>Conformance</th><th>Absenteeism</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmiss\">94.99%</td><td class=\"dmiss\">98.23%</td><td class=\"dmiss\">7.32%</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmiss\">93.97%</td><td class=\"dmiss\">98.61%</td><td class=\"dmet\">3.70%</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmiss\">94.01%</td><td class=\"dmiss\">98.26%</td><td class=\"dmiss\">8.05%</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">95.92%</td><td class=\"dmet\">99.04%</td><td class=\"dmiss\">10.00%</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmiss\">94.66%</td><td class=\"dmiss\">98.88%</td><td class=\"dmiss\">7.06%</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">96.85%</td><td class=\"dmet\">99.25%</td><td class=\"dmiss\">6.25%</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">95.92%</td><td class=\"dmet\">99.56%</td><td class=\"dmet\">2.53%</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">95.02%</td><td class=\"dmiss\">98.48%</td><td class=\"dmet\">4.94%</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmiss\">94.83%</td><td class=\"dmiss\">98.46%</td><td class=\"dmet\">2.41%</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmiss\">94.64%</td><td class=\"dmiss\">98.54%</td><td class=\"dmiss\">6.98%</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">95.57%</td><td class=\"dmet\">99.20%</td><td class=\"dmet\">4.55%</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">95.61%</td><td class=\"dmiss\">98.52%</td><td class=\"dmet\">1.23%</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">95.76%</td><td class=\"dmet\">99.41%</td><td class=\"dmet\">3.85%</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmiss\">94.56%</td><td class=\"dmiss\">98.09%</td><td class=\"dmet\">1.19%</td></tr><tr><td class=\"dday\">15 Dec</td><td class=\"dmiss\">94.65%</td><td class=\"dmiss\">98.26%</td><td class=\"dmet\">3.70%</td></tr></tbody></table></div>", "wa_ans": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>WhatsApp answered &middot; daily</h4><div class=\"dsub\">Answered per day, 1\u201314 Dec 2026 \u00b7 replies handled by the team</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dord\">284</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dord\">276</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dord\">306</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dord\">260</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dord\">241</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dord\">211</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dord\">253</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dord\">238</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dord\">273</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dord\">301</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dord\">293</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dord\">244</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dord\">234</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dord\">207</td></tr></tbody></table></div>", "wa_rp": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Avg responded per reply &middot; daily</h4><div class=\"dsub\">Seconds per day, 1\u201314 Dec 2026 \u00b7 target 100s</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmet\">41.93s</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmet\">38.88s</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmet\">35.03s</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">34.99s</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmet\">41.92s</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">42.87s</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">38.62s</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">37.46s</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmet\">36.05s</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmet\">40.70s</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">35.90s</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">41.91s</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">36.84s</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmet\">40.68s</td></tr></tbody></table></div>", "wa_fr": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Avg first respond &middot; daily</h4><div class=\"dsub\">Seconds per day, 1\u201314 Dec 2026 \u00b7 target 30s</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmiss\">47.20s</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmet\">28.49s</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmet\">21.35s</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">21.18s</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmet\">27.68s</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">21.07s</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">25.35s</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">23.03s</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmet\">21.53s</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmet\">21.15s</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">19.46s</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">26.02s</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">26.84s</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmet\">29.73s</td></tr></tbody></table></div>"};
+var FB_DD = {"days": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15"], "aht": {"BK": {"2026-12-01": {"aht": 145.0, "calls": 1078}, "2026-12-02": {"aht": 143.3, "calls": 946}, "2026-12-03": {"aht": 150.4, "calls": 1254}, "2026-12-04": {"aht": 147.7, "calls": 1335}, "2026-12-05": {"aht": 146.7, "calls": 1011}, "2026-12-06": {"aht": 151.0, "calls": 913}, "2026-12-07": {"aht": 151.9, "calls": 926}, "2026-12-08": {"aht": 156.6, "calls": 969}, "2026-12-09": {"aht": 153.6, "calls": 1117}, "2026-12-10": {"aht": 153.2, "calls": 1312}, "2026-12-11": {"aht": 149.4, "calls": 1179}, "2026-12-12": {"aht": 145.8, "calls": 991}, "2026-12-13": {"aht": 165.1, "calls": 866}, "2026-12-14": {"aht": 165.4, "calls": 900}, "2026-12-15": {"aht": 166.5, "calls": 889}}, "PH": {"2026-12-01": {"aht": 169.7, "calls": 1228}, "2026-12-02": {"aht": 172.1, "calls": 1118}, "2026-12-03": {"aht": 176.1, "calls": 1299}, "2026-12-04": {"aht": 175.2, "calls": 1291}, "2026-12-05": {"aht": 176.7, "calls": 1117}, "2026-12-06": {"aht": 175.6, "calls": 971}, "2026-12-07": {"aht": 181.2, "calls": 937}, "2026-12-08": {"aht": 173.8, "calls": 1080}, "2026-12-09": {"aht": 182.3, "calls": 1214}, "2026-12-10": {"aht": 180.4, "calls": 1424}, "2026-12-11": {"aht": 176.7, "calls": 1371}, "2026-12-12": {"aht": 175.3, "calls": 1168}, "2026-12-13": {"aht": 184.8, "calls": 1008}, "2026-12-14": {"aht": 188.5, "calls": 998}, "2026-12-15": {"aht": 190.5, "calls": 1130}}, "SW": {"2026-12-01": {"aht": 170.2, "calls": 137}, "2026-12-02": {"aht": 204.0, "calls": 136}, "2026-12-03": {"aht": 194.8, "calls": 111}, "2026-12-04": {"aht": 181.1, "calls": 124}, "2026-12-05": {"aht": 197.0, "calls": 113}, "2026-12-06": {"aht": 217.8, "calls": 116}, "2026-12-07": {"aht": 217.9, "calls": 100}, "2026-12-08": {"aht": 189.6, "calls": 142}, "2026-12-09": {"aht": 203.6, "calls": 115}, "2026-12-10": {"aht": 200.4, "calls": 146}, "2026-12-11": {"aht": 177.8, "calls": 107}, "2026-12-12": {"aht": 206.8, "calls": 113}, "2026-12-13": {"aht": 172.8, "calls": 123}, "2026-12-14": {"aht": 179.1, "calls": 110}, "2026-12-15": {"aht": 167.9, "calls": 107}}, "KB&FF": {"2026-12-01": {"aht": 156.6, "calls": 57}, "2026-12-02": {"aht": 162.9, "calls": 56}, "2026-12-03": {"aht": 168.2, "calls": 78}, "2026-12-04": {"aht": 170.0, "calls": 74}, "2026-12-05": {"aht": 149.7, "calls": 50}, "2026-12-06": {"aht": 149.6, "calls": 45}, "2026-12-07": {"aht": 152.9, "calls": 51}, "2026-12-08": {"aht": 176.8, "calls": 53}, "2026-12-09": {"aht": 150.2, "calls": 69}, "2026-12-10": {"aht": 155.2, "calls": 68}, "2026-12-11": {"aht": 146.1, "calls": 70}, "2026-12-12": {"aht": 162.8, "calls": 125}, "2026-12-13": {"aht": 192.2, "calls": 78}, "2026-12-14": {"aht": 155.4, "calls": 82}, "2026-12-15": {"aht": 233.7, "calls": 56}}, "TB": {"2026-12-01": {"aht": 220.8, "calls": 39}, "2026-12-02": {"aht": 139.4, "calls": 24}, "2026-12-03": {"aht": 142.3, "calls": 26}, "2026-12-04": {"aht": 129.2, "calls": 15}, "2026-12-05": {"aht": 175.2, "calls": 25}, "2026-12-06": {"aht": 212.9, "calls": 15}, "2026-12-07": {"aht": 244.6, "calls": 22}, "2026-12-08": {"aht": 158.8, "calls": 27}, "2026-12-09": {"aht": 138.7, "calls": 27}, "2026-12-10": {"aht": 199.6, "calls": 26}, "2026-12-11": {"aht": 268.8, "calls": 30}, "2026-12-12": {"aht": 241.9, "calls": 28}, "2026-12-13": {"aht": 181.5, "calls": 23}, "2026-12-14": {"aht": 233.9, "calls": 24}, "2026-12-15": {"aht": 168.0, "calls": 28}}, "APB": {"2026-12-01": {"aht": null, "calls": 0}, "2026-12-03": {"aht": 65.0, "calls": 3}, "2026-12-04": {"aht": 63.0, "calls": 3}, "2026-12-05": {"aht": 123.0, "calls": 2}, "2026-12-06": {"aht": 182.0, "calls": 1}, "2026-12-08": {"aht": 157.5, "calls": 2}, "2026-12-09": {"aht": 62.5, "calls": 4}, "2026-12-10": {"aht": 107.8, "calls": 6}, "2026-12-11": {"aht": 137.5, "calls": 2}, "2026-12-12": {"aht": 99.5, "calls": 2}, "2026-12-13": {"aht": 192.0, "calls": 2}, "2026-12-14": {"aht": 136.0, "calls": 1}, "2026-12-15": {"aht": 217.0, "calls": 1}}}, "gca": {"PH": {"2026-12-01": {"pct": 92.74, "orders": 595}, "2026-12-02": {"pct": 92.11, "orders": 603}, "2026-12-03": {"pct": 101.76, "orders": 643}, "2026-12-04": {"pct": 104.2, "orders": 661}, "2026-12-05": {"pct": 97.74, "orders": 629}, "2026-12-06": {"pct": 89.89, "orders": 552}, "2026-12-07": {"pct": 94.16, "orders": 522}, "2026-12-08": {"pct": 90.52, "orders": 574}, "2026-12-09": {"pct": 99.42, "orders": 654}, "2026-12-10": {"pct": 103.01, "orders": 744}, "2026-12-11": {"pct": 100.46, "orders": 722}, "2026-12-12": {"pct": 99.94, "orders": 656}, "2026-12-13": {"pct": 93.81, "orders": 528}, "2026-12-14": {"pct": 99.87, "orders": 547}, "2026-12-15": {"pct": 95.6, "orders": 595}}, "BK": {"2026-12-01": {"pct": 97.0, "orders": 472}, "2026-12-02": {"pct": 101.93, "orders": 427}, "2026-12-03": {"pct": 113.49, "orders": 533}, "2026-12-04": {"pct": 108.31, "orders": 551}, "2026-12-05": {"pct": 107.5, "orders": 493}, "2026-12-06": {"pct": 102.04, "orders": 432}, "2026-12-07": {"pct": 102.87, "orders": 424}, "2026-12-08": {"pct": 100.02, "orders": 445}, "2026-12-09": {"pct": 105.67, "orders": 475}, "2026-12-10": {"pct": 111.45, "orders": 565}, "2026-12-11": {"pct": 111.28, "orders": 530}, "2026-12-12": {"pct": 102.35, "orders": 480}, "2026-12-13": {"pct": 104.27, "orders": 444}, "2026-12-14": {"pct": 99.58, "orders": 408}, "2026-12-15": {"pct": 104.05, "orders": 420}}, "SW": {"2026-12-01": {"pct": 90.86, "orders": 61}, "2026-12-02": {"pct": 99.5, "orders": 60}, "2026-12-03": {"pct": 99.28, "orders": 44}, "2026-12-04": {"pct": 99.26, "orders": 49}, "2026-12-05": {"pct": 102.47, "orders": 54}, "2026-12-06": {"pct": 109.91, "orders": 73}, "2026-12-07": {"pct": 99.34, "orders": 49}, "2026-12-08": {"pct": 104.55, "orders": 67}, "2026-12-09": {"pct": 109.12, "orders": 62}, "2026-12-10": {"pct": 98.52, "orders": 60}, "2026-12-11": {"pct": 95.31, "orders": 45}, "2026-12-12": {"pct": 92.4, "orders": 58}, "2026-12-13": {"pct": 93.88, "orders": 60}, "2026-12-14": {"pct": 93.53, "orders": 39}, "2026-12-15": {"pct": 80.14, "orders": 54}}, "TB": {"2026-12-01": {"pct": 98.86, "orders": 8}, "2026-12-02": {"pct": 125.06, "orders": 4}, "2026-12-03": {"pct": 74.51, "orders": 5}, "2026-12-04": {"pct": 76.94, "orders": 3}, "2026-12-05": {"pct": 75.59, "orders": 7}, "2026-12-06": {"pct": 77.01, "orders": 6}, "2026-12-07": {"pct": 78.88, "orders": 10}, "2026-12-08": {"pct": 80.83, "orders": 4}, "2026-12-09": {"pct": 73.03, "orders": 9}, "2026-12-10": {"pct": 68.69, "orders": 9}, "2026-12-11": {"pct": 75.44, "orders": 10}, "2026-12-12": {"pct": 94.42, "orders": 13}, "2026-12-13": {"pct": 66.66, "orders": 10}, "2026-12-14": {"pct": 65.08, "orders": 8}, "2026-12-15": {"pct": 93.83, "orders": 7}}, "KB&FF": {"2026-12-01": {"pct": 90.87, "orders": 24}, "2026-12-02": {"pct": 109.23, "orders": 21}, "2026-12-03": {"pct": 83.52, "orders": 38}, "2026-12-04": {"pct": 122.7, "orders": 29}, "2026-12-05": {"pct": 102.92, "orders": 26}, "2026-12-06": {"pct": 78.61, "orders": 19}, "2026-12-07": {"pct": 74.61, "orders": 26}, "2026-12-08": {"pct": 71.68, "orders": 27}, "2026-12-09": {"pct": 82.97, "orders": 25}, "2026-12-10": {"pct": 90.6, "orders": 32}, "2026-12-11": {"pct": 117.94, "orders": 26}, "2026-12-12": {"pct": 97.16, "orders": 23}, "2026-12-13": {"pct": 78.71, "orders": 16}, "2026-12-14": {"pct": 82.88, "orders": 17}, "2026-12-15": {"pct": 116.53, "orders": 25}}, "APB": {"2026-12-02": {"pct": 58.57, "orders": 1}, "2026-12-04": {"pct": 146.8, "orders": 2}, "2026-12-11": {"pct": 174.26, "orders": 1}}}};
 var BR = ["BK","KB&FF","PH","SW","TB","APB"];
-var KINDS = {"gca": {"t": "GCA by Brand", "s": "% of that brand\u2019s own target", "met": "le100", "fmt": "pct"}, "aht": {"t": "AHT by Brand", "s": "seconds \u00b7 lower is better", "met": "le150", "fmt": "sec"}, "perf": {"t": "Performance over time", "s": "seconds \u00b7 the trend line is the pooled day", "met": "le150", "fmt": "sec"}, "act": {"t": "Activity Distribution", "s": "orders \u00b7 the donut shows each brand\u2019s share", "met": "none", "fmt": "int"}};
-var DAYS = DD.days;
-function dstr(s){ var p = s.split("-"); return p[2].replace(/^0/,"") + " Dec"; }
+var KINDS = {"gca": {"t": "GCA by Brand", "s": "% of that brand\u2019s own target"},
+             "aht": {"t": "AHT by Brand", "s": "seconds \u00b7 lower is better"},
+             "perf": {"t": "Performance over time", "s": "seconds \u00b7 the trend line is the pooled day"},
+             "act": {"t": "Activity Distribution", "s": "orders \u00b7 the donut shows each brand\u2019s share"}};
+var TITLE = {"wf": "Workforce \u00b7 daily",
+             "wa_ans": "WhatsApp answered \u00b7 daily",
+             "wa_rp": "Avg responded per reply \u00b7 daily",
+             "wa_fr": "Avg first respond \u00b7 daily"};
+var DASH = "\u2014";
+var num = function(v){ return (v === null || v === undefined) ? 0 : Number(v); };
+function rowsAt(i){ var R = window.KFG_ROWS; return (R && R[i]) || null; }
+function isoOf(r){ var d = r && (r.metric_date || r.day_date); return d ? String(d).slice(0, 10) : null; }
+function dayList(rs){
+  var seen = {}, out = [];
+  for(var i = 0; i < rs.length; i++){ var d = isoOf(rs[i]); if(d && !seen[d]){ seen[d] = 1; out.push(d); } }
+  out.sort();
+  return out;
+}
+function dstr(iso){ return Number(iso.slice(8)) + " Dec"; }
+function span(days){
+  if(!days.length) return DASH;
+  var a = days[0], b = days[days.length - 1];
+  var yr = b.slice(0, 4);
+  if(a.slice(0, 7) === b.slice(0, 7)) return Number(a.slice(8)) + "\u2013" + Number(b.slice(8)) + " Dec " + yr;
+  return Number(a.slice(8)) + " Dec " + yr + " \u2013 " + Number(b.slice(8)) + " Dec " + yr;
+}
+function p2(v){ return Number(v).toFixed(2) + "%"; }
+function s1(v){ return Number(v).toFixed(1) + "s"; }
+function s2(v){ return Number(v).toFixed(2) + "s"; }
+function head(title, sub){
+  return '<div class="dpan"><button class="dx" type="button" aria-label="Close">&#215;</button>'
+       + '<h4>' + title + '</h4><div class="dsub">' + sub + '</div>';
+}
+function mark(v, ok){ return v === null ? "dnil" : (ok ? "dmet" : "dmiss"); }
+
+/* ---- AHT Breakdown: the pooled day, talk over calls ---- */
+function livePerf(){
+  var A = rowsAt(0); if(!A || !A.length) return null;
+  var by = {}, order = [];
+  for(var i = 0; i < A.length; i++){
+    var d = isoOf(A[i]); if(!d) continue;
+    if(!by[d]){ by[d] = {t: 0, c: 0}; order.push(d); }
+    by[d].t += num(A[i].aht_talk_sec); by[d].c += num(A[i].aht_calls);
+  }
+  order.sort(); if(!order.length) return null;
+  var h = head("AHT Breakdown &middot; daily",
+    "Talk time divided by calls answered for the whole floor, " + span(order) + " &middot; target 150s, lower is better")
+        + '<table class="dt dt2"><thead><tr><th>Day</th><th>AHT</th><th>Calls</th></tr></thead><tbody>';
+  for(var j = 0; j < order.length; j++){
+    var o = by[order[j]], v = o.c ? o.t / o.c : null;
+    h += '<tr><td class="dday">' + dstr(order[j]) + '</td>'
+       + '<td class="' + mark(v, v !== null && v <= 150) + '">' + (v === null ? DASH : s1(v)) + '</td>'
+       + '<td class="dord">' + (o.c ? String(o.c) : DASH) + '</td></tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+/* ---- per brand per day: GCA, AHT, orders ---- */
+function liveBrand(kind){
+  var B = rowsAt(kind === "aht" ? 4 : 3); if(!B || !B.length) return null;
+  var days = dayList(B); if(!days.length) return null;
+  var cell = {};
+  for(var i = 0; i < B.length; i++){
+    var r = B[i], d = isoOf(r), b = r && r.brand;
+    if(!d || !b) continue;
+    var k = d + "|" + b;
+    if(kind === "act"){
+      cell[k] = num(cell[k]) + num(r.orders);
+    } else if(kind === "gca"){
+      if(!(num(r.orders) > 0)) continue;
+      var g = cell[k] || (cell[k] = {s: 0, o: 0, t: 0, n: 0});
+      g.s += num(r.sales); g.o += num(r.orders); g.t += num(r.gca_target); g.n++;
+    } else {
+      var a = cell[k] || (cell[k] = {t: 0, c: 0});
+      a.t += num(r.aht_talk_sec); a.c += num(r.aht_calls);
+    }
+  }
+  var k2 = KINDS[kind];
+  var h = head(k2.t + " &middot; daily", "Per brand per day, " + span(days) + " &middot; " + k2.s)
+        + '<table class="dt"><thead><tr><th>Day</th>';
+  for(var c = 0; c < BR.length; c++) h += '<th>' + BR[c] + '</th>';
+  h += '</tr></thead><tbody>';
+  for(var j = 0; j < days.length; j++){
+    h += '<tr><td class="dday">' + dstr(days[j]) + '</td>';
+    for(var m = 0; m < BR.length; m++){
+      var v = cell[days[j] + "|" + BR[m]], txt = DASH, c2 = "dnil";
+      if(kind === "act"){
+        if(v !== undefined){ txt = String(v); c2 = "dord"; }
+      } else if(kind === "gca"){
+        if(v && v.o && v.t){ var p = v.s / v.o / (v.t / v.n) * 100; txt = p2(p); c2 = p >= 100 ? "dmet" : "dmiss"; }
+      } else {
+        if(v && v.c){ var q = v.t / v.c; txt = s1(q); c2 = q <= 150 ? "dmet" : "dmiss"; }
+      }
+      h += '<td class="' + c2 + '">' + txt + '</td>';
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+/* ---- Workforce per day, the same rule the card uses ---- */
+function liveWf(){
+  var W = rowsAt(5); if(!W || !W.length) return null;
+  var days = dayList(W); if(!days.length) return null;
+  var by = {};
+  for(var i = 0; i < W.length; i++){
+    var d = isoOf(W[i]); if(!d) continue;
+    var a = by[d] || (by[d] = {sch: 0, out: 0, conf: 0, abs: 0, n: 0});
+    a.sch += num(W[i].scheduled); a.out += num(W[i].out_of_adherence);
+    a.conf += num(W[i].conformance) * num(W[i].scheduled);
+    a.abs += num(W[i].abs_flag); a.n++;
+  }
+  var h = head(TITLE.wf, "Adherence, conformance and absenteeism per day, " + span(days)
+        + " &middot; targets 95%, 99% and 5%, and lower is better for absenteeism")
+        + '<table class="dt dt2"><thead><tr><th>Day</th><th>Adherence</th><th>Conformance</th><th>Absenteeism</th></tr></thead><tbody>';
+  for(var j = 0; j < days.length; j++){
+    var b = by[days[j]];
+    var adh = b.sch ? 100 * (1 - b.out / b.sch) : null;
+    var cf = b.sch ? 100 * b.conf / b.sch : null;
+    var ab = b.n ? 100 * b.abs / b.n : null;
+    h += '<tr><td class="dday">' + dstr(days[j]) + '</td>'
+       + '<td class="' + mark(adh, adh !== null && adh >= 95) + '">' + (adh === null ? DASH : p2(adh)) + '</td>'
+       + '<td class="' + mark(cf, cf !== null && cf >= 99) + '">' + (cf === null ? DASH : p2(cf)) + '</td>'
+       + '<td class="' + mark(ab, ab !== null && ab <= 5) + '">' + (ab === null ? DASH : p2(ab)) + '</td></tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+/* ---- WhatsApp per day: answered, responded per reply, first respond ---- */
+function liveWa(kind){
+  var W = rowsAt(1); if(!W || !W.length) return null;
+  var days = dayList(W); if(!days.length) return null;
+  var by = {};
+  for(var i = 0; i < W.length; i++){
+    var d = isoOf(W[i]); if(!d) continue;
+    var a = by[d] || (by[d] = {ans: 0, frt: 0, art: 0, den: 0});
+    a.ans += num(W[i].answered); a.frt += num(W[i].first_response_sec_total);
+    a.art += num(W[i].agent_respond_sec_total);
+    a.den += num(W[i].agent_respond_sec_total) / (num((W[i].extra || {}).avg_responded_per_reply) || 1);
+  }
+  var sub = kind === "wa_ans" ? "Answered per day, " + span(days) + " &middot; replies handled by the team"
+          : (kind === "wa_rp" ? "Seconds per day, " + span(days) + " &middot; target 100s"
+                              : "Seconds per day, " + span(days) + " &middot; target 30s");
+  var h = head(TITLE[kind], sub) + '<table class="dt dt2"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody>';
+  for(var j = 0; j < days.length; j++){
+    var b = by[days[j]], txt = DASH, c2 = "dnil";
+    if(kind === "wa_ans"){ txt = String(Math.round(b.ans)); c2 = "dord"; }
+    else if(kind === "wa_rp"){ if(b.den){ var v = b.art / b.den; txt = s2(v); c2 = v <= 100 ? "dmet" : "dmiss"; } }
+    else { if(b.ans){ var f = b.frt / b.ans; txt = s2(f); c2 = f <= 30 ? "dmet" : "dmiss"; } }
+    h += '<tr><td class="dday">' + dstr(days[j]) + '</td><td class="' + c2 + '">' + txt + '</td></tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+
+function live(kind){
+  if(kind === "perf") return livePerf();
+  if(kind === "wf") return liveWf();
+  if(kind === "wa_ans" || kind === "wa_rp" || kind === "wa_fr") return liveWa(kind);
+  if(kind === "gca" || kind === "aht" || kind === "act") return liveBrand(kind);
+  return null;
+}
+
+/* ---- fallback: the snapshot the page was built with, used only when the
+        tables could not be read at all ---- */
+var DAYS = FB_DD.days;
 function cell(kind, b, day){
   var rec = null;
-  if(kind === "act"){ rec = DD.gca[b] && DD.gca[b][day]; return rec ? rec.orders : null; }
-  if(kind === "gca"){ rec = DD.gca[b] && DD.gca[b][day]; return rec ? rec.pct : null; }
-  rec = DD.aht[b] && DD.aht[b][day]; return rec ? rec.aht : null;
+  if(kind === "act"){ rec = FB_DD.gca[b] && FB_DD.gca[b][day]; return rec ? rec.orders : null; }
+  if(kind === "gca"){ rec = FB_DD.gca[b] && FB_DD.gca[b][day]; return rec ? rec.pct : null; }
+  rec = FB_DD.aht[b] && FB_DD.aht[b][day]; return rec ? rec.aht : null;
 }
 function txt(kind, v){
   if(v === null) return "";
@@ -2401,10 +2617,9 @@ function cls(kind, v){
   return v <= 150 ? "dmet" : "dmiss";
 }
 function pooled(day){
-  /* one number for the day: talk over calls across every brand */
   var t = 0, c = 0;
   for(var i = 0; i < BR.length; i++){
-    var rec = DD.aht[BR[i]] && DD.aht[BR[i]][day];
+    var rec = FB_DD.aht[BR[i]] && FB_DD.aht[BR[i]][day];
     if(!rec || !rec.calls) continue;
     t += rec.aht * rec.calls; c += rec.calls;
   }
@@ -2418,32 +2633,35 @@ function buildPooled(){
   for(var i = 0; i < DAYS.length; i++){
     var r = pooled(DAYS[i]);
     h += '<tr><td class="dday">' + dstr(DAYS[i]) + '</td>'
-       + '<td class="' + (r && r.aht <= 150 ? 'dmet' : 'dmiss') + '">' + (r ? r.aht.toFixed(1) + 's' : "\u2014") + '</td>'
-       + '<td class="dord">' + (r ? String(r.calls) : "\u2014") + '</td></tr>';
+       + '<td class="' + (r && r.aht <= 150 ? 'dmet' : 'dmiss') + '">' + (r ? r.aht.toFixed(1) + 's' : DASH) + '</td>'
+       + '<td class="dord">' + (r ? String(r.calls) : DASH) + '</td></tr>';
   }
   return h + '</tbody></table></div>';
 }
-function build(kind){
-  if(kind === 'perf') return buildPooled();
+function baked(kind){
+  if(FB_WAT[kind]) return FB_WAT[kind];
+  if(kind === "perf") return buildPooled();
   var k = KINDS[kind];
+  if(!k) return '<div class="dpan"><button class="dx" type="button" aria-label="Close">&#215;</button></div>';
   var h = '<div class="dpan"><button class="dx" type="button" aria-label="Close">&#215;</button>'
         + '<h4>' + k.t + ' &middot; daily</h4>'
-        + '<div class="dsub">Per brand per day, ' + ((window.KFG_SPANS && window.KFG_SPANS.brand) || '—') + ' 2026 &middot; ' + k.s + '</div>'
+        + '<div class="dsub">Per brand per day, ' + ((window.KFG_SPANS && window.KFG_SPANS.brand) || DASH) + ' 2026 &middot; ' + k.s + '</div>'
         + '<table class="dt"><thead><tr><th>Day</th>';
   var i;
-  for(i = 0; i < BR.length; i++){ h += '<th>' + BR[i] + '</th>'; }
+  for(i = 0; i < BR.length; i++) h += '<th>' + BR[i] + '</th>';
   h += '</tr></thead><tbody>';
   for(i = 0; i < DAYS.length; i++){
     h += '<tr><td class="dday">' + dstr(DAYS[i]) + '</td>';
     for(var j = 0; j < BR.length; j++){
       var v = cell(kind, BR[j], DAYS[i]);
-      h += '<td class="' + cls(kind, v) + '">' + (v === null ? "\u2014" : txt(kind, v)) + '</td>';
+      h += '<td class="' + cls(kind, v) + '">' + (v === null ? DASH : txt(kind, v)) + '</td>';
     }
     h += '</tr>';
   }
-  h += '</tbody></table></div>';
-  return h;
+  return h + '</tbody></table></div>';
 }
+function build(kind){ var h = null; try{ h = live(kind); }catch(e){ h = null; } return h || baked(kind); }
+
 var ovl = document.createElement('div'); ovl.id = 'dovl'; document.body.appendChild(ovl);
 function open(kind){ ovl.innerHTML = build(kind); ovl.classList.add('on'); }
 function close(){ ovl.classList.remove('on'); ovl.innerHTML = ''; }
@@ -2457,6 +2675,7 @@ document.addEventListener('click', function(e){
 });
 })();
 </script>
+
 <script>
 (function(){
   var NUM = /^([0-9][0-9,]*)(\.[0-9]+)?(%|s)?$/;
