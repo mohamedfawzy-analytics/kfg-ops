@@ -66,6 +66,7 @@ def main():
     n = 0
     upd = 0
     miss = 0
+    upd_rows = []
     for r in rows[1:]:
         d = gate.dayof(r[iD])
         if not d or not (D1 <= d <= D2):
@@ -79,11 +80,8 @@ def main():
             continue
         row = have.get((str(d), str(uid)))
         if row:
-            con.run("""update daily_agent_workforce set login_id=:l, adherence=:ad, conformance=:cf,
-                        out_of_adherence=:out, scheduled=:sch, staff_time=:st, abs_flag=:ab
-                        where id=cast(:id as uuid)""",
-                    l=login, ad=num(r[iA]), cf=num(r[iC]), out=num(r[iO]),
-                    sch=num(r[iS]), st=num(r[iT]), ab=int(num(r[iB]) or 0), id=row)
+            upd_rows.append((row, login, num(r[iA]), num(r[iC]), num(r[iO]),
+                             num(r[iS]), num(r[iT]), int(num(r[iB]) or 0)))
             upd += 1
         else:
             con.run("""insert into daily_agent_workforce(metric_date, agent_id, login_id, adherence, conformance,
@@ -93,6 +91,11 @@ def main():
                     sch=num(r[iS]), st=num(r[iT]), ab=int(num(r[iB]) or 0))
             n += 1
 
+    gate.batched(con, 'daily_agent_workforce',
+                 [('login_id','text'),('adherence','numeric'),('conformance','numeric'),
+                  ('out_of_adherence','numeric'),('scheduled','numeric'),('staff_time','numeric'),
+                  ('abs_flag','int')],
+                 upd_rows, idcast='uuid')
     print('workforce: inserted', n, 'updated', upd, 'unmatched logins', miss)
     print(con.run("select count(*), min(metric_date), max(metric_date) from daily_agent_workforce"))
 
