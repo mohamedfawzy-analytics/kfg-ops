@@ -1553,14 +1553,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       }
     }
     var when = newest ? whenLabel(newest) : whenLabel(window.__liveAt || new Date().toISOString());
-    var cover = '';
-    var days = window.__KFG_DAYS_AVAIL || [];
-    if(days.length) cover = 'Data covers ' + days[0] + ' to ' + days[days.length - 1] + '  \u00b7  ';
-    /* two facts, never merged: what the numbers cover, and when the pull last ran.
-       The pull time comes from kfg_pull_log; the write time stays in the footer and
-       says plainly that it is when a data row last changed. */
-    var pull = PULL_AT ? 'pull last ran ' + whenLabel(PULL_AT) : 'pull time not read yet';
-    stamp(cover + pull);
+    /* the header carries one fact only: when the pull last ran, read from the pull
+       log. Nothing else goes on this line. */
+    stamp(PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet');
     var foot = document.getElementById('footright');
     if(foot) foot.textContent = 'Numbers last changed ' + when + ' \u00b7 KFG-Raw Data-Dec 26.xlsx';
   }
