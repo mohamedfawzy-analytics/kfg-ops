@@ -829,7 +829,7 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
 
   <div class="foot">
     <span>KFG Ops · private</span>
-    <span id="footright">Numbers as of the sheet’s last edit, 15:15 · KFG-Raw Data-Dec 26.xlsx</span>
+    <span id="footright">Numbers as of the last write · KFG-Raw Data-Dec 26.xlsx</span>
   </div>
 </div>
 
@@ -1407,6 +1407,15 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
     var d = new Date(iso);
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
+  /* same clock, but it names the day when the time is not from today, so a label can
+     never read as a future time */
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function whenLabel(iso){
+    var d = new Date(iso), n = new Date();
+    var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    var same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+    return same ? hm : (d.getDate() + ' ' + MON[d.getMonth()] + ' ' + hm);
+  }
   /* one small line beside the buttons: when the numbers on screen were read */
   var stampEl = null;
   function stamp(text, tone){
@@ -1444,8 +1453,11 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
         }
       }
     }
-    if(newest) stamp('Last pull ' + clock(newest));
-    else stamp('Updated ' + clock(window.__liveAt || new Date().toISOString()));
+    var when = newest ? whenLabel(newest) : whenLabel(window.__liveAt || new Date().toISOString());
+    if(newest) stamp('Last pull ' + when);
+    else stamp('Updated ' + when);
+    var foot = document.getElementById('footright');
+    if(foot) foot.textContent = 'Numbers as of the last write ' + when + ' \u00b7 KFG-Raw Data-Dec 26.xlsx';
   }
   function refreshNow(){
     busy(true);
