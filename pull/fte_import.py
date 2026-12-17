@@ -35,7 +35,7 @@ for d,q,req,lh,pct in data:
     row=have.get((str(d), q))
     if row:
         con.run("""update daily_queue_fte set required_fte=:req, logged_hours=:lh, fte_pct=:pct
-                   where id=cast(:id as uuid)""", req=req, lh=lh, pct=v, id=row)
+                   where id=cast(:id as bigint)""", req=req, lh=lh, pct=v, id=row)
         upd+=1
     else:
         con.run("""insert into daily_queue_fte(metric_date, queue, required_fte, logged_hours, fte_pct)
