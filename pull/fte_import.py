@@ -24,14 +24,24 @@ con=gate.connect()
 SNAP=gate.snapshot(con,'daily_queue_fte','metric_date',D1,D2,['id','metric_date','queue','required_fte','logged_hours','fte_pct'])
 
 print('cols', [c[0] for c in con.run("select column_name from information_schema.columns where table_name='daily_queue_fte' order by ordinal_position")])
-have=set(str(r[0]) for r in con.run("select distinct metric_date from daily_queue_fte"))
-n=0
+# (date, queue) rows already in the table are updated, never skipped, so a corrected
+# FTE block in the workbook reaches the page on the next pull.
+have={}
+for r in con.run("select metric_date::text, queue, id::text from daily_queue_fte"):
+    have[(r[0], r[1])] = r[2]
+ins=0; upd=0
 for d,q,req,lh,pct in data:
-    if str(d) in have: continue
-    con.run("""insert into daily_queue_fte(metric_date, queue, required_fte, logged_hours, fte_pct)
-               values (cast(:d as date), :q, :req, :lh, :pct)""", d=str(d), q=q, req=req, lh=lh, pct=pct*100 if pct<=1.5 else pct)
-    n+=1
-print('inserted', n)
+    v=pct*100 if pct<=1.5 else pct
+    row=have.get((str(d), q))
+    if row:
+        con.run("""update daily_queue_fte set required_fte=:req, logged_hours=:lh, fte_pct=:pct
+                   where id=cast(:id as uuid)""", req=req, lh=lh, pct=v, id=row)
+        upd+=1
+    else:
+        con.run("""insert into daily_queue_fte(metric_date, queue, required_fte, logged_hours, fte_pct)
+                   values (cast(:d as date), :q, :req, :lh, :pct)""", d=str(d), q=q, req=req, lh=lh, pct=v)
+        ins+=1
+print('fte table: inserted', ins, 'updated', upd)
 print(con.run("select min(metric_date), max(metric_date), count(*) from daily_queue_fte"))
 print(con.run("select queue, round(sum(fte_pct*required_fte)/sum(required_fte),2) from daily_queue_fte group by 1 order by 1"))
 # --- reconciliation gate (FTE card) ---
