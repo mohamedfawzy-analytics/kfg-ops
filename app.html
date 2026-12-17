@@ -404,6 +404,17 @@ html[data-theme="dark"] .dlnum,html[data-theme="dark"] .dlname,html[data-theme="
 html[data-theme="dark"] .opBval,html[data-theme="dark"] .opBname,html[data-theme="dark"] .opBpct,
 html[data-theme="dark"] .opBcost span,html[data-theme="dark"] .opBcost b{color:#E8ECF2 !important}
 html[data-theme="dark"] .card svg text{fill:#E8ECF2 !important}
+</style><style>
+.calwrap{position:relative}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.calhd{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.cald{width:100%;padding:6px 0;font-size:11.5px;font-weight:700;border-radius:7px;border:1px solid var(--line);
+  background:transparent;color:var(--ink);cursor:pointer}
+.cald.on{background:linear-gradient(150deg,#ef7f36,#d0551d);border-color:transparent;color:#fff}
+.calfoot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:11px;color:var(--ink3);font-weight:700}
+html[data-theme="dark"] .calpop{background:#141A22 !important;border-color:#1F2736 !important}
+html[data-theme="dark"] .cald{background:#1A212B !important;border-color:#1F2736 !important;color:#E8ECF2 !important}
+html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d0551d) !important;color:#fff !important}
 </style></head>
 <body>
 <div class="topbar">
@@ -411,6 +422,7 @@ html[data-theme="dark"] .card svg text{fill:#E8ECF2 !important}
   <nav class="tabs" id="tabs"><button class="tab on" data-k="project"><span class="tl">Project Level</span><span class="ts">Project</span></button><button class="tab" data-k="am"><span class="tl">AM Level</span><span class="ts">AM</span></button><button class="tab" data-k="tl"><span class="tl">TL Level</span><span class="ts">TL</span></button><button class="tab" data-k="agent"><span class="tl">Agent Level</span><span class="ts">Agent</span></button><span class="tsep"></span><button type="button" id="wbrBtn" class="wbra" data-k="wbr"><i>▤</i><span class="wl">Weekly Presentation</span><span class="ws">Weekly</span></button></nav>
   <div class="tools">
     
+    <div class="calwrap"><button type="button" class="pillbox" id="calBtn">All days</button><div class="calpop hidden" id="calPop"></div></div>
     <div class="userchip"><div class="avatar" id="avatar">V</div><div><b id="uname">Visitor</b><span id="urole">visitor</span></div></div>
     
     <button class="signout" id="themeBtn" title="Switch between the light and dark theme">☾ Dark</button>
@@ -1393,6 +1405,27 @@ html[data-theme="dark"] .card svg text{fill:#E8ECF2 !important}
       get('daily_op_metrics').catch(function(){ return []; })
     ]).then(function(res){
       if(!res[0].length) return false;
+      /* the day filter: every row with a date is kept only when its day is selected.
+         Rows with no date column (agents, targets) pass through untouched. */
+      (function(){
+        var avail = {}, rows, d;
+        for(var t0 = 0; t0 < res.length; t0++){
+          rows = res[t0] || [];
+          for(var r0 = 0; r0 < rows.length; r0++){
+            d = rows[r0] && (rows[r0].metric_date || rows[r0].day_date);
+            if(d) avail[String(d).slice(0, 10)] = 1;
+          }
+        }
+        window.__KFG_DAYS_AVAIL = Object.keys(avail).sort();
+        var sel = window.KFG_DAYS;
+        if(!sel || !sel.size) return;
+        for(var t1 = 0; t1 < res.length; t1++){
+          res[t1] = (res[t1] || []).filter(function(r){
+            var dd = r && (r.metric_date || r.day_date);
+            return !dd || sel.has(String(dd).slice(0, 10));
+          });
+        }
+      })();
       var d = compute(res[0], res[1], res[2], res[3], res[4]);
       d.wf = computeWorkforce(res[5] || []);
       d.ops = computeOps(res[6] || []);
@@ -2275,5 +2308,59 @@ document.addEventListener('click', function(e){
       save.disabled = false;
     });
   });
+})();
+</script>
+
+<script>
+/* All days: a real day filter. Nothing selected = every day; a selection narrows every
+   figure on the page to those days and re-reads the numbers. */
+(function(){
+  var btn = document.getElementById('calBtn');
+  var pop = document.getElementById('calPop');
+  if(!btn || !pop) return;
+  window.KFG_DAYS = window.KFG_DAYS || new Set();
+  function label(){
+    var n = window.KFG_DAYS.size;
+    btn.textContent = n ? (n + (n === 1 ? ' day' : ' days')) : 'All days';
+  }
+  function render(){
+    var ds = window.__KFG_DAYS_AVAIL || [];
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var head = ds.length ? (Number(ds[0].slice(5, 7)) + '') : '';
+    head = head ? months[Number(head) - 1] + ' ' + ds[0].slice(0, 4) : 'Days';
+    pop.innerHTML = '<div class="calhd">' + head + '</div><div class="calgrid">'
+      + ds.map(function(d){
+          var on = window.KFG_DAYS.has(d) ? ' on' : '';
+          return '<button type="button" class="cald' + on + '" data-d="' + d + '">' + Number(d.slice(8)) + '</button>';
+        }).join('')
+      + '</div><div class="calfoot"><button type="button" class="calclear" id="calClear">All days</button><span>'
+      + (window.KFG_DAYS.size ? window.KFG_DAYS.size + ' selected' : 'all days') + '</span></div>';
+    Array.prototype.forEach.call(pop.querySelectorAll('.cald'), function(b){
+      b.onclick = function(){
+        var d = b.getAttribute('data-d');
+        if(window.KFG_DAYS.has(d)) window.KFG_DAYS.delete(d); else window.KFG_DAYS.add(d);
+        afterChange();
+      };
+    });
+    var c = document.getElementById('calClear');
+    if(c) c.onclick = function(){ window.KFG_DAYS.clear(); afterChange(); };
+  }
+  function afterChange(){
+    label(); render();
+    var rb = document.getElementById('refresh');
+    if(rb) rb.click();
+  }
+  btn.onclick = function(e){
+    e.preventDefault(); e.stopPropagation();
+    pop.classList.toggle('hidden');
+    render();
+  };
+  document.addEventListener('click', function(e){
+    if(pop.classList.contains('hidden')) return;
+    if(pop.contains(e.target) || e.target === btn) return;
+    pop.classList.add('hidden');
+  });
+  label();
+  setTimeout(render, 1200);
 })();
 </script>
