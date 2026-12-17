@@ -17,6 +17,32 @@ PW_PATH = '/home/sandbox/.vault/supabase-kfg-ops-db-password-dc48c6/password'
 DB = dict(user='postgres.lwoysbznsqjebkwpwjvb', host='aws-0-eu-west-1.pooler.supabase.com',
           port=6543, database='postgres')
 
+def batched(con, table, cols, rows, idcast='bigint', chunk=300):
+    """Apply many row updates in a few statements instead of one per row.
+
+    One statement per row is what made the agent and workforce steps take longer
+    than the workflow's own limit. cols is [(column, cast), ...] in the order the
+    values appear in each row; rows is [(row_id, v1, v2, ...), ...]. Every column
+    is cast explicitly so a batch that starts with a null cannot be inferred as
+    text and then fail against a numeric column.
+    """
+    def lit(v):
+        if v is None: return 'null'
+        if isinstance(v, bool): return 'true' if v else 'false'
+        if isinstance(v, (int, float)): return repr(v)
+        return "'" + str(v).replace("'", "''") + "'"
+    done = 0
+    for i in range(0, len(rows), chunk):
+        part = rows[i:i + chunk]
+        names = ", ".join("c%d" % (j + 1) for j in range(len(cols)))
+        vals = ",".join("(" + ",".join(lit(x) for x in r) + ")" for r in part)
+        sets = ", ".join("%s = v.c%d::%s" % (c, j + 1, cast) for j, (c, cast) in enumerate(cols))
+        con.run("update %s t set %s from (values %s) as v(id, %s) where t.id = v.id::%s"
+                % (table, sets, vals, names, idcast))
+        done += len(part)
+    return done
+
+
 def connect():
     """Local runs use the vault file; the scheduled Action passes the narrow role's
     credentials in the environment (KFG_DB_USER / KFG_DB_PASSWORD / KFG_DB_HOST)."""
