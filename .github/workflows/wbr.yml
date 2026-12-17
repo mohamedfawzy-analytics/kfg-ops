@@ -1,30 +1,55 @@
 name: kfg-wbr
 
-# Weekly deck pull: KFG_WBR_Data -> wbr_blocks / wbr_meta.
+# Weekly deck pull: KFG_WBR_Data.xlsx -> wbr_blocks / wbr_meta, then the deck
+# itself (deck2.html), rebuilt from that same workbook in the same run.
 # Separate from kfg-pull on purpose: this job never writes a daily_* table and
 # never touches the dashboard's numbers or its pull.
 on:
   workflow_dispatch:
+    inputs:
+      workbook_id:
+        description: 'Optional Drive file id to build from instead of KFG_WBR_Data.xlsx (testing only)'
+        required: false
+        default: ''
 
 concurrency:
   group: kfg-wbr
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   wbr:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Install dependencies
-        run: pip install --quiet openpyxl pg8000
+        run: |
+          pip install --quiet openpyxl pg8000
+          # Every slide is measured and laid out in Liberation Sans at 1600x900.
+          # Without the font the text reflows and the deck stops matching the
+          # published file byte for byte, so install it before anything builds.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-liberation
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v chromium)" >> "$GITHUB_ENV"
+          else
+            echo "::warning title=No Chrome::no chrome or chromium on the runner; only the screenshot helper needs it"
+          fi
+          echo "CHROME_BIN=${CHROME_BIN:-none}"
 
       - name: Fetch the WBR workbook from Drive
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_WBR_FILE_ID: ${{ inputs.workbook_id }}
         run: |
           for attempt in 1 2 3; do
             if python pull/fetch_wbr.py /tmp/WBR.xlsx; then
@@ -34,7 +59,7 @@ jobs:
             echo "::warning::wbr fetch attempt $attempt failed"
             if [ "$attempt" != "3" ]; then sleep 20; fi
           done
-          echo "::error title=WBR fetch failed::three attempts to fetch KFG_WBR_Data failed"
+          echo "::error title=WBR fetch failed::three attempts to fetch KFG_WBR_Data.xlsx failed"
           exit 1
 
       - name: Deck blocks
@@ -44,6 +69,53 @@ jobs:
           KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
           KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
         run: cd pull && python wbr_import.py
+
+      # ---- the deck itself, from the same downloaded workbook ----
+      - name: Cut the slide blocks out of the workbook
+        run: python wbr/extract.py /tmp/WBR.xlsx /tmp/wbr_slides.json
+
+      # Two builds of the same input must agree, or every run would look like a
+      # change and the deck would churn on its own. Both md5s go in the log.
+      - name: Build the deck twice and compare
+        env:
+          WBR_JSON: /tmp/wbr_slides.json
+        run: |
+          cd wbr
+          python stitch.py /tmp/deck_a.html
+          python stitch.py /tmp/deck_b.html
+          A=$(md5sum /tmp/deck_a.html | cut -d' ' -f1)
+          B=$(md5sum /tmp/deck_b.html | cut -d' ' -f1)
+          echo "build 1 md5 $A"
+          echo "build 2 md5 $B"
+          if [ "$A" != "$B" ]; then
+            echo "::error title=Deck build is not deterministic::$A vs $B"
+            exit 1
+          fi
+          echo "deck_md5=$A" >> "$GITHUB_ENV"
+
+      - name: Publish deck2.html when it changed
+        run: |
+          OLD=""
+          if [ -f deck2.html ]; then OLD=$(md5sum deck2.html | cut -d' ' -f1); fi
+          echo "deck2.html in the repo: ${OLD:-none}"
+          echo "built deck:             $deck_md5"
+          if [ "$deck_md5" = "$OLD" ]; then
+            echo "deck2.html is unchanged - nothing committed"
+            exit 0
+          fi
+          cp /tmp/deck_a.html deck2.html
+          git config user.name "kfg-wbr"
+          git config user.email "kfg-wbr@users.noreply.github.com"
+          git add deck2.html
+          git commit -m "deck2.html: rebuilt from KFG_WBR_Data.xlsx ($deck_md5)"
+          for attempt in 1 2 3; do
+            if git push; then echo "pushed on attempt $attempt"; exit 0; fi
+            echo "::warning::push attempt $attempt failed"
+            sleep 5
+            git pull --rebase
+          done
+          echo "::error title=Push failed::could not push the rebuilt deck2.html"
+          exit 1
 
       # the pull log is the proof: this run must appear with source = 'wbr'
       # and the kfg-pull rows must be untouched
