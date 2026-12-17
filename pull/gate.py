@@ -356,13 +356,17 @@ def compare_daily(book_d, db_d):
 
     for day in sorted(set(book_d.get('aht', {})) | set(db_d.get('aht', {}))):
         b = book_d['aht'].get(day); d = db_d['aht'].get(day)
-        ok = (b is not None and d is not None and _close(b[0], d[0], DTOL['aht']) and b[1] == d[1])
-        put('daily_aht_' + day, b[0] if b else None, d[0] if d else None, ok)
+        put('daily_aht_' + day, b[0] if b else None, d[0] if d else None,
+            b is not None and d is not None and _close(b[0], d[0], DTOL['aht']))
+        put('daily_calls_' + day, b[1] if b else None, d[1] if d else None,
+            b is not None and d is not None and b[1] == d[1])
 
     for key in sorted(set(book_d.get('ahtbrand', {})) | set(db_d.get('ahtbrand', {}))):
         b = book_d['ahtbrand'].get(key); d = db_d['ahtbrand'].get(key)
-        ok = (b is not None and d is not None and _close(b[0], d[0], DTOL['ahtbrand']) and b[1] == d[1])
-        put('daily_ahtbrand_%s_%s' % (key[1], key[0]), b[0] if b else None, d[0] if d else None, ok)
+        put('daily_ahtbrand_%s_%s' % (key[1], key[0]), b[0] if b else None, d[0] if d else None,
+            b is not None and d is not None and _close(b[0], d[0], DTOL['ahtbrand']))
+        put('daily_ahtbrand_calls_%s_%s' % (key[1], key[0]), b[1] if b else None, d[1] if d else None,
+            b is not None and d is not None and b[1] == d[1])
 
     for key in sorted(set(book_d.get('gca', {})) | set(db_d.get('gca', {}))):
         b = book_d['gca'].get(key); d = db_d['gca'].get(key)
@@ -379,14 +383,15 @@ def compare_daily(book_d, db_d):
 
     for day in sorted(set(book_d.get('wf', {})) | set(db_d.get('wf', {}))):
         b = book_d['wf'].get(day); d = db_d['wf'].get(day)
-        ok = (b is not None and d is not None and all(_close(b[i], d[i], DTOL['wf']) for i in range(3)))
-        put('daily_wf_' + day, b[0] if b else None, d[0] if d else None, ok)
+        for i, col in enumerate(('adh', 'conf', 'abs')):
+            put('daily_wf_%s_%s' % (col, day), b[i] if b else None, d[i] if d else None,
+                b is not None and d is not None and _close(b[i], d[i], DTOL['wf']))
 
     for day in sorted(set(book_d.get('wa', {})) | set(db_d.get('wa', {}))):
         b = book_d['wa'].get(day); d = db_d['wa'].get(day)
-        ok = (b is not None and d is not None and _close(b[0], d[0], DTOL['wa_ans'])
-              and _close(b[1], d[1], DTOL['wa_fr']) and _close(b[2], d[2], DTOL['wa_rp']))
-        put('daily_wa_' + day, b[0] if b else None, d[0] if d else None, ok)
+        for i, (col, tol) in enumerate((('ans', 'wa_ans'), ('fr', 'wa_fr'), ('rp', 'wa_rp'))):
+            put('daily_wa_%s_%s' % (col, day), b[i] if b else None, d[i] if d else None,
+                b is not None and d is not None and _close(b[i], d[i], DTOL[tol]))
     return out, bad
 
 def _want(name, cards):
