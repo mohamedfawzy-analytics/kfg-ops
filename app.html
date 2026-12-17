@@ -1170,7 +1170,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     for(var i = 0; i < els.length; i++){
       var v = sp[els[i].getAttribute('data-span')];
       if(!v) continue;
-      var t = els[i].textContent;
+      if(!els[i].getAttribute('data-tpl')) els[i].setAttribute('data-tpl', els[i].textContent);
+      var t = els[i].getAttribute('data-tpl');   /* always start from the original label, never from an already-stripped one */
       els[i].textContent = RX.test(t) ? t.replace(RX, v) : v;
     }
     /* no card carries a date label: drop the range, keep whatever else the label said */
