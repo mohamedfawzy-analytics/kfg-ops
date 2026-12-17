@@ -1398,10 +1398,8 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
       try{ document.dispatchEvent(new Event('kfg-data')); }catch(e){}
       window.__liveAt = new Date().toISOString();
       document.documentElement.setAttribute('data-live', 'on');
-      stamp('Updated ' + clock(window.__liveAt));
-      lastPull().then(function(lp){
-        if(lp) stamp('Last pull ' + clock(lp.at) + (lp.ok ? '' : ' \u00b7 failed'), lp.ok ? undefined : 'bad');
-      });
+      LAST_ROWS = res;
+      stampData();
       return true;
     });
   }
@@ -1431,41 +1429,29 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
     b.style.opacity = on ? '.55' : '';
     b.textContent = on ? '\u21bb Updating\u2026' : '\u21bb Refresh';
   }
-  /* the stamp follows the data itself: the newest write time across the tables this
-     screen reads, never a separate log row. If a table has no such column it drops out;
-     if none of them answers, the caller falls back to the read time. */
-  var STAMP_TABLES = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte',
-                      'daily_brand_metrics','daily_agent_brand_metrics',
-                      'daily_agent_workforce','daily_op_metrics'];
-  function lastPull(){
-    return Promise.all(STAMP_TABLES.map(function(t){
-      return fetch(U + '/rest/v1/' + t + '?select=created_at&order=created_at.desc&limit=1',
-                   { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-        .then(function(r){ return r.ok ? r.json() : []; })
-        .then(function(j){ return (j && j[0] && j[0].created_at) || null; })
-        .catch(function(){ return null; });
-    })).then(function(list){
-      var max = null;
-      for(var i = 0; i < list.length; i++){
-        var v = list[i];
-        if(v && (!max || new Date(v) > new Date(max))) max = v;
+  /* the stamp follows the data itself: the newest created_at across the rows this page
+     actually loaded (every table is read with select=*), never a separate log row.
+     If the rows carry no such column the caller falls back to the read time. */
+  var LAST_ROWS = null;
+  function stampData(){
+    var newest = null, rows, c;
+    if(LAST_ROWS){
+      for(var t = 0; t < LAST_ROWS.length; t++){
+        rows = LAST_ROWS[t] || [];
+        for(var r = 0; r < rows.length; r++){
+          c = rows[r] && rows[r].created_at;
+          if(c && (!newest || new Date(c) > new Date(newest))) newest = c;
+        }
       }
-      if(!max) return null;
-      var at = new Date(max);
-      return { ok: true, at: at, mins: Math.round((Date.now() - at.getTime()) / 60000) };
-    });
+    }
+    if(newest) stamp('Last pull ' + clock(newest));
+    else stamp('Updated ' + clock(window.__liveAt || new Date().toISOString()));
   }
   function refreshNow(){
     busy(true);
     stamp('Reading the latest numbers\u2026');
-    Promise.all([load(), lastPull()]).then(function(res){
-      var lp = res[1];
-      if(lp){
-        stamp('Last pull ' + clock(lp.at) + (lp.ok ? '' : ' \u00b7 failed'), lp.ok ? undefined : 'bad');
-      } else {
-        stamp('Updated ' + clock(new Date().toISOString()));
-      }
-    }).catch(function(){ stamp('Could not read the numbers', 'bad'); })
+    load().then(function(){ stampData(); })
+      .catch(function(){ stamp('Could not read the numbers', 'bad'); })
       .then(function(){ busy(false); });
   }
   var rb = document.getElementById('refresh');
