@@ -1173,6 +1173,13 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var t = els[i].textContent;
       els[i].textContent = RX.test(t) ? t.replace(RX, v) : v;
     }
+    /* no card carries a date label: drop the range, keep whatever else the label said */
+    var RX2 = /\s*[\u00b7|]\s*\d{1,2}\s*[\u2013-]\s*\d{1,2}\s+[A-Za-z]{3}(\s+\d{4})?/;
+    for(var k = 0; k < els.length; k++){
+      var t2 = els[k].textContent.replace(RX2, '').replace(/^[\s\u00b7|-]+|[\s\u00b7|-]+$/g, '');
+      if(!t2){ els[k].style.display = 'none'; }
+      else { els[k].textContent = t2; }
+    }
   }
 
 /* ---- everything above, wired to the rows it belongs to ---- */
