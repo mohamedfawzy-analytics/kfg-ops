@@ -45,7 +45,7 @@ for r in rows[1:]:
         con.run("""update daily_whatsapp_metrics set assigned=:asg, answered=:ans, abandoned=:ab,
             first_response_sec_total=:frt, avg_first_response_sec=:afr, agent_respond_sec_total=:art,
             avg_agent_respond_sec=:aar, extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb)
-            where id=cast(:id as uuid)""",
+            where id=cast(:id as bigint)""",
             asg=r[iAsg], ans=r[iAns], ab=r[iAb], frt=r[iTFR], afr=r[iAFR], art=r[iTAR], aar=r[iAAR],
             ex=json.dumps(extra), id=row)
         upd+=1
