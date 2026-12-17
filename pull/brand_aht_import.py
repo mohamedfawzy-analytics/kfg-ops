@@ -2,9 +2,9 @@ import sys, datetime, collections
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import openpyxl, gate, ahtsrc
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 PREFIX={'PH':'PH','BK':'BK','Sub':'SW','TB':'TB','KB':'KB&FF','FF':'KB&FF','APB':'APB'}
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
+D1, D2 = gate.window(wb)
 per=collections.defaultdict(lambda:[0.0,0])
 for r in wb['AHT'].iter_rows(min_row=2, values_only=True):
     if not hasattr(r[1],'date'): continue
