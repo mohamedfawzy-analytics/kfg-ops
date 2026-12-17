@@ -172,3 +172,11 @@ button.primary[disabled]{opacity:.6;cursor:default}
   .qrow{grid-template-columns:repeat(3,minmax(0,1fr))}
   .login-card{padding:24px 20px 20px}
 }
+
+/* sign-in card surface: one solid colour, clean border and shadow, no glow bleed (owner request) */
+.login-card{background:#fffdf9;border:1px solid #e6dac6;
+  box-shadow:0 18px 40px rgba(3,8,16,.45),0 2px 6px rgba(3,8,16,.28)}
+.login-card:hover,.login-card:focus-within{border-color:#e6dac6;
+  box-shadow:0 18px 40px rgba(3,8,16,.45),0 2px 6px rgba(3,8,16,.28)}
+.login-card > .ring{display:none}
+.login-card.ok{border-color:#00e57e}
