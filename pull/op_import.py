@@ -2,8 +2,8 @@ import sys, datetime, json, collections
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import openpyxl, gate
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
+D1, D2 = gate.window(wb)
 if 'OP_Mistak' not in wb.sheetnames:
     print('no OP_Mistak sheet in the workbook: no data, nothing to import'); raise SystemExit(0)
 rows=list(wb['OP_Mistak'].iter_rows(values_only=True))[1:]
