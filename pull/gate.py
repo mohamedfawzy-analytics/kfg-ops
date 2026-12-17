@@ -15,7 +15,7 @@ import ahtsrc
 
 PW_PATH = '/home/sandbox/.vault/supabase-kfg-ops-db-password-dc48c6/password'
 DB = dict(user='postgres.lwoysbznsqjebkwpwjvb', host='aws-0-eu-west-1.pooler.supabase.com',
-          port=6543, database='postgres')
+          port=5432, database='postgres')  # session pooler: the transaction pooler (6543) drops pg8000's prepared statements once jobs run in parallel
 
 def batched(con, table, cols, rows, idcast='bigint', chunk=300):
     """Apply many row updates in a few statements instead of one per row.
