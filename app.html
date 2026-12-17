@@ -1,4 +1,5 @@
 <html lang="en" data-theme="light"><head>
+<script>try{var _t=localStorage.getItem("kfg_theme");if(_t==="dark"||_t==="light"){document.documentElement.setAttribute("data-theme",_t);}}catch(e){}</script>
 <!-- no client-side Google grant: the scheduled pull owns every write -->
 
 <meta charset="utf-8">
@@ -361,6 +362,7 @@
     
     <div class="userchip"><div class="avatar" id="avatar">V</div><div><b id="uname">Visitor</b><span id="urole">visitor</span></div></div>
     
+    <button class="signout" id="themeBtn" title="Switch between the light and dark theme">☾ Dark</button>
     <button class="signout" id="refresh" title="Reload the numbers from the workbook">↻ Refresh</button>
     <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password" style="display: none;">Account</button>
@@ -867,6 +869,32 @@
   var S = null;
   try{ S = JSON.parse(localStorage.getItem('kfg_session') || 'null'); }catch(e){ S = null; }
   if(!S || !S.access_token){ location.replace('index.html'); return; }
+
+  /* the chip follows the signed-in user's own profile row, never the markup */
+  function chipProfile(name, role){
+    var un = document.getElementById('uname'), ur = document.getElementById('urole'), av = document.getElementById('avatar');
+    if(un && name) un.textContent = name;
+    if(ur) ur.textContent = role ? role.replace(/_/g, ' ') : 'no profile';
+    if(av && name){
+      var ini = name.trim().split(/[\s._@-]+/).filter(Boolean).slice(0, 2)
+        .map(function(w){ return w.charAt(0).toUpperCase(); }).join('');
+      if(ini) av.textContent = ini;
+    }
+    var b = document.getElementById('acctBtn');
+    if(b) b.style.display = (role && role !== 'visitor') ? '' : 'none';
+  }
+  (function(){
+    var em = (S.user && S.user.email) || '';
+    if(!em) return;
+    fetch(U + '/rest/v1/app_users?select=display_name,role&email=eq.' + encodeURIComponent(em) + '&limit=1',
+          { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(rows){
+        var p = rows && rows[0];
+        chipProfile((p && p.display_name) || em.split('@')[0], (p && p.role) || '');
+      })
+      .catch(function(){});
+  })();
 
 
   function api(path, off){
@@ -1911,8 +1939,8 @@
   + '@media (max-width:760px){#v-wbr{padding:0 2px}}'
   + '#v-wbr .wbrgrid{grid-template-columns:1fr}'
   + '#v-wbr .wbrside{display:none}'
-  + '#wbrStage{padding:8px;background:#0b1220;border:1px solid var(--line);border-radius:14px;overflow:hidden}'
-  + '#wbrFrame{width:100%;border:0;display:block;background:#0b1220;border-radius:10px}';
+  + '#wbrStage{padding:8px;background:#f7f3ea;border:1px solid var(--line);border-radius:14px;overflow:hidden}'
+  + '#wbrFrame{width:100%;border:0;display:block;background:#f7f3ea;border-radius:10px}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function size(){
@@ -2182,5 +2210,102 @@ document.addEventListener('click', function(e){
   }
   window.__countUp = run;
   requestAnimationFrame(function(){ requestAnimationFrame(run); });
+})();
+</script>
+
+<script>
+/* light / dark switch, remembered on this device */
+(function(){
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  function label(){
+    if(!btn) return;
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '\u2600 Light' : '\u263e Dark';
+    btn.title = dark ? 'Switch to the light theme' : 'Switch to the dark theme';
+  }
+  function set(t){
+    root.setAttribute('data-theme', t);
+    try{ localStorage.setItem('kfg_theme', t); }catch(e){}
+    label();
+  }
+  if(btn){
+    label();
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      set(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  }
+})();
+
+/* Account: change your own password. Shown for his accounts, hidden for the visitor. */
+(function(){
+  var btn = document.getElementById('acctBtn');
+  var pop = document.getElementById('acctPop');
+  var msg = document.getElementById('acctMsg');
+  var save = document.getElementById('acctSave');
+  if(!btn || !pop || !save) return;
+  function say(t, ok){
+    if(!msg) return;
+    msg.textContent = t;
+    msg.style.color = ok ? '#1f7a44' : '#c0392b';
+  }
+  btn.addEventListener('click', function(e){
+    e.preventDefault();
+    pop.classList.toggle('hidden');
+    if(!pop.classList.contains('hidden')){
+      var c = document.getElementById('acctCur'); if(c) c.focus();
+    }
+  });
+  document.addEventListener('click', function(e){
+    if(pop.classList.contains('hidden')) return;
+    if(pop.contains(e.target) || e.target === btn) return;
+    pop.classList.add('hidden');
+  });
+  save.addEventListener('click', function(){
+    var cur = (document.getElementById('acctCur') || {}).value || '';
+    var n1 = (document.getElementById('acctNew') || {}).value || '';
+    var n2 = (document.getElementById('acctNew2') || {}).value || '';
+    var sess = null;
+    try{ sess = JSON.parse(localStorage.getItem('kfg_session') || 'null'); }catch(e){}
+    var email = sess && sess.user && sess.user.email;
+    var cfg = window.KFG_CONFIG || {};
+    var U = cfg.supabaseUrl, K = cfg.publishableKey;
+    if(!email || !U){ say('No signed-in session on this page.', false); return; }
+    if(!cur){ say('Enter your current password.', false); return; }
+    if(n1.length < 6){ say('The new password needs at least 6 characters.', false); return; }
+    if(n1 !== n2){ say('The two new passwords do not match.', false); return; }
+    save.disabled = true;
+    say('Checking the current password\u2026', true);
+    fetch(U + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: K, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: cur })
+    }).then(function(r){
+      if(!r.ok) throw { status: r.status };
+      return r.json();
+    }).then(function(tok){
+      say('Saving the new password\u2026', true);
+      return fetch(U + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { apikey: K, Authorization: 'Bearer ' + tok.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: n1 })
+      });
+    }).then(function(r){
+      if(!r.ok) throw { status: r.status };
+      return r.json();
+    }).then(function(){
+      say('Password changed. Use the new one next time you sign in.', true);
+      ['acctCur', 'acctNew', 'acctNew2'].forEach(function(id){
+        var el = document.getElementById(id); if(el) el.value = '';
+      });
+      save.disabled = false;
+    }).catch(function(err){
+      var s = (err && err.status) || 0;
+      if(s === 400 || s === 401) say('The current password is not right.', false);
+      else say('Could not change the password' + (s ? ' (' + s + ')' : '') + '.', false);
+      save.disabled = false;
+    });
+  });
 })();
 </script>
