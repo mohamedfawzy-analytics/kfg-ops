@@ -1,10 +1,16 @@
 name: kfg-wbr
 
-# Weekly deck pull: KFG_WBR_Data.xlsx -> wbr_blocks / wbr_meta, then the deck
-# itself (deck2.html), rebuilt from that same workbook in the same run.
+# Weekly deck pull: KFG_WBR_Data.xlsx -> the deck itself, rebuilt from that same
+# workbook in the same run and published into public.wbr_deck, where only the
+# accounts on its access list can read it.
 # Separate from kfg-pull on purpose: this job never writes a daily_* table and
 # never touches the dashboard's numbers or its pull.
 on:
+  # Every 30 minutes, so a workbook he saves in Drive reaches the published deck
+  # on its own. The build is deterministic and the publish step compares md5s, so
+  # a run where the workbook has not changed commits nothing and costs a minute.
+  schedule:
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       workbook_id:
@@ -17,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   wbr:
@@ -62,14 +68,6 @@ jobs:
           echo "::error title=WBR fetch failed::three attempts to fetch KFG_WBR_Data.xlsx failed"
           exit 1
 
-      - name: Deck blocks
-        env:
-          KFG_XL: /tmp/WBR.xlsx
-          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
-          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
-          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
-        run: cd pull && python wbr_import.py
-
       # ---- the deck itself, from the same downloaded workbook ----
       - name: Cut the slide blocks out of the workbook
         run: python wbr/extract.py /tmp/WBR.xlsx /tmp/wbr_slides.json
@@ -93,34 +91,34 @@ jobs:
           fi
           echo "deck_md5=$A" >> "$GITHUB_ENV"
 
-      - name: Publish deck2.html when it changed
-        run: |
-          OLD=""
-          if [ -f deck2.html ]; then OLD=$(md5sum deck2.html | cut -d' ' -f1); fi
-          echo "deck2.html in the repo: ${OLD:-none}"
-          echo "built deck:             $deck_md5"
-          if [ "$deck_md5" = "$OLD" ]; then
-            echo "deck2.html is unchanged - nothing committed"
-            exit 0
-          fi
-          cp /tmp/deck_a.html deck2.html
-          git config user.name "kfg-wbr"
-          git config user.email "kfg-wbr@users.noreply.github.com"
-          git add deck2.html
-          git commit -m "deck2.html: rebuilt from KFG_WBR_Data.xlsx ($deck_md5)"
-          for attempt in 1 2 3; do
-            if git push; then echo "pushed on attempt $attempt"; exit 0; fi
-            echo "::warning::push attempt $attempt failed"
-            sleep 5
-            git pull --rebase
-          done
-          echo "::error title=Push failed::could not push the rebuilt deck2.html"
-          exit 1
+      # The deck is published into the database, not into this public repo: the
+      # table carries its own access list, so only an account he has given the
+      # deck to can read a byte of it.
+      - name: Publish the deck behind the access list
+        env:
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: python pull/wbr_publish.py /tmp/deck_a.html KFG_WBR_Data.xlsx
+
+      # The deck is already built and published above. These two only write the
+      # wbr_* blocks and the pull-log row, and neither may gate the deck: the
+      # deck's own source is the workbook, not the dashboard's database.
+      - name: Deck blocks
+        if: always()
+        continue-on-error: true
+        env:
+          KFG_XL: /tmp/WBR.xlsx
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: cd pull && python wbr_import.py
 
       # the pull log is the proof: this run must appear with source = 'wbr'
       # and the kfg-pull rows must be untouched
       - name: Log the run
         if: always()
+        continue-on-error: true
         env:
           KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
           KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
