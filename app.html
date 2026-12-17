@@ -588,7 +588,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   <section id="v-am" class="view hidden">
     <div class="amhead">
       <label for="amSelect">Account manager</label>
-      <select id="amSelect"><option value="ce761802-74b2-4ebc-ac5d-4c81577a5d20">Ashraf Ramadan Saber Hassan</option><option value="07ae3053-4b27-44da-bae6-b1d598b7383f">Amgad Kamal Gad</option></select>
+      <select id="amSelect"><option value="">Loading…</option></select>
       <span class="amhint" id="amHint"></span>
     </div>
     <div class="kpis" id="akpis" style="grid-template-columns: repeat(5, minmax(0px, 1fr));">
@@ -640,11 +640,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint"></span></div>
       <div class="tscroll"><table class="tbl"><thead><tr><th style="min-width:120px">Team leader</th><th style="min-width:230px">AHT by brand</th><th style="min-width:230px">GCA by brand</th><th class="r" style="min-width:90px">Absence count</th><th class="r" style="min-width:90px">Adherence</th><th class="r" style="min-width:100px">Conformance</th></tr></thead>
-      <tbody id="amTlBody"><tr><td>Employee</td><td><div class="chips"><span class="chip ok"><i>BK</i><b>147.0s</b></span><span class="chip bad"><i>KB&amp;FF</i><b>160.0s</b></span><span class="chip bad"><i>PH</i><b>172.8s</b></span><span class="chip bad"><i>SW</i><b>188.5s</b></span><span class="chip bad"><i>TB</i><b>190.0s</b></span></div></td><td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Employee</td><td><div class="chips"><span class="chip bad"><i>PH</i><b>177.2s</b></span><span class="chip bad"><i>BK</i><b>159.2s</b></span></div></td><td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Employee</td><td><div class="chips"><span class="chip bad"><i>BK</i><b>215.9s</b></span><span class="chip bad"><i>PH</i><b>244.6s</b></span><span class="chip bad"><i>TB</i><b>184.8s</b></span><span class="chip bad"><i>KB&amp;FF</i><b>227.0s</b></span></div></td><td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Employee</td><td><div class="chips"><span class="chip bad"><i>BK</i><b>154.4s</b></span><span class="chip bad"><i>KB&amp;FF</i><b>168.5s</b></span><span class="chip bad"><i>PH</i><b>183.0s</b></span><span class="chip bad"><i>SW</i><b>188.4s</b></span><span class="chip bad"><i>TB</i><b>206.8s</b></span></div></td><td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr></tbody></table></div>
+      <tbody id="amTlBody"></tbody></table></div>
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>GCA by brand</h3><span class="hint" id="agcaHint">Target 100% each</span></div>
@@ -656,7 +652,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   <section id="v-tl" class="view hidden">
     <div class="amhead">
       <label for="tlSelect">Team leader</label>
-      <select id="tlSelect"><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="">Employee</option><option value="TL-YOUSSEF-ESSAM">Youssef Essam Tadrous · TL-YOUSSEF-ESSAM</option></select>
+      <select id="tlSelect"><option value="">Loading…</option></select>
       <span class="amhint" id="tlHint"></span>
     </div>
     <div class="kpis" id="tkpis" style="grid-template-columns: repeat(4, minmax(0px, 1fr));">
@@ -703,71 +699,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Agents under you</h3><span class="hint"></span></div>
       <div class="tscroll"><table class="tbl"><thead><tr><th>Agent</th><th class="r">Offered</th><th class="r">Answered</th><th class="r">PCA</th><th class="r">AHT</th><th>GCA by brand</th><th class="r">Absence</th><th class="r">Addh</th><th class="r">Util</th><th class="r">Occ</th></tr></thead>
-      <tbody id="tlAgentsBody"><tr><td>Manar Taha Mohamed Taha</td><td class="r">841</td><td class="r">841</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">161.3s</td>
-          <td><div class="chips"><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mariam Ehab Salah Eldeen</td><td class="r">522</td><td class="r">522</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">178.4s</td>
-          <td><div class="chips"><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mohamed Montaser Helal Ahmed</td><td class="r">797</td><td class="r">797</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">170.3s</td>
-          <td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nada Elhussien Sayed Abdelwahab</td><td class="r">497</td><td class="r">496</td>
-          <td class="r">99.8%</td><td class="r" style="color:var(--bad);font-weight:600">201.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Joudy Mohamed Maher Hassan</td><td class="r">917</td><td class="r">871</td>
-          <td class="r">95.0%</td><td class="r" style="color:var(--bad);font-weight:600">160.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mahmoud Shalaby Mohamden Shalaby</td><td class="r">482</td><td class="r">482</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">154.1s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mostafa Mohamed Elsayed Elsehrawy</td><td class="r">790</td><td class="r">790</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">192.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Dina Mahmoud Hassan Ahmed</td><td class="r">344</td><td class="r">343</td>
-          <td class="r">99.7%</td><td class="r" style="color:var(--ok);font-weight:600">141.4s</td>
-          <td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Youstina Emad Nagy Youssef</td><td class="r">613</td><td class="r">613</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">153.7s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mona saeed hussien</td><td class="r">619</td><td class="r">619</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">166.0s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nourhan Alaa Ali Mohamed Elalfi</td><td class="r">539</td><td class="r">485</td>
-          <td class="r">90.0%</td><td class="r" style="color:var(--ok);font-weight:600">133.0s</td>
-          <td><div class="chips"><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Roudaina Ahmed Anwar Refaai</td><td class="r">924</td><td class="r">884</td>
-          <td class="r">95.7%</td><td class="r" style="color:var(--ok);font-weight:600">119.4s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nour yasser mohamed</td><td class="r">627</td><td class="r">597</td>
-          <td class="r">95.2%</td><td class="r" style="color:var(--bad);font-weight:600">165.4s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Nourhan ALshazly Abady Ismail</td><td class="r">753</td><td class="r">750</td>
-          <td class="r">99.6%</td><td class="r" style="color:var(--bad);font-weight:600">165.4s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>KB&amp;FF</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span><span class="chip na"><i>TB</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Mariem Ali abdalhamied Ahmed</td><td class="r">1</td><td class="r">1</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--ok);font-weight:600">39.0s</td>
-          <td><div class="chips"><span class="chip na"><i>PH</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr><tr><td>Haneen Tayea Hassan Tayea</td><td class="r">97</td><td class="r">97</td>
-          <td class="r">100.0%</td><td class="r" style="color:var(--bad);font-weight:600">181.8s</td>
-          <td><div class="chips"><span class="chip na"><i>BK</i><b>—</b></span><span class="chip na"><i>PH</i><b>—</b></span><span class="chip na"><i>SW</i><b>—</b></span></div></td>
-          <td class="r">—</td>
-          <td class="r">—</td><td class="r">—</td><td class="r">—</td></tr></tbody></table></div>
+      <tbody id="tlAgentsBody"></tbody></table></div>
     </div>
   </section>
 
@@ -1801,7 +1733,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   /* ---- the tree, straight from the database ---- */
   var agents = [], byId = {}, kids = {}, ams = [], tls = [];
-  var metrics = [], workforce = [], brandAht = [], gcaRows = [];
+  var metrics = [], workforce = [], brandAht = [], gcaRows = [], amRows = [];
 
   function buildTree(){
     byId = {};
@@ -2118,6 +2050,17 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         }
       }
     }
+    if(amSel && amRows.length){
+      var keepAm = amSel.value;
+      amSel.innerHTML = amRows.map(function(m){
+        return '<option value="' + m.id + '">' + (m.name || m.code || m.id) + '</option>';
+      }).join('');
+      if(keepAm){
+        for(var i3 = 0; i3 < amSel.options.length; i3++){
+          if(amSel.options[i3].value === keepAm){ amSel.selectedIndex = i3; break; }
+        }
+      }
+    }
     if(tlSel) tlSel.addEventListener('change', paintTl);
     if(search && agentPick){
       var render = function(){
@@ -2146,9 +2089,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       get('daily_agent_metrics'),
       get('daily_agent_workforce').catch(function(){ return []; }),
       get('daily_agent_brand_metrics').catch(function(){ return []; }),
-      get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; })
+      get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; }),
+      get('account_managers', '?select=id,name,code&limit=200').catch(function(){ return []; })
     ]).then(function(res){
       agents = res[0]; metrics = res[1]; workforce = res[2]; brandAht = res[3] || []; gcaRows = res[4] || [];
+      amRows = res[5] || [];
       buildTree();
       if(!wired){ wire(); wired = true; }   /* bind the pickers once; a reload must not double-bind them */
       window.__levelOk = true;
