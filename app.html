@@ -1297,7 +1297,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(!wf) return;
     var cells = document.querySelectorAll('.wf4 .g4cell');
     var vals = [wf.adherence, wf.conformance, wf.absenteeism];
-    var axis = [[90, 100], [84, 100], [0, 10]];
+    var axis = [[90, 100], [94, 100], [0, 10]];   /* each axis is the pair of numbers printed under that gauge */
     for(var i = 0; i < cells.length && i < vals.length; i++){
       var v = vals[i]; if(v === null || v === undefined) continue;
       var t = cells[i].querySelector('text');
