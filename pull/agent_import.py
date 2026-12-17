@@ -49,6 +49,7 @@ have={}
 for r in con.run("select metric_date::text, agent_id::text, id::text from daily_agent_metrics"):
     have[(r[0], r[1])] = r[2]
 ins=0; upd=0; miss=0
+upd_rows=[]
 for (d,login),v in sorted(perf.items()):
     uid=amap.get(login)
     if not uid: miss+=1; continue
@@ -56,11 +57,8 @@ for (d,login),v in sorted(perf.items()):
     a2=AHTMAP.get((d,str(login)),[0,0])
     row=have.get((str(d), str(uid)))
     if row:
-        con.run("""update daily_agent_metrics set calls_offered=:off, calls_answered=:ans, talk_time_sec=:talk,
-            hold_time_sec=:hold, logged_in_sec=:logged, aht_talk_sec=:talk2, aht_calls=:ans2,
-            extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as bigint)""",
-            off=int(v['off']), ans=int(v['ans']), talk=int(v['talk']), hold=int(hold.get((d,login),0.0)),
-            logged=int(v['logged']), talk2=int(a2[0]), ans2=int(a2[1]), ex=json.dumps(extra), id=row)
+        upd_rows.append((row, int(v['off']), int(v['ans']), int(v['talk']), int(hold.get((d,login),0.0)),
+                         int(v['logged']), int(a2[0]), int(a2[1]), json.dumps(extra)))
         upd+=1
     else:
         con.run("""insert into daily_agent_metrics(metric_date, agent_id, queue, calls_offered, calls_answered,
@@ -69,6 +67,10 @@ for (d,login),v in sorted(perf.items()):
             d=str(d), a=uid, off=int(v['off']), ans=int(v['ans']), talk=int(v['talk']), hold=int(hold.get((d,login),0.0)),
             logged=int(v['logged']), talk2=int(a2[0]), ans2=int(a2[1]), ex=json.dumps(extra))
         ins+=1
+gate.batched(con, 'daily_agent_metrics',
+             [('calls_offered','int'),('calls_answered','int'),('talk_time_sec','int'),('hold_time_sec','int'),
+              ('logged_in_sec','int'),('aht_talk_sec','int'),('aht_calls','int'),('extra','jsonb')],
+             upd_rows, idcast='bigint')
 print('agent table: inserted', ins, 'updated', upd, 'unmatched logins', miss)
 print(con.run("select min(metric_date), max(metric_date), count(*) from daily_agent_metrics"))
 print(con.run("select sum(calls_offered), sum(calls_answered), round(sum(aht_talk_sec)/nullif(sum(aht_calls),0),1) from daily_agent_metrics where metric_date between '2026-12-01' and '2026-12-15'"))
