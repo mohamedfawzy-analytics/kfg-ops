@@ -431,7 +431,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="userchip"><div class="avatar" id="avatar">V</div><div><b id="uname">Visitor</b><span id="urole">visitor</span></div></div>
     
     <button class="signout" id="themeBtn" title="Switch between the light and dark theme">☾ Dark</button>
-    <button class="signout" id="refresh" title="Reload the numbers from the workbook">↻ Refresh</button>
+    <button class="signout" id="refresh" title="Re-read the numbers from the database">↻ Refresh</button>
     <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password" style="display: none;">Account</button>
     <button class="signout" id="signout">Sign out</button>
@@ -1549,8 +1549,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       }
     }
     var when = newest ? whenLabel(newest) : whenLabel(window.__liveAt || new Date().toISOString());
-    if(newest) stamp('Last pull ' + when);
-    else stamp('Updated ' + when);
+    var cover = '';
+    var days = window.__KFG_DAYS_AVAIL || [];
+    if(days.length) cover = 'Data covers ' + days[0] + ' to ' + days[days.length - 1] + '  \u00b7  ';
+    if(newest) stamp(cover + 'data written ' + when);
+    else stamp(cover + 'read ' + when);
     var foot = document.getElementById('footright');
     if(foot) foot.textContent = 'Numbers as of the last write ' + when + ' \u00b7 KFG-Raw Data-Dec 26.xlsx';
   }
@@ -1679,7 +1682,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       absence: abs, people: ids.length,
       occ: (t2 + idle) ? 100 * t2 / (t2 + idle) : null,
       util: logged ? 100 * (logged - notready) / logged : null,
-      gca: gcaOf(ids).overall
+      gca: (function(){ var g = gcaOf(ids); return g.overall; })(),
+      gcaBrands: gcaOf(ids).brands
     };
   }
   function fillKpis(container, d){
@@ -1702,9 +1706,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       } else if(lab.indexOf('conformance') >= 0){
         v.textContent = d.conformance === null ? '\u2014' : p2(d.conformance);
       } else if(lab.indexOf('gca') >= 0){
-        v.innerHTML = d.gca === null || d.gca === undefined ? '<span class="naText">not attributed</span>'
-          : '<span style="color:' + (d.gca >= 100 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:600">' + p2(d.gca) + '</span>';
-        if(f) f.textContent = d.gca === null || d.gca === undefined ? 'no agent column for these orders' : 'target 100% \u00b7 all orders attributed';
+        var gb = d.gcaBrands || {}, gk = Object.keys(gb).sort(function(a, b){ return gb[b] - gb[a]; });
+        v.innerHTML = gk.length ? '<span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">' + gk.map(function(k){
+            var ok = gb[k] >= 100;
+            return '<span style="font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;border:1px solid '
+              + (ok ? '#bfe8d2' : '#f6cfc7') + ';background:' + (ok ? '#e6f7ee' : '#fdecea') + ';color:'
+              + (ok ? '#137a4f' : '#a8321f') + '">' + k + ' ' + p2(gb[k]) + '%</span>';
+          }).join('') + '</span>'
+          : '<span class="naText">not attributed</span>';
+        if(f) f.textContent = gk.length ? 'target 100% per brand' : 'no agent column for these orders';
       } else if(lab.indexOf('absence') >= 0){
         v.textContent = String(d.absence);
       }
