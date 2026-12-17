@@ -1,0 +1,57 @@
+name: kfg-wbr
+
+# Weekly deck pull: KFG_WBR_Data -> wbr_blocks / wbr_meta.
+# Separate from kfg-pull on purpose: this job never writes a daily_* table and
+# never touches the dashboard's numbers or its pull.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: kfg-wbr
+  cancel-in-progress: false
+
+jobs:
+  wbr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      - name: Fetch the WBR workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_wbr.py /tmp/WBR.xlsx; then
+              echo "wbr workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::wbr fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=WBR fetch failed::three attempts to fetch KFG_WBR_Data failed"
+          exit 1
+
+      - name: Deck blocks
+        env:
+          KFG_XL: /tmp/WBR.xlsx
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: cd pull && python wbr_import.py
+
+      # the pull log is the proof: this run must appear with source = 'wbr'
+      # and the kfg-pull rows must be untouched
+      - name: Log the run
+        if: always()
+        env:
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+          KFG_OK: ${{ job.status == 'success' }}
+        run: cd pull && python wbr_log.py
