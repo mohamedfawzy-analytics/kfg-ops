@@ -3,6 +3,11 @@ name: kfg-pull
 # Scheduled pull of the KFG workbook into the dashboard tables.
 # Only schedule and manual dispatch: no pull-request triggers, so a fork can
 # never reach the repository secrets.
+#
+# One job per table, each with its own timeout. A table that is slow or fails
+# can only fail itself: it cannot hold the other six back, and it cannot run
+# the whole pull into the job limit and leave the tables half written. That is
+# what happened when every table shared one 15 minute job.
 on:
   schedule:
     # Backstop only: the real schedule is Supabase pg_cron calling the
@@ -14,10 +19,16 @@ concurrency:
   group: kfg-pull
   cancel-in-progress: false
 
+env:
+  KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+  KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+  KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+
 jobs:
-  pull:
+  agent:
+    name: Agent table
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,7 +39,7 @@ jobs:
 
       # The Drive fetch goes through the kfg-pull function, which can answer
       # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the whole pull failed.
+      # failing, so a transient blip does not mark the table failed.
       - name: Fetch the workbook from Drive
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
@@ -44,62 +55,230 @@ jobs:
           echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
           exit 1
 
-      # Each table is its own step with if: always(), so one importer failing
-      # never skips the other five - that is how a table ends up a day behind.
-      - name: Agent table
-        id: agent
-        if: always()
-        continue-on-error: true
-        env: &dbenv
+      - name: Import
+        env:
           KFG_XL: /tmp/KFG.xlsx
-          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
-          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
-          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
         run: cd pull && python agent_import.py
-      - name: WhatsApp table
-        id: wa
-        if: always()
-        continue-on-error: true
-        env: *dbenv
+
+  wa:
+    name: WhatsApp table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
         run: cd pull && python wa_import.py
-      - name: Queue FTE table
-        id: fte
-        if: always()
-        continue-on-error: true
-        env: *dbenv
+
+  fte:
+    name: Queue FTE table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
         run: cd pull && python fte_import.py
-      - name: Operators and cost
-        id: op
-        if: always()
-        continue-on-error: true
-        env: *dbenv
+
+  op:
+    name: Operators and cost
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
         run: cd pull && python op_import.py
-      - name: AHT by brand
-        id: brandaht
-        if: always()
-        continue-on-error: true
-        env: *dbenv
+
+  brandaht:
+    name: AHT by brand
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
         run: cd pull && python brand_aht_import.py
-      - name: Brand and GCA rows
-        id: brand
-        if: always()
-        continue-on-error: true
-        env: *dbenv
+
+  brand:
+    name: Brand and GCA rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
         run: cd pull && python import_brand.py /tmp/KFG.xlsx
-      - name: Workforce table
-        id: wf
-        if: always()
-        continue-on-error: true
-        env: *dbenv
+
+  wf:
+    name: Workforce table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
         run: cd pull && python workforce_import.py
 
-      # Still fails the run when a table failed, and still leaves the previous
-      # verified set on the page. The difference is that the failing table is
-      # named in the run annotation, so the email says which one it was.
+  summary:
+    name: Every table reported
+    needs: [agent, wa, fte, op, brandaht, brand, wf]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
       - name: Fail the run if any table failed
-        if: always()
         run: |
-          echo "agent=${{ steps.agent.outcome }} whatsapp=${{ steps.wa.outcome }} fte=${{ steps.fte.outcome }} operators=${{ steps.op.outcome }} aht-brand=${{ steps.brandaht.outcome }} brands=${{ steps.brand.outcome }} workforce=${{ steps.wf.outcome }}"
+          echo "agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} aht-brand=${{ needs.brandaht.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
           bad=0
           while IFS='|' read -r label outcome; do
             if [ "$outcome" != "success" ]; then
@@ -107,12 +286,12 @@ jobs:
               bad=1
             fi
           done <<ROWS
-          Agent|${{ steps.agent.outcome }}
-          WhatsApp|${{ steps.wa.outcome }}
-          Queue FTE|${{ steps.fte.outcome }}
-          Operators and cost|${{ steps.op.outcome }}
-          AHT by brand|${{ steps.brandaht.outcome }}
-          Brand and GCA rows|${{ steps.brand.outcome }}
-          Workforce|${{ steps.wf.outcome }}
+          Agent|${{ needs.agent.result }}
+          WhatsApp|${{ needs.wa.result }}
+          Queue FTE|${{ needs.fte.result }}
+          Operators and cost|${{ needs.op.result }}
+          AHT by brand|${{ needs.brandaht.result }}
+          Brand and GCA rows|${{ needs.brand.result }}
+          Workforce|${{ needs.wf.result }}
           ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
