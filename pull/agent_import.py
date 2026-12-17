@@ -1,10 +1,10 @@
 import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 import openpyxl, datetime, json, collections, pg8000.native as pg
 import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import gate, ahtsrc
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
+D1, D2 = gate.window(wb)
 def secs(v):
     if v is None: return 0.0
     if isinstance(v,(int,float)): return float(v)
@@ -60,5 +60,4 @@ note,bad=gate.finish(con,XL,D1,D2,'daily_agent_metrics','metric_date',['id','met
 if bad: raise SystemExit(1)
 
 # --- reconciliation gate (agent table cards) ---
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 con.close()
