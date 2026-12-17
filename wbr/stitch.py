@@ -18,10 +18,47 @@ import sys
 import build as B
 
 
+MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
+def days():
+    """The dated day rows the workbook's AHT per-interval block actually holds.
+
+    The two interval slides used to carry their day labels and their "1-7 DEC"
+    kicker typed into this file, so a rebuilt deck would have kept December's
+    dates on top of whatever month the workbook moved to. They are read off the
+    workbook's own rows now.
+    """
+    rows = B.block('AHT', 15, 'SLIDES 15 to 17')['rows']
+    out = []
+    for r in rows[2:]:
+        m = re.match(r'\s*(\d{4})-(\d{1,2})-(\d{1,2})', str(r[0] if r else ''))
+        if m:
+            out.append((int(m.group(1)), int(m.group(2)), int(m.group(3))))
+    if not out:
+        raise SystemExit('the AHT per-interval block carries no dated day rows')
+    return out
+
+
+def interval_page(rows, page_no):
+    """One interval slide for the days in `rows`, labelled from the workbook."""
+    labels = ['%d/%d' % (mo, d) for (_y, mo, d) in rows]
+    kicker = 'AHT | PER INTERVAL | %d-%d %s' % (
+        rows[0][2], rows[-1][2], MONTHS[rows[0][1] - 1].upper())
+    return lambda: B.slide_aht_interval(labels, kicker, page_no)
+
+
+def month_label(rows):
+    y, mo, _d = rows[0]
+    return '%s %d' % (MONTHS[mo - 1], y)
+
+
 def jobs():
     """The deck in page order: (file stem, callable returning the slide HTML)."""
+    d = days()
     return [
-        ('s01', B.slide_cover),
+        ('s01', lambda: B.slide_cover(month_label(d))),
         ('s02', B.slide_agenda),
         ('s03', B.slide_summary),
         ('s04', B.slide_scorecard),
@@ -37,12 +74,8 @@ def jobs():
         ('s14', B.slide_aht_brand),
         ('s15', B.slide_aht_brand_month),
         ('s16', B.slide_aht_hour),
-        ('s17', lambda: B.slide_aht_interval(
-            ['12/1', '12/2', '12/3', '12/4', '12/5', '12/6', '12/7'],
-            'AHT | PER INTERVAL | 1-7 DEC', '17')),
-        ('s18', lambda: B.slide_aht_interval(
-            ['12/8', '12/9', '12/10', '12/11', '12/12', '12/13', '12/14'],
-            'AHT | PER INTERVAL | 8-14 DEC', '18')),
+        ('s17', interval_page(d[:7], '17')),
+        ('s18', interval_page(d[7:14], '18')),
         ('s19', lambda: B.slide_divider(2)),
         ('s20', B.slide_gca_month),
         ('s21', lambda: B.slide_divider(3)),

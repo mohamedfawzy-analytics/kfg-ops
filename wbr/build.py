@@ -1660,37 +1660,13 @@ def slide_thanks():
 
 
 if __name__ == '__main__':
-    which = sys.argv[1:] or ['cover', 'agenda', 'summary']
-    jobs = {
-        'cover': ('s01', slide_cover),
-        'agenda': ('s02', slide_agenda),
-        'summary': ('s03', slide_summary),
-        'scorecard': ('s04', slide_scorecard),
-        'div1': ('s05', lambda: slide_divider(0)),
-        'calls': ('s06', slide_calls),
-        'sales': ('s07', slide_sales),
-        'ops': ('s08', slide_ops),
-        'fteweek': ('s09', slide_fte_week),
-        'ftemonth': ('s10', slide_fte_month),
-        'whatsapp': ('s11', slide_whatsapp),
-        'div2': ('s12', lambda: slide_divider(1)),
-        'ahtmonth': ('s13', slide_aht_month),
-        'ahtbrand': ('s14', slide_aht_brand),
-        'ahtbrandmonth': ('s15', slide_aht_brand_month),
-        'ahthour': ('s16', slide_aht_hour),
-        'ahtint1': ('s17', lambda: slide_aht_interval(['12/1', '12/2', '12/3', '12/4', '12/5', '12/6', '12/7'], 'AHT | PER INTERVAL | 1-7 DEC', '17')),
-        'ahtint2': ('s18', lambda: slide_aht_interval(['12/8', '12/9', '12/10', '12/11', '12/12', '12/13', '12/14'], 'AHT | PER INTERVAL | 8-14 DEC', '18')),
-        'div3': ('s19', lambda: slide_divider(2)),
-        'gcamonth': ('s20', slide_gca_month),
-        'div4': ('s21', lambda: slide_divider(3)),
-        'conv': ('s22', slide_conversion),
-        'div5': ('s23', lambda: slide_divider(4)),
-        'qualnov': ('s24', slide_quality_nov),
-        'errbrand': ('s25', slide_error_brand),
-        'errors': ('s26', slide_errors),
-        'thanks': ('s27', slide_thanks),
-    }
-    for w in which:
-        name, fn = jobs[w]
-        write(name, fn())
-        print(shot(name))
+    # The slide list lives in stitch.jobs(), which is what builds deck2.html and
+    # what shots.py renders, so there is one copy of it and the interval slides
+    # take their day labels from the workbook instead of from here.
+    import stitch
+    want = sys.argv[1:]
+    for stem, fn in stitch.jobs():
+        if want and stem not in want:
+            continue
+        write(stem, fn())
+        print(shot(stem))
