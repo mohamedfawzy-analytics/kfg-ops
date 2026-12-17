@@ -60,7 +60,7 @@ after=con.run("select brand, sum(orders), round(sum(sales),2), round(sum(sales)/
 print('after (brand, orders, sales, GCA%)')
 for r in after: print('  ',r)
 # --- gate: every GCA card must equal the workbook's own GCA Target maths ----
-gcards=['gca_'+c for c in sheets]
+gcards=['gca_'+c for c in sheets]+['daily_gca_*','daily_orders_*']
 rows,bad=gate.run(XL, D1, D2, con=con, cards=gcards)
 note=gate.summary(rows,bad)
 print(note)
