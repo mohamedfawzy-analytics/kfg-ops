@@ -498,32 +498,6 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
 .wbrd{font-size:11px;font-weight:800}
 .wbrfoot{font-size:9.5px;font-weight:700;color:var(--ink3);margin-top:3px}
 </style>
-<section class="wbrstrip" id="wbrStrip" aria-label="Weekly Presentation">
-  <div class="wbrtop">
-    <div>
-      <div class="wbrk"><i></i>Weekly Presentation</div>
-      <div class="wbrsub" id="wbrSub">—</div>
-    </div>
-    <button type="button" class="wbrgo" id="wbrGo">View Details</button>
-  </div>
-  <div class="wbrrow">
-    <div class="wbrcell">
-      <div class="wbrlab">AHT · seconds, lower is better</div>
-      <div class="wbrval"><b id="wbrAhtV">—</b><span class="wbrd" id="wbrAhtD">—</span></div>
-      <div class="wbrfoot" id="wbrAhtF">—</div>
-    </div>
-    <div class="wbrcell">
-      <div class="wbrlab">GCA · weakest brand</div>
-      <div class="wbrval"><b id="wbrGcaV">—</b><span class="wbrd" id="wbrGcaD">—</span></div>
-      <div class="wbrfoot" id="wbrGcaF">—</div>
-    </div>
-    <div class="wbrcell">
-      <div class="wbrlab">FTE · all queues</div>
-      <div class="wbrval"><b id="wbrFteV">—</b><span class="wbrd" id="wbrFteD">—</span></div>
-      <div class="wbrfoot" id="wbrFteF">—</div>
-    </div>
-  </div>
-</section>
         <div class="kpis" id="wakpis" style="margin-top:13px;grid-template-columns:repeat(3,minmax(0,1fr))">
     <section class="card kpi">
       <div class="kmain">
@@ -1187,79 +1161,13 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
     }
   }
 
-  /* ---- Weekly Presentation strip: W1 / W2 / MTD from the same daily rows ---- */
-  function renderWeekly(res){
-    var A = res[0] || [], F = res[2] || [];
-    function wk(lo, hi){
-      var t = 0, c = 0, p = 0, w = 0, i, d, day;
-      for(i = 0; i < A.length; i++){
-        d = A[i].metric_date; if(!d) continue;
-        day = Number(d.slice(8)); if(day < lo || day > hi) continue;
-        t += num(A[i].aht_talk_sec); c += num(A[i].aht_calls);
-      }
-      for(i = 0; i < F.length; i++){
-        d = F[i].metric_date; if(!d) continue;
-        day = Number(d.slice(8)); if(day < lo || day > hi) continue;
-        p += num(F[i].fte_pct) * num(F[i].required_fte); w += num(F[i].required_fte);
-      }
-      return {aht: c ? t / c : null, fte: w ? p / w : null};
-    }
-    var w1 = wk(1, 7), w2 = wk(8, 14), mtd = wk(1, 15);
-    function set(id, txt, color){
-      var el = document.getElementById(id);
-      if(!el) return;
-      el.textContent = txt;
-      if(color) el.style.color = color;
-    }
-    function delta(cur, prev, unit, lowerBetter){
-      if(cur === null || prev === null) return {t: '\u2014', c: 'var(--ink3)'};
-      var d = cur - prev, flat = Math.abs(d) < (unit === 's' ? 0.05 : 0.005), up = d > 0;
-      var good = lowerBetter ? !up : up;
-      var mag = Math.abs(d).toFixed(unit === 's' ? 1 : 2) + (unit === 's' ? 's' : ' pt');
-      return {t: flat ? 'no change' : (up ? '\u25b2 +' : '\u25bc \u2212') + mag,
-              c: flat ? 'var(--ink3)' : (good ? 'var(--ok)' : 'var(--bad)')};
-    }
-    var a = delta(w2.aht, w1.aht, 's', true), f = delta(w2.fte, w1.fte, 'pt', false);
-    set('wbrAhtV', w2.aht === null ? '\u2014' : s1(w2.aht));
-    set('wbrAhtD', a.t, a.c);
-    set('wbrAhtF', 'W1 ' + (w1.aht === null ? '\u2014' : s1(w1.aht)) + ' \u00b7 W2 ' + (w2.aht === null ? '\u2014' : s1(w2.aht)) + ' \u00b7 MTD ' + (mtd.aht === null ? '\u2014' : s1(mtd.aht)));
-    set('wbrFteV', w2.fte === null ? '\u2014' : p2(w2.fte));
-    set('wbrFteD', f.t, f.c);
-    set('wbrFteF', 'W1 ' + (w1.fte === null ? '\u2014' : p2(w1.fte)) + ' \u00b7 W2 ' + (w2.fte === null ? '\u2014' : p2(w2.fte)) + ' \u00b7 MTD ' + (mtd.fte === null ? '\u2014' : p2(mtd.fte)));
-
-    var brands = [], at = 0, b;
-    for(b in GCA_SHEET){
-      if(b === 'period') continue;
-      brands.push([b, GCA_SHEET[b]]);
-      if(GCA_SHEET[b] >= GCA_TARGET) at++;
-    }
-    brands.sort(function(x, y){ return x[1] - y[1]; });
-    set('wbrGcaV', brands.length ? brands[0][0] + ' ' + p2(brands[0][1]) : '\u2014');
-    set('wbrGcaD', '\u2014');
-    set('wbrGcaF', 'no weekly GCA in the sheet \u00b7 MTD ' + at + ' of ' + brands.length + ' at target');
-
-    var ds = [];
-    for(var k = 0; k < A.length; k++) if(A[k].metric_date) ds.push(A[k].metric_date);
-    ds.sort();
-    if(ds.length){
-      set('wbrSub', 'Reporting period ' + spanOf([ds[0], ds[ds.length - 1]]) + ' ' + ds[ds.length - 1].slice(0, 4)
-                  + ' \u00b7 Week 2 (8\u201314 Dec) vs Week 1 (1\u20137 Dec)');
-    }
-    var go = document.getElementById('wbrGo');
-    if(go && !go.getAttribute('data-wired')){
-      go.setAttribute('data-wired', '1');
-      go.onclick = function(){ var t = document.getElementById('wbrBtn'); if(t) t.click(); };
-    }
-  }
-
-  /* ---- everything above, wired to the rows it belongs to ---- */
+/* ---- everything above, wired to the rows it belongs to ---- */
   function renderDerived(d, res){
     renderTrend(res[0] || []);
     renderActivity(res[3] || []);
     renderOps(res[6] || []);
     renderFteSpan(res[2] || []);
     fillSpans(spansOf(res));
-    renderWeekly(res);
     if(d && d.wf && d.wf.conformance !== null && d.wf.conformance !== undefined){
       keyFig('conformance', p2(d.wf.conformance) + ' vs target ' + CONF_TARGET + '%');
     }
@@ -1523,18 +1431,29 @@ html[data-theme="dark"] .dt td{background:transparent !important;color:#E8ECF2 !
     b.style.opacity = on ? '.55' : '';
     b.textContent = on ? '\u21bb Updating\u2026' : '\u21bb Refresh';
   }
+  /* the stamp follows the data itself: the newest write time across the tables this
+     screen reads, never a separate log row. If a table has no such column it drops out;
+     if none of them answers, the caller falls back to the read time. */
+  var STAMP_TABLES = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte',
+                      'daily_brand_metrics','daily_agent_brand_metrics',
+                      'daily_agent_workforce','daily_op_metrics'];
   function lastPull(){
-    return fetch(U + '/rest/v1/kfg_pull_log?select=ok,note,ran_at,source&order=ran_at.desc&limit=1',
-                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(rows){
-        var r = rows && rows[0];
-        if(!r) return null;
-        var at = new Date(r.ran_at);
-        var mins = Math.round((Date.now() - at.getTime()) / 60000);
-        return { ok: r.ok, at: at, mins: mins, note: r.note || '' };
-      })
-      .catch(function(){ return null; });
+    return Promise.all(STAMP_TABLES.map(function(t){
+      return fetch(U + '/rest/v1/' + t + '?select=created_at&order=created_at.desc&limit=1',
+                   { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+        .then(function(r){ return r.ok ? r.json() : []; })
+        .then(function(j){ return (j && j[0] && j[0].created_at) || null; })
+        .catch(function(){ return null; });
+    })).then(function(list){
+      var max = null;
+      for(var i = 0; i < list.length; i++){
+        var v = list[i];
+        if(v && (!max || new Date(v) > new Date(max))) max = v;
+      }
+      if(!max) return null;
+      var at = new Date(max);
+      return { ok: true, at: at, mins: Math.round((Date.now() - at.getTime()) / 60000) };
+    });
   }
   function refreshNow(){
     busy(true);
