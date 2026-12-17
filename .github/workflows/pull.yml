@@ -167,6 +167,10 @@ jobs:
 
   brandaht:
     name: AHT by brand
+    # after the brand rows, so the AHT is written on every agent-brand-day the
+    # brand job created in the same pull and no row is left with orders but no AHT
+    needs: [brand]
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
