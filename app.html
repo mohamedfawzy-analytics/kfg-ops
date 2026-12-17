@@ -1168,7 +1168,7 @@
 
   /* ---- the tree, straight from the database ---- */
   var agents = [], byId = {}, kids = {}, ams = [], tls = [];
-  var metrics = [], workforce = [], brandAht = [];
+  var metrics = [], workforce = [], brandAht = [], gcaRows = [];
 
   function buildTree(){
     byId = {};
@@ -1222,7 +1222,8 @@
       conformance: sch ? 100 * conf / sch : null,
       absence: abs, people: ids.length,
       occ: (t2 + idle) ? 100 * t2 / (t2 + idle) : null,
-      util: logged ? 100 * (logged - notready) / logged : null
+      util: logged ? 100 * (logged - notready) / logged : null,
+      gca: gcaOf(ids).overall
     };
   }
   function fillKpis(container, d){
@@ -1244,12 +1245,15 @@
         v.textContent = d.adherence === null ? '\u2014' : p2(d.adherence);
       } else if(lab.indexOf('conformance') >= 0){
         v.textContent = d.conformance === null ? '\u2014' : p2(d.conformance);
+      } else if(lab.indexOf('gca') >= 0){
+        v.innerHTML = d.gca === null || d.gca === undefined ? '<span class="naText">not attributed</span>'
+          : '<span style="color:' + (d.gca >= 100 ? 'var(--ok)' : 'var(--bad)') + ';font-weight:600">' + p2(d.gca) + '</span>';
+        if(f) f.textContent = d.gca === null || d.gca === undefined ? 'no agent column for these orders' : 'target 100% \u00b7 all orders attributed';
       } else if(lab.indexOf('absence') >= 0){
         v.textContent = String(d.absence);
       }
     }
   }
-
 
   function brandAhtOf(ids){
     var set = {}; for(var i = 0; i < ids.length; i++) set[ids[i]] = 1;
@@ -1266,12 +1270,53 @@
   }
   function chips(obj){
     var keys = Object.keys(obj).sort(function(a, b){ return obj[a] - obj[b]; });
-    if(!keys.length) return '<span class="chip na">—</span>';
+    if(!keys.length) return '<span class="chip na">\u2014</span>';
     return keys.map(function(k){
       var v = obj[k];
       return '<span class="chip ' + (v <= 150 ? 'ok' : 'bad') + '">' + k + ' ' + v.toFixed(1) + 's</span>';
     }).join(' ');
   }
+
+  /* ---- GCA per person: order weighted, from agent_gca ---- */
+  function gcaOf(ids){
+    var logins = {};
+    for(var i = 0; i < ids.length; i++){
+      var a = byId[ids[i]];
+      if(a && a.login_id) logins[String(a.login_id)] = 1;
+    }
+    var agg = {}, wsum = 0, ssum = 0;
+    for(var j = 0; j < gcaRows.length; j++){
+      var r = gcaRows[j];
+      if(!logins[String(r.login_id)]) continue;
+      var o = num(r.orders), g = num(r.gca_pct);
+      var b = agg[r.brand] || (agg[r.brand] = { w: 0, s: 0 });
+      b.w += o; b.s += o * g;
+      wsum += o; ssum += o * g;
+    }
+    var out = {};
+    for(var k in agg) if(agg[k].w) out[k] = agg[k].s / agg[k].w;
+    return { brands: out, overall: wsum ? ssum / wsum : null, orders: wsum };
+  }
+  function gcaChips(obj){
+    var keys = Object.keys(obj).sort(function(a, b){ return obj[b] - obj[a]; });
+    if(!keys.length) return '<span class="chip na">not attributed</span>';
+    return keys.map(function(k){
+      var v = obj[k];
+      return '<span class="chip ' + (v >= 100 ? 'ok' : 'bad') + '">' + k + ' ' + v.toFixed(2) + '%</span>';
+    }).join(' ');
+  }
+  function gcaPanel(elId, ids){
+    var el = document.getElementById(elId);
+    if(!el) return;
+    var g = gcaOf(ids);
+    if(!Object.keys(g.brands).length){
+      var card = el.closest ? el.closest('.card') : null;
+      if(card) card.parentNode.removeChild(card);
+      return;
+    }
+    el.innerHTML = '<div class="chips" style="padding:4px 0 2px">' + gcaChips(g.brands) + '</div>';
+  }
+
   function tlRows(amId){
     var tlsHere = agents.filter(function(a){ return a.account_manager_id === amId && (kids[a.id] || []).length > 0; });
     var body = document.querySelector('#v-am table tbody');
@@ -1282,10 +1327,10 @@
       return '<tr data-tl="' + tl.id + '" style="cursor:pointer">'
         + '<td class="r">' + tl.name + '</td>'
         + '<td><div class="chips">' + chips(brandAhtOf(ids)) + '</div></td>'
-        + '<td><div class="chips"><span class="chip na">—</span></div></td>'
+        + '<td><div class="chips">' + gcaChips(gcaOf(ids).brands) + '</div></td>'
         + '<td class="r">' + d.absence + '</td>'
-        + '<td class="r">' + (d.adherence === null ? '—' : p2(d.adherence)) + '</td>'
-        + '<td class="r">' + (d.conformance === null ? '—' : p2(d.conformance)) + '</td></tr>';
+        + '<td class="r">' + (d.adherence === null ? '\u2014' : p2(d.adherence)) + '</td>'
+        + '<td class="r">' + (d.conformance === null ? '\u2014' : p2(d.conformance)) + '</td></tr>';
     }).join('');
     body.querySelectorAll('tr[data-tl]').forEach(function(tr){
       tr.addEventListener('click', function(){
@@ -1298,8 +1343,7 @@
             if(String(tlSel.options[i].value) === String(tl.login_id)){ tlSel.selectedIndex = i; break; }
           }
         }
-        fillKpis(document.getElementById('tkpis'), scopeNumbers(agentsOf({ tl: tl.id })));
-        agentRows(tl.id);
+        paintTl();
       });
     });
   }
@@ -1315,9 +1359,9 @@
         + '<td class="r">' + (a.name || '') + ' <span style="color:#a99c88">' + (a.login_id || '') + '</span></td>'
         + cell(d.offered ? int(d.offered) : null)
         + cell(d.answered ? int(d.answered) : null)
-        + cell(null)
+        + cell(d.offered ? p2(100 * d.answered / d.offered) : null)
         + cell(d.aht === null ? null : s1(d.aht))
-        + '<td><span style="color:#a99c88;font-size:10px;font-weight:700">not attributed</span></td>'
+        + '<td><div class="chips">' + gcaChips(gcaOf([id]).brands) + '</div></td>'
         + cell(String(d.absence))
         + cell(d.adherence === null ? null : p2(d.adherence))
         + cell(d.util === null ? null : p2(d.util))
@@ -1331,12 +1375,58 @@
         var pick = document.getElementById('agentPick');
         if(pick){
           var hit = Array.prototype.slice.call(pick.options).filter(function(o){ return o.value === id; })[0];
-          if(hit){ pick.value = id; pick.dispatchEvent(new Event('change')); }
-          else { fillKpis(document.getElementById('gkpis'), scopeNumbers([id])); }
+          if(hit){ pick.value = id; }
         }
+        paintAgent(id);
       });
     });
   }
+
+  /* ---- agent detail: same tables, same maths ---- */
+  function paintAgent(id){
+    if(!id) return;
+    var a = byId[id];
+    if(!a) return;
+    var d = scopeNumbers([id]);
+    fillKpis(document.getElementById('gkpis'), d);
+    var rb = document.getElementById('agentRowBody');
+    if(rb){
+      rb.innerHTML = '<tr><td>' + (a.name || '') + ' <span style="color:#a99c88">' + (a.login_id || '') + '</span></td>'
+        + '<td class="r">' + (d.aht === null ? '\u2014' : s1(d.aht)) + '</td>'
+        + '<td class="r">' + gcaChips(gcaOf([id]).brands) + '</td>'
+        + '<td class="r">' + d.absence + '</td>'
+        + '<td class="r">' + (d.adherence === null ? '\u2014' : p2(d.adherence)) + '</td>'
+        + '<td class="r">' + (d.conformance === null ? '\u2014' : p2(d.conformance)) + '</td>'
+        + '<td class="r">' + (d.occ === null ? '\u2014' : p2(d.occ)) + '</td>'
+        + '<td class="r">' + (d.util === null ? '\u2014' : p2(d.util)) + '</td>'
+        + '<td class="r">\u2014</td><td class="r">\u2014</td><td class="r">\u2014</td><td class="r">\u2014</td></tr>';
+    }
+    var db = document.getElementById('agentDailyBody');
+    if(db){
+      var days = {};
+      for(var i = 0; i < metrics.length; i++){
+        var m = metrics[i];
+        if(m.agent_id !== id) continue;
+        var t = days[m.metric_date] || (days[m.metric_date] = { ans: 0, talk: 0, calls: 0, sch: 0, out: 0 });
+        t.ans += num(m.calls_answered); t.talk += num(m.aht_talk_sec); t.calls += num(m.aht_calls);
+      }
+      for(var j = 0; j < workforce.length; j++){
+        var w = workforce[j];
+        if(w.agent_id !== id) continue;
+        var t2 = days[w.metric_date] || (days[w.metric_date] = { ans: 0, talk: 0, calls: 0, sch: 0, out: 0 });
+        t2.sch += num(w.scheduled); t2.out += num(w.out_of_adherence);
+      }
+      var keys = Object.keys(days).sort();
+      db.innerHTML = keys.length ? keys.map(function(k){
+        var v = days[k];
+        return '<tr><td class="r">' + k.slice(8) + ' Dec</td>'
+          + '<td class="r">' + int(v.ans) + '</td>'
+          + '<td class="r">' + (v.calls ? s1(v.talk / v.calls) : '\u2014') + '</td>'
+          + '<td class="r">' + (v.sch ? p2(100 * (1 - v.out / v.sch)) : '\u2014') + '</td></tr>';
+      }).join('') : '<tr><td class="none" colspan="4">No daily rows for this agent.</td></tr>';
+    }
+  }
+
   /* ---- tabs ---- */
   var VIEWS = ['project', 'am', 'tl', 'agent', 'wbr'];
   function show(kind){
@@ -1346,6 +1436,9 @@
     }
     var tabs = document.querySelectorAll('.tab[data-k]');
     for(var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('on', tabs[j].getAttribute('data-k') === kind);
+    if(kind === 'tl') paintTl();
+    if(kind === 'am' && amSel && amSel.value){ fillKpis(document.getElementById('akpis'), scopeNumbers(agentsOf({ am: amSel.value }))); tlRows(amSel.value); gcaPanel('agca', agentsOf({ am: amSel.value })); }
+    if(kind === 'agent') paintAgent(agentPick && agentPick.value);
   }
   document.addEventListener('click', function(e){
     var t = e.target.closest ? e.target.closest('.tab[data-k], #wbrBtn[data-k]') : null;
@@ -1353,17 +1446,26 @@
   }, true);
 
   /* ---- pickers ---- */
-  var amSel = null, tlSel = null;
+  var amSel = null, tlSel = null, agentPick = null;
+  function paintTl(){
+    if(!tlSel || !tlSel.value) return;
+    var tl = agents.filter(function(a){ return String(a.login_id) === String(tlSel.value); })[0];
+    var ids = agentsOf({ tl: tl ? tl.id : null });
+    fillKpis(document.getElementById('tkpis'), scopeNumbers(ids));
+    if(tl) agentRows(tl.id);
+    gcaPanel('tlgca', ids);
+  }
   function wire(){
     amSel = document.getElementById('amSelect');
-    var tlSel = document.getElementById('tlSelect');
+    tlSel = document.getElementById('tlSelect');
     var search = document.getElementById('agentSearch');
-    var pick = document.getElementById('agentPick');
-    window.__amSel = amSel; window.__tlSel = tlSel;
+    agentPick = document.getElementById('agentPick');
 
     if(amSel) amSel.addEventListener('change', function(){
-      fillKpis(document.getElementById('akpis'), scopeNumbers(agentsOf({ am: amSel.value })));
+      var ids = agentsOf({ am: amSel.value });
+      fillKpis(document.getElementById('akpis'), scopeNumbers(ids));
       tlRows(amSel.value);
+      gcaPanel('agca', ids);
     });
     if(tlSel && tls.length){
       var keep = tlSel.value;
@@ -1376,27 +1478,21 @@
         }
       }
     }
-    if(tlSel) tlSel.addEventListener('change', function(){
-      var tl = agents.filter(function(a){ return a.login_id === tlSel.value; })[0];
-      var ids = agentsOf({ tl: tl ? tl.id : null });
-      fillKpis(document.getElementById('tkpis'), scopeNumbers(ids));
-      if(tl) agentRows(tl.id);
-    });
-    if(search && pick){
+    if(tlSel) tlSel.addEventListener('change', paintTl);
+    if(search && agentPick){
       var render = function(){
         var q = (search.value || '').toLowerCase().trim();
         var list = agents.filter(function(a){
           return !q || (a.name || '').toLowerCase().indexOf(q) >= 0 || String(a.login_id || '').indexOf(q) >= 0;
         }).slice(0, 40);
-        pick.innerHTML = list.length
+        agentPick.disabled = !list.length;
+        agentPick.innerHTML = list.length
           ? list.map(function(a){ return '<option value="' + a.id + '">' + a.name + ' \u00b7 ' + (a.login_id || '') + '</option>'; }).join('')
           : '<option value="">No match</option>';
-        if(list.length) fillKpis(document.getElementById('gkpis'), scopeNumbers([list[0].id]));
+        paintAgent(list.length ? list[0].id : null);
       };
       search.addEventListener('input', render);
-      pick.addEventListener('change', function(){
-        if(pick.value) fillKpis(document.getElementById('gkpis'), scopeNumbers([pick.value]));
-      });
+      agentPick.addEventListener('change', function(){ if(agentPick.value) paintAgent(agentPick.value); });
       render();
     }
   }
@@ -1405,18 +1501,22 @@
     get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'),
     get('daily_agent_metrics'),
     get('daily_agent_workforce').catch(function(){ return []; }),
-    get('daily_agent_brand_metrics').catch(function(){ return []; })
+    get('daily_agent_brand_metrics').catch(function(){ return []; }),
+    get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; })
   ]).then(function(res){
-    agents = res[0]; metrics = res[1]; workforce = res[2]; brandAht = res[3] || [];
+    agents = res[0]; metrics = res[1]; workforce = res[2]; brandAht = res[3] || []; gcaRows = res[4] || [];
     buildTree();
     wire();
     window.__levelOk = true;
-    /* first paint of each level so the views are never empty */
-    if(amSel && amSel.value){ fillKpis(document.getElementById('akpis'), scopeNumbers(agentsOf({ am: amSel.value }))); tlRows(amSel.value); }
-    if(tlSel && tlSel.value){
-      var first = agents.filter(function(a){ return a.login_id === tlSel.value; })[0];
-      if(first){ fillKpis(document.getElementById('tkpis'), scopeNumbers(agentsOf({ tl: first.id }))); agentRows(first.id); }
+    /* first paint of every level so no view is ever left with placeholder dashes */
+    if(amSel && amSel.value){
+      var amIds = agentsOf({ am: amSel.value });
+      fillKpis(document.getElementById('akpis'), scopeNumbers(amIds));
+      tlRows(amSel.value);
+      gcaPanel('agca', amIds);
     }
+    paintTl();
+    if(agentPick && agentPick.value) paintAgent(agentPick.value);
   }).catch(function(e){ window.__levelErr = String(e); });
 })();
 
