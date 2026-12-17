@@ -442,10 +442,13 @@ def restore(con, table, date_col, d1, d2, snap, cols, key='id'):
     """Put the last verified rows back after a failed pull."""
     ki = cols.index(key)
     keep = {r[ki] for r in snap}
+    there = set()
     for row in con.run(f"select {key} from {table} where {date_col} between cast(:a as date) and cast(:b as date)",
                        a=str(d1), b=str(d2)):
         if row[0] not in keep:
             con.run(f"delete from {table} where {key}=:k", k=row[0])
+        else:
+            there.add(row[0])
     for row in snap:
         sets = ','.join(('%s=cast(:%s as jsonb)' % (c, c)) if isinstance(v, (dict, list)) else ('%s=:%s' % (c, c))
                         for c, v in zip(cols, row) if c != key)
@@ -454,6 +457,19 @@ def restore(con, table, date_col, d1, d2, snap, cols, key='id'):
             if c == key: continue
             params[c] = json.dumps(v) if isinstance(v, (dict, list)) else v
         con.run(f"update {table} set {sets} where {key}=:k_", k_=row[ki], **params)
+    # a row the failed pull deleted cannot be brought back by an update, so put it
+    # back explicitly; without this the last verified set loses a row and the gate
+    # reports success on a table that is one row short.
+    for row in snap:
+        if row[ki] in there:
+            continue
+        names = ','.join(c for c in cols)
+        vals = ','.join(('cast(:%s as jsonb)' % c) if isinstance(v, (dict, list)) else (':%s' % c)
+                        for c, v in zip(cols, row))
+        params = {}
+        for c, v in zip(cols, row):
+            params[c] = json.dumps(v) if isinstance(v, (dict, list)) else v
+        con.run(f"insert into {table}({names}) values ({vals})", **params)
     return len(snap)
 
 def log(con, ok, note, source, rows=None, bad=None):
