@@ -2087,7 +2087,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var next = document.getElementById('wbrNext');
   var count = document.getElementById('wbrCount');
   var full = document.getElementById('wbrFull');
-  var frame = null, at = 0, total = 27;
+  var frame = null, at = 0, total = 27, fitDeck = null;
 
   var CSS = ''
   + '#v-wbr{padding:0 24px}'
@@ -2106,15 +2106,31 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var h = Math.round(vh - top - 74);
     if(!(h > 300)) h = 300;
     frame.style.height = h + 'px';
+    if(fitDeck) fitDeck();
   }
   function paint(){
     if(count) count.textContent = (at + 1) + ' / ' + total;
     if(prev) prev.style.opacity = at === 0 ? '.4' : '';
     if(next) next.style.opacity = at === total - 1 ? '.4' : '';
   }
+  /* deck2.html is one page of slides read by scrolling and has no deckGo, so
+     Prev/Next move the frame's own scroll to the top of the slide asked for. */
+  function deckScroll(n){
+    try{
+      var w = frame && frame.contentWindow, d = w && w.document;
+      if(!d) return;
+      var sl = d.querySelectorAll('.slide');
+      if(!sl.length) return;
+      var el = sl[Math.max(0, Math.min(sl.length - 1, n))];
+      w.scrollTo(0, el.getBoundingClientRect().top + (w.pageYOffset || 0));
+    }catch(e){}
+  }
   function go(n){
     at = Math.max(0, Math.min(total - 1, n));
-    try{ if(frame && frame.contentWindow && frame.contentWindow.deckGo) frame.contentWindow.deckGo(at); }catch(e){}
+    try{
+      if(frame && frame.contentWindow && frame.contentWindow.deckGo) frame.contentWindow.deckGo(at);
+      else deckScroll(at);
+    }catch(e){}
     paint();
   }
   function ensure(){
@@ -2131,9 +2147,35 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           if(pos && pos.total){ total = pos.total; at = pos.at || 0; }
         }
       }catch(e){}
+      try{
+        var w = frame.contentWindow, d = w && w.document;
+        if(d && !w.deckPos){
+          var sl = d.querySelectorAll('.slide');
+          if(sl.length){
+            total = sl.length;
+            at = 0;
+            /* the deck is drawn at 1600px wide; zoom the page so a slide fits the
+               frame instead of being cropped, and refit whenever the frame resizes */
+            fitDeck = function(){
+              try{
+                var cw = frame.clientWidth || 0;
+                if(cw > 200 && d.body) d.body.style.zoom = (cw / 1600);
+              }catch(e){}
+            };
+            fitDeck();
+            w.addEventListener('scroll', function(){
+              var idx = 0;
+              for(var i = 0; i < sl.length; i++){
+                if(sl[i].getBoundingClientRect().top <= 8) idx = i;
+              }
+              if(idx !== at){ at = idx; paint(); }
+            });
+          }
+        }
+      }catch(e){}
       size(); paint();
     });
-    frame.src = 'deck.html?v=20261217d';
+    frame.src = 'deck2.html?v=20261217e';
     stage.appendChild(frame);
     size(); paint();
     return frame;
@@ -2222,6 +2264,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
             clearInterval(rfTimer);
             var ok = row.ok === true;
             rfEnd(ok ? 'Deck rebuilt from the workbook' : 'The deck rebuild failed');
+            if(ok && frame){ at = 0; frame.src = 'deck2.html?v=' + Date.now(); }
             return;
           }
           if(Date.now() > deadline){
