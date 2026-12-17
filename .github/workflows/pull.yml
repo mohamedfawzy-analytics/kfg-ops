@@ -86,6 +86,12 @@ jobs:
         continue-on-error: true
         env: *dbenv
         run: cd pull && python import_brand.py /tmp/KFG.xlsx
+      - name: Workforce table
+        id: wf
+        if: always()
+        continue-on-error: true
+        env: *dbenv
+        run: cd pull && python workforce_import.py
 
       # Still fails the run when a table failed, and still leaves the previous
       # verified set on the page. The difference is that the failing table is
@@ -93,7 +99,7 @@ jobs:
       - name: Fail the run if any table failed
         if: always()
         run: |
-          echo "agent=${{ steps.agent.outcome }} whatsapp=${{ steps.wa.outcome }} fte=${{ steps.fte.outcome }} operators=${{ steps.op.outcome }} aht-brand=${{ steps.brandaht.outcome }} brands=${{ steps.brand.outcome }}"
+          echo "agent=${{ steps.agent.outcome }} whatsapp=${{ steps.wa.outcome }} fte=${{ steps.fte.outcome }} operators=${{ steps.op.outcome }} aht-brand=${{ steps.brandaht.outcome }} brands=${{ steps.brand.outcome }} workforce=${{ steps.wf.outcome }}"
           bad=0
           while IFS='|' read -r label outcome; do
             if [ "$outcome" != "success" ]; then
@@ -107,5 +113,6 @@ jobs:
           Operators and cost|${{ steps.op.outcome }}
           AHT by brand|${{ steps.brandaht.outcome }}
           Brand and GCA rows|${{ steps.brand.outcome }}
+          Workforce|${{ steps.wf.outcome }}
           ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi

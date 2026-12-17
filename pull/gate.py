@@ -49,7 +49,8 @@ BRANDS = {'PH':'Pizza Hut','BK':'Burger King','SW':'Subway','TB':'Taco Bell',
           'KB&FF':'Kababji & FleyFley ','APB':'APB'}
 QUEUES = [('AR',3,5),('EN',6,8),('CDM',9,11),('OBS',12,14),('WA',15,17),('SU',18,20)]
 TOL = {'operators':0.5,'op_cost':0.01,'offered':0.5,'answered':0.5,'aht':0.5,'short_calls':0.5,'hold_pct':0.02,
-       'wa_answered':0.5,'wa_first':0.05,'wa_per_reply':0.05}
+       'wa_answered':0.5,'wa_first':0.05,'wa_per_reply':0.05,
+       'adherence':0.02,'conformance':0.02,'absenteeism':0.02}
 TOL_FTE = 0.05
 TOL_GCA = 0.05
 
@@ -140,6 +141,26 @@ def compute_book(path, d1, d2):
                 a = fte.setdefault(q,[0.0,0.0]); a[0] += float(r[ip])*float(r[ir]); a[1] += float(r[ir])
         book['fte'] = {q:(v[0]/v[1]*100 if v[1] else None) for q,v in fte.items()}
     else: missing += ['fte']
+    ad = rows('Addh')
+    if ad:
+        ah = [str(x).strip() for x in ad[0]]
+        iD, iO, iS = ah.index('Date'), ah.index('Total Out of adherence'), ah.index('Sch')
+        iC, iB = ah.index('Conformance%'), ah.index('count ABS')
+        sch = out = conf = 0.0; n = 0; absn = 0
+        for r in ad[1:]:
+            d = dayof(r[iD])
+            if not inr(d): continue
+            s = r[iS]
+            sch += float(s or 0)
+            out += float(r[iO] or 0)
+            conf += float(r[iC] or 0) * float(s or 0)
+            absn += int(float(r[iB] or 0))
+            n += 1
+        book['adherence'] = (100 * (1 - out / sch)) if sch else None
+        book['conformance'] = (100 * conf / sch) if sch else None
+        book['absenteeism'] = (100 * absn / n) if n else None
+    else:
+        missing += ['adherence','conformance','absenteeism']
     gt = rows('GCA Target'); tgt = {}
     if gt:
         hdr = [str(x) for x in gt[0]]; idx = {}
@@ -192,6 +213,13 @@ def compute_db(con, d1, d2):
         db['op_cost'] = float(r[1]) if r[1] is not None else None
     except Exception:
         pass
+    try:
+        r = con.run(f"select round(100*(1-sum(out_of_adherence)/nullif(sum(scheduled),0)),2), "
+                    f"round(100*sum(conformance*scheduled)/nullif(sum(scheduled),0),2), "
+                    f"round(100*avg(abs_flag),2) from daily_agent_workforce where {W}")[0]
+        db['adherence'], db['conformance'], db['absenteeism'] = [float(x) if x is not None else None for x in r]
+    except Exception:
+        pass
     db['ahtbrand'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(aht_talk_sec)::numeric/nullif(sum(aht_calls),0),2) from daily_agent_brand_metrics where {W} group by 1")}
     db['_ahtbrand_calls'] = {b: int(c) for b,c in con.run(f"select brand, sum(aht_calls) from daily_agent_brand_metrics where {W} group by 1")}
     return db
@@ -200,7 +228,8 @@ def compute_db(con, d1, d2):
 def compare(book, db):
     """Returns (rows, bad). rows: (card, workbook, page, status)."""
     out = []; bad = []
-    for k in ['offered','answered','aht','short_calls','hold_pct','wa_answered','wa_first','wa_per_reply','operators','op_cost']:
+    for k in ['offered','answered','aht','short_calls','hold_pct','wa_answered','wa_first','wa_per_reply','operators','op_cost',
+              'adherence','conformance','absenteeism']:
         b = book.get(k); d = db.get(k)
         if b is None and k in book.get('_missing', []):
             out.append((k, None, d, 'no data in the workbook')); continue
