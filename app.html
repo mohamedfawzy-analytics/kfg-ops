@@ -1041,9 +1041,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var hb = st[0].querySelector('b'), hd = st[0].querySelector('.tstat-d');
       var lb = st[1].querySelector('b'), ld = st[1].querySelector('.tstat-d');
       if(hb) hb.textContent = s1(hi.v);
-      if(hd) hd.textContent = dlabel(hi.d);
+      if(hd) hd.textContent = '';
       if(lb) lb.textContent = s1(lo.v);
-      if(ld) ld.textContent = dlabel(lo.d);
+      if(ld) ld.textContent = '';
     }
   }
 
@@ -1339,7 +1339,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     put(kpiCard('short calls'), int(d.short), d.answered ? (d.short / d.answered * 100).toFixed(2) + '% of answered' : '');
     put(kpiCard('hold'), p2(d.hold_pct));
 
-    put(waCard('whatsapp answered'), int(d.wa_answered), 'of ' + int(d.wa_offered) + ' offered \u00b7 ' + d.wa_span);
+    put(waCard('whatsapp answered'), int(d.wa_answered), 'of ' + int(d.wa_offered) + ' offered');
     put(waCard('avg responded per reply'), big(s2(d.wa_per_reply), d.wa_per_reply > 100 ? BAD : OK, 800));
     put(waCard('avg first respond'), big(s2(d.wa_first), d.wa_first > 30 ? BAD : OK, 800));
 
