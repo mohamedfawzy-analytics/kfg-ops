@@ -1423,6 +1423,30 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
 
   var LOADGEN = 0;
+  /* ---- no card shows a date anywhere: strip date text from every card, on every tab ---- */
+  function scrubDates(){
+    var RX = /\s*[\u00b7|]?\s*\d{1,2}\s*[\u2013-]\s*\d{1,2}\s+[A-Za-z]{3}(\s+\d{4})?/;
+    var ONLY = /^[\s\u00b7|()\-\u2013]*$/;
+    var cards = document.querySelectorAll('.card');
+    for(var i = 0; i < cards.length; i++){
+      var w = document.createTreeWalker(cards[i], NodeFilter.SHOW_TEXT, null, false), nodes = [], n;
+      while((n = w.nextNode())) nodes.push(n);
+      for(var j = 0; j < nodes.length; j++){
+        var t = nodes[j].nodeValue;
+        if(!t || !RX.test(t)) continue;
+        var s2 = t.replace(RX, '').replace(/\s{2,}/g, ' ');
+        if(ONLY.test(s2)){
+          var p = nodes[j].parentNode;
+          nodes[j].nodeValue = '';
+          if(p && p !== cards[i] && !p.textContent.replace(/[\s\u00b7|()\-\u2013]/g, '')) p.style.display = 'none';
+        } else {
+          nodes[j].nodeValue = s2;
+        }
+      }
+    }
+  }
+  document.addEventListener('click', function(){ setTimeout(function(){ try{ scrubDates(); }catch(e){} }, 400); });
+
   function load(){
     var gen = ++LOADGEN;
     return Promise.all([
@@ -1467,6 +1491,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       document.documentElement.setAttribute('data-live', 'on');
       LAST_ROWS = res;
       stampData();
+      try{ scrubDates(); }catch(e){}
       return true;
     });
   }
