@@ -28,18 +28,28 @@ con=gate.connect()
 COLS=['id','metric_date','agent_id','operators','op_cost','cases','extra']
 snap=gate.snapshot(con,'daily_op_metrics','metric_date',D1,D2,COLS)
 mp={r[0]:r[1] for r in con.run("select login_id, id from agents")}
-have={(r[0],str(r[1])) for r in con.run("select metric_date, agent_id from daily_op_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=str(D1), b=str(D2))}
-n=0; skipped=0
+# (date, agent) rows already in the table are updated, never skipped, so a corrected
+# mistake or cost in the workbook reaches the page on the next pull.
+have={}
+for r in con.run("select metric_date::text, agent_id::text, id::text from daily_op_metrics"):
+    have[(r[0], r[1])] = r[2]
+ins=0; upd=0; skipped=0
 for (d,login),v in sorted(per.items()):
     aid=mp.get(str(login))
     if not aid: skipped+=1; continue
-    if (d,str(aid)) in have: continue
     extra={'valid':v['valid'],'brands':dict(v['brands']),'validation_blank':v['vblank']}
-    con.run("""insert into daily_op_metrics(metric_date, agent_id, operators, op_cost, cases, extra)
-               values (cast(:d as date), cast(:a as uuid), :op, :c, :n, cast(:ex as jsonb))""",
+    row=have.get((str(d), str(aid)))
+    if row:
+        con.run("""update daily_op_metrics set operators=:op, op_cost=:c, cases=:n,
+                   extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as uuid)""",
+            op=1 if v['cost']>0 else 0, c=str(round(v['cost'],3)), n=v['cases'], ex=json.dumps(extra), id=row)
+        upd+=1
+    else:
+        con.run("""insert into daily_op_metrics(metric_date, agent_id, operators, op_cost, cases, extra)
+                   values (cast(:d as date), cast(:a as uuid), :op, :c, :n, cast(:ex as jsonb))""",
             d=str(d), a=str(aid), op=1 if v['cost']>0 else 0, c=str(round(v['cost'],3)), n=v['cases'], ex=json.dumps(extra))
-    n+=1
-print('inserted', n, 'unmatched logins', skipped)
+        ins+=1
+print('operators table: inserted', ins, 'updated', upd, 'unmatched logins', skipped)
 # --- gate: Operators and Cost cards ---
 book_ops=sum(1 for v in per.values() if v['cost']>0)
 book_cost=sum(v['cost'] for v in per.values())
