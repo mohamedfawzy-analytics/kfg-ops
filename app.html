@@ -2157,7 +2157,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               try{
                 var cw = frame.clientWidth || 0, ch = frame.clientHeight || 0;
                 if(cw < 200 || ch < 150 || !d.body) return;
-                d.body.style.zoom = Math.min(cw / 1600, ch / 900);
+                var k = Math.min(cw / 1600, ch / 900);
+                d.body.style.zoom = k;
+                /* the deck's own page colour is a cold grey; paint it the stage's
+                   cream so the letterboxing reads as the page, not as a gap */
+                d.documentElement.style.background = '#f7f3ea';
+                d.body.style.background = '#f7f3ea';
+                /* centre the slide in the frame instead of pinning it left */
+                d.body.style.width = '1600px';
+                d.body.style.margin = '0 auto';
               }catch(e){}
             };
             deckShow(0);
