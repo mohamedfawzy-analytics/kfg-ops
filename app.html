@@ -1528,6 +1528,19 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      actually loaded (every table is read with select=*), never a separate log row.
      If the rows carry no such column the caller falls back to the read time. */
   var LAST_ROWS = null;
+  /* the pull log is the only record that a pull ran. Read its newest row once, keep
+     it, and let the header say "pull last ran" from that row alone. */
+  var PULL_AT = null, PULL_ASKED = false;
+  function pullRan(cb){
+    if(PULL_ASKED){ if(cb) cb(); return; }
+    PULL_ASKED = true;
+    fetch(U + '/rest/v1/kfg_pull_log?select=ran_at,ok&source=eq.action&order=id.desc&limit=1',
+          { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(j){ if(j && j[0]) PULL_AT = j[0].ran_at; })
+      .catch(function(){ /* the header then says it could not be read */ })
+      .then(function(){ if(cb) cb(); });
+  }
   function stampData(){
     var newest = null, rows, c;
     if(LAST_ROWS){
@@ -1543,10 +1556,13 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var cover = '';
     var days = window.__KFG_DAYS_AVAIL || [];
     if(days.length) cover = 'Data covers ' + days[0] + ' to ' + days[days.length - 1] + '  \u00b7  ';
-    if(newest) stamp(cover + 'data written ' + when);
-    else stamp(cover + 'read ' + when);
+    /* two facts, never merged: what the numbers cover, and when the pull last ran.
+       The pull time comes from kfg_pull_log; the write time stays in the footer and
+       says plainly that it is when a data row last changed. */
+    var pull = PULL_AT ? 'pull last ran ' + whenLabel(PULL_AT) : 'pull time not read yet';
+    stamp(cover + pull);
     var foot = document.getElementById('footright');
-    if(foot) foot.textContent = 'Numbers as of the last write ' + when + ' \u00b7 KFG-Raw Data-Dec 26.xlsx';
+    if(foot) foot.textContent = 'Numbers last changed ' + when + ' \u00b7 KFG-Raw Data-Dec 26.xlsx';
   }
   function refreshNow(){
     busy(true);
@@ -1641,6 +1657,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     pnLabel();
   }
   if(rb) rb.addEventListener('click', function(e){ e.preventDefault(); refreshNow(); });
+  pullRan(stampData);
   load().catch(function(){ /* keep the snapshot */ });
 })();
 
