@@ -844,7 +844,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   <div class="foot">
     <span>KFG Ops · private</span>
-    <span id="footright">Numbers as of the last write · KFG-Raw Data-Dec 26.xlsx</span>
   </div>
 </div>
 
@@ -1543,22 +1542,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       .then(function(){ if(cb) cb(); });
   }
   function stampData(){
-    var newest = null, rows, c;
-    if(LAST_ROWS){
-      for(var t = 0; t < LAST_ROWS.length; t++){
-        rows = LAST_ROWS[t] || [];
-        for(var r = 0; r < rows.length; r++){
-          c = rows[r] && rows[r].created_at;
-          if(c && (!newest || new Date(c) > new Date(newest))) newest = c;
-        }
-      }
-    }
-    var when = newest ? whenLabel(newest) : whenLabel(window.__liveAt || new Date().toISOString());
     /* the header carries one fact only: when the pull last ran, read from the pull
-       log. Nothing else goes on this line. */
+       log. Nothing else goes on this line, and the footer no longer repeats a date
+       or names a workbook. */
     stamp(PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet');
-    var foot = document.getElementById('footright');
-    if(foot) foot.textContent = 'Numbers last changed ' + when + ' \u00b7 KFG-Raw Data-Dec 26.xlsx';
   }
   function refreshNow(){
     busy(true);
