@@ -58,7 +58,7 @@ for (d,login),v in sorted(perf.items()):
     if row:
         con.run("""update daily_agent_metrics set calls_offered=:off, calls_answered=:ans, talk_time_sec=:talk,
             hold_time_sec=:hold, logged_in_sec=:logged, aht_talk_sec=:talk2, aht_calls=:ans2,
-            extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as uuid)""",
+            extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as bigint)""",
             off=int(v['off']), ans=int(v['ans']), talk=int(v['talk']), hold=int(hold.get((d,login),0.0)),
             logged=int(v['logged']), talk2=int(a2[0]), ans2=int(a2[1]), ex=json.dumps(extra), id=row)
         upd+=1
