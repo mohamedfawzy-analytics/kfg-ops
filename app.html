@@ -1561,7 +1561,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      never claims success from the request alone. */
   var pn = document.getElementById('pullnow');
   if(pn){
-    var PN_WAIT = 9 * 60 * 1000, PN_GAP = 60000, pnUntil = 0, pnBusy = false, pnTimer = null;
+    var PN_WAIT = 10 * 60 * 1000, PN_GAP = 60000, pnUntil = 0, pnBusy = false, pnTimer = null;
     function pnLabel(){
       if(pnBusy) return;
       var left = Math.ceil((pnUntil - Date.now()) / 1000);
@@ -1574,8 +1574,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       pn.style.opacity = on ? '.55' : '';
       pn.textContent = text;
     }
+    /* the pull log row written by the last import of a pull (source 'action'),
+       so the button waits for the whole pull, not its first table */
     function newestLog(){
-      return fetch(U + '/rest/v1/kfg_pull_log?select=id,status,finished_at&order=id.desc&limit=1',
+      return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note&source=eq.action&order=id.desc&limit=1',
                    { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
         .then(function(r){ return r.ok ? r.json() : []; })
         .then(function(j){ return (j && j[0]) ? j[0] : null; })
@@ -1588,10 +1590,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       pnLabel();
     }
     function pnDone(row){
-      var ok = row && row.status === 'ok';
+      var ok = row && row.ok === true;
       pnFinish();
-      stamp('Pull finished · ' + (ok ? 'all tables written' : 'some tables failed') + ' ' +
-            whenLabel(row && row.finished_at ? row.finished_at : new Date().toISOString()),
+      stamp('Pull finished · ' + (ok ? 'every table written' : 'a table failed its gate') + ' ' +
+            whenLabel(row && row.ran_at ? row.ran_at : new Date().toISOString()),
             ok ? '' : 'bad');
       refreshNow();
     }
