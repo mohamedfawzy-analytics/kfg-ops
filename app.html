@@ -829,6 +829,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         <div class="wbrhead">
           <div class="wbrtitle">KFG WBR · Dec 2026 · weeks 1-2</div>
           <div class="wbrnav">
+            <button id="wbrRefresh" type="button" title="Rebuild the deck from KFG_WBR_Data.xlsx">↻ Refresh</button>
             <button id="wbrPrev" type="button">‹ Prev</button>
             <span class="wbrcount" id="wbrCount">—</span>
             <button id="wbrNext" type="button">Next ›</button>
@@ -2171,6 +2172,90 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     new MutationObserver(function(){
       if(!view.classList.contains('hidden')){ ensure(); setTimeout(size, 30); }
     }).observe(view, { attributes:true, attributeFilter:['class'] });
+  }
+  /* Refresh: rebuilds the deck from KFG_WBR_Data.xlsx. It asks the kfg-refresh-wbr
+     function, then stays busy until a new source='wbr' row lands in kfg_pull_log,
+     the same way the dashboard's Pull now waits for its own row. It never claims
+     success from the request alone, one press a minute, and opening the tab
+     never fires a pull - only a press does. */
+  var rf = document.getElementById('wbrRefresh');
+  if(rf){
+    var RF_WAIT = 10 * 60 * 1000, RF_GAP = 60000, rfUntil = 0, rfBusy = false, rfTimer = null;
+    var RU = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
+    var RK = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
+    function rfSession(){
+      var s = null;
+      try{ s = JSON.parse(localStorage.getItem('kfg_session') || 'null'); }catch(e){ s = null; }
+      return (s && s.access_token) ? s : null;
+    }
+    function rfLabel(){
+      if(rfBusy) return;
+      var left = Math.ceil((rfUntil - Date.now()) / 1000);
+      if(left > 0){ rf.disabled = true; rf.textContent = '↻ Refresh (' + left + 's)'; }
+      else { rf.disabled = false; rf.textContent = '↻ Refresh'; }
+    }
+    function rfSet(text){ rfBusy = true; rf.disabled = true; rf.style.opacity = '.55'; rf.textContent = text; }
+    function rfEnd(note){
+      rfBusy = false;
+      rfUntil = Date.now() + RF_GAP;
+      rf.style.opacity = '';
+      if(note) rf.title = note;
+      rfLabel();
+    }
+    /* the newest deck row in the pull log, so the button waits for this run's row
+       and not one left over from an earlier rebuild */
+    function rfNewest(){
+      var s = rfSession();
+      if(!s) return Promise.resolve(null);
+      return fetch(RU + '/rest/v1/kfg_pull_log?select=id,ran_at,ok&source=eq.wbr&order=id.desc&limit=1',
+                   { headers: { apikey: RK, Authorization: 'Bearer ' + s.access_token } })
+        .then(function(r){ return r.ok ? r.json() : []; })
+        .then(function(j){ return (j && j[0]) ? j[0] : null; })
+        .catch(function(){ return null; });
+    }
+    function rfPoll(base){
+      var deadline = Date.now() + RF_WAIT;
+      clearInterval(rfTimer);
+      rfTimer = setInterval(function(){
+        rfNewest().then(function(row){
+          if(row && Number(row.id) > Number(base)){
+            clearInterval(rfTimer);
+            var ok = row.ok === true;
+            rfEnd(ok ? 'Deck rebuilt from the workbook' : 'The deck rebuild failed');
+            return;
+          }
+          if(Date.now() > deadline){
+            clearInterval(rfTimer);
+            rfEnd('Rebuild started but no new deck row yet');
+          }
+        });
+      }, 5000);
+    }
+    rf.addEventListener('click', function(e){
+      e.preventDefault();
+      if(rfBusy || Date.now() < rfUntil) return;
+      var s = rfSession();
+      if(!s){ rf.title = 'Sign in again to refresh the deck'; return; }
+      rfUntil = Date.now() + RF_GAP;
+      rfSet('↻ Asking…');
+      rfNewest().then(function(row){
+        var base = row ? Number(row.id) : 0;
+        return fetch(RU + '/functions/v1/kfg-refresh-wbr', {
+          method: 'POST',
+          headers: { apikey: RK, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json' },
+          body: '{}'
+        }).then(function(r){ return r.json(); }).then(function(j){
+          if(j && (j.ok === true || j.status === 204)){
+            rfSet('↻ Rebuilding…');
+            rfPoll(base);
+          } else {
+            rfEnd('Could not start the deck rebuild');
+          }
+        });
+      }).catch(function(){ rfEnd('Could not reach the database to start the deck rebuild'); });
+    });
+    setInterval(rfLabel, 1000);
+    rfLabel();
   }
   if(!view.classList.contains('hidden')){ ensure(); }
   paint();
