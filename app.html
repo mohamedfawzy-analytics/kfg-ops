@@ -1565,17 +1565,26 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(b) b.style.opacity = '';
     rfLabel();
   }
-  /* the pull log row written by the last import of a pull (source 'action'),
-     so the button waits for the whole pull, not its first table */
+  /* one pull writes one row per table it imports, and they land in a different
+     order every run. So the pull is over when every table has reported since the
+     press: waiting on one source (the agent table, which now runs second) cleared
+     the button while four tables were still writing. */
+  var RF_TABLES = ['workforce','action','operators','fte','perf','whatsapp','brand-aht'];
   function newestLog(){
-    return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note&source=eq.action&order=id.desc&limit=1',
+    return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note,source&order=id.desc&limit=1',
                  { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
       .then(function(r){ return r.ok ? r.json() : []; })
       .then(function(j){ return (j && j[0]) ? j[0] : null; })
       .catch(function(){ return null; });
   }
-  function rfDone(row){
-    var ok = row && row.ok === true;
+  function pullRows(base){
+    return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note,source&id=gt.' + Number(base) + '&order=id.desc&limit=40',
+                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .catch(function(){ return []; });
+  }
+  function rfDone(row, bad){
+    var ok = !bad;
     if(row && row.ran_at){ PULL_AT = row.ran_at; PULL_ASKED = true; }
     rfEnd();
     stamp('Pull finished \u00b7 ' + (ok ? 'every table written' : 'a table failed its gate') + ' ' +
@@ -1587,13 +1596,26 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var deadline = Date.now() + RF_WAIT;
     clearInterval(rfTimer);
     rfTimer = setInterval(function(){
-      newestLog().then(function(row){
-        if(row && Number(row.id) > Number(base)){ clearInterval(rfTimer); rfDone(row); return; }
+      pullRows(base).then(function(rows){
+        var seen = {}, newest = null, bad = null, i, r;
+        for(i = 0; i < rows.length; i++){
+          r = rows[i];
+          if(RF_TABLES.indexOf(r.source) < 0) continue;   /* the deck's own rows are not this pull */
+          seen[r.source] = true;
+          if(!newest || Number(r.id) > Number(newest.id)) newest = r;
+          if(r.ok !== true && (!bad || Number(r.id) > Number(bad.id))) bad = r;
+        }
+        var missing = RF_TABLES.filter(function(t){ return !seen[t]; });
+        if(!missing.length){ clearInterval(rfTimer); rfDone(newest, bad); return; }
         if(Date.now() > deadline){
           clearInterval(rfTimer);
           rfEnd();
-          stamp('Pull started but no new log row yet \u00b7 press again in a minute', 'warn');
+          stamp('Pull started but ' + missing.length + ' of ' + RF_TABLES.length +
+                ' tables never reported (' + missing.join(', ') + ') \u00b7 check the run', 'warn');
+          return;
         }
+        var done = RF_TABLES.length - missing.length;
+        if(done > 0) stamp('Pull running \u00b7 ' + done + ' of ' + RF_TABLES.length + ' tables written');
       });
     }, 5000);
   }
