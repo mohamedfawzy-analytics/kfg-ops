@@ -41,7 +41,7 @@ for (d,login),v in sorted(per.items()):
     row=have.get((str(d), str(aid)))
     if row:
         con.run("""update daily_op_metrics set operators=:op, op_cost=:c, cases=:n,
-                   extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as uuid)""",
+                   extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as bigint)""",
             op=1 if v['cost']>0 else 0, c=str(round(v['cost'],3)), n=v['cases'], ex=json.dumps(extra), id=row)
         upd+=1
     else:
