@@ -55,9 +55,16 @@ def main():
     con = gate.connect()
     SNAP = gate.snapshot(con, 'daily_agent_workforce', 'metric_date', D1, D2, COLS)
     amap = {str(r[0]): r[1] for r in con.run("select login_id, id::text from agents where login_id is not null")}
-    have = set(str(r[0]) for r in con.run("select distinct metric_date from daily_agent_workforce"))
+    # (date, agent) rows already in the table are updated, never skipped, so a corrected
+    # adherence, conformance or absence cell in the workbook reaches the page on the
+    # next pull. The gate below still recomputes the three card figures and the per-day
+    # panel from the workbook and keeps the last verified set if the two disagree.
+    have = {}
+    for r in con.run("select metric_date::text, agent_id::text, id::text from daily_agent_workforce"):
+        have[(r[0], r[1])] = r[2]
 
     n = 0
+    upd = 0
     miss = 0
     for r in rows[1:]:
         d = gate.dayof(r[iD])
@@ -70,20 +77,27 @@ def main():
         if not uid:
             miss += 1
             continue
-        if str(d) in have:
-            continue
-        con.run("""insert into daily_agent_workforce(metric_date, agent_id, login_id, adherence, conformance,
-                    out_of_adherence, scheduled, staff_time, abs_flag)
-                   values (cast(:d as date), cast(:a as uuid), :l, :ad, :cf, :out, :sch, :st, :ab)""",
-                d=str(d), a=uid, l=login, ad=num(r[iA]), cf=num(r[iC]), out=num(r[iO]),
-                sch=num(r[iS]), st=num(r[iT]), ab=int(num(r[iB]) or 0))
-        n += 1
+        row = have.get((str(d), str(uid)))
+        if row:
+            con.run("""update daily_agent_workforce set login_id=:l, adherence=:ad, conformance=:cf,
+                        out_of_adherence=:out, scheduled=:sch, staff_time=:st, abs_flag=:ab
+                        where id=cast(:id as uuid)""",
+                    l=login, ad=num(r[iA]), cf=num(r[iC]), out=num(r[iO]),
+                    sch=num(r[iS]), st=num(r[iT]), ab=int(num(r[iB]) or 0), id=row)
+            upd += 1
+        else:
+            con.run("""insert into daily_agent_workforce(metric_date, agent_id, login_id, adherence, conformance,
+                        out_of_adherence, scheduled, staff_time, abs_flag)
+                       values (cast(:d as date), cast(:a as uuid), :l, :ad, :cf, :out, :sch, :st, :ab)""",
+                    d=str(d), a=uid, l=login, ad=num(r[iA]), cf=num(r[iC]), out=num(r[iO]),
+                    sch=num(r[iS]), st=num(r[iT]), ab=int(num(r[iB]) or 0))
+            n += 1
 
-    print('workforce: inserted', n, 'unmatched logins', miss)
+    print('workforce: inserted', n, 'updated', upd, 'unmatched logins', miss)
     print(con.run("select count(*), min(metric_date), max(metric_date) from daily_agent_workforce"))
 
     note, bad = gate.finish(con, XL, D1, D2, 'daily_agent_workforce', 'metric_date', COLS,
-                            ['adherence', 'conformance', 'absenteeism'], 'workforce', SNAP)
+                            ['adherence', 'conformance', 'absenteeism', 'daily_wf_*'], 'workforce', SNAP)
     con.close()
     if bad:
         raise SystemExit(1)
