@@ -80,10 +80,9 @@ for (d,login,code),(cnt,sales) in sorted(agentagg.items()):
     if row: upd_rows.append((row, cnt, round(sales,3)))
     else: ins_rows.append((str(d), uid, code, cnt, round(sales,3)))
 gate.batched(con, 'daily_agent_brand_metrics', [('orders','int'),('sales','numeric')], upd_rows, idcast='bigint')
-for d,uid,code,cnt,sales in ins_rows:
-    con.run("insert into daily_agent_brand_metrics(metric_date, agent_id, brand, orders, sales) values (cast(:d as date), cast(:a as uuid), :b, :n, :s)",
-            d=d, a=uid, b=code, n=cnt, s=str(sales))
-print('agent-brand orders: updated', len(upd_rows), 'inserted', len(ins_rows), 'unmatched logins', skipped)
+# Rows are only updated, never inserted: brand_aht_import owns which agent-brand-days
+# exist, and a row created here without its AHT would make that import skip the day.
+print('agent-brand orders: updated', len(upd_rows), 'no row to update', len(ins_rows), 'unmatched logins', skipped)
 
 # --- gate: every GCA card must equal the workbook's own GCA Target maths ----
 gcards=['gca_'+c for c in sheets]+['daily_gca_*','daily_orders_*']
