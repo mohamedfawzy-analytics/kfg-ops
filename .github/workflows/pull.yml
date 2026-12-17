@@ -23,10 +23,24 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the whole pull failed.
       - name: Fetch the workbook from Drive
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-        run: python pull/fetch_workbook.py /tmp/KFG.xlsx
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
 
       # Each table is its own step with if: always(), so one importer failing
       # never skips the other five - that is how a table ends up a day behind.
@@ -71,12 +85,25 @@ jobs:
         env: *dbenv
         run: cd pull && python import_brand.py /tmp/KFG.xlsx
 
+      # Still fails the run when a table failed, and still leaves the previous
+      # verified set on the page. The difference is that the failing table is
+      # named in the run annotation, so the email says which one it was.
       - name: Fail the run if any table failed
         if: always()
         run: |
           echo "agent=${{ steps.agent.outcome }} whatsapp=${{ steps.wa.outcome }} fte=${{ steps.fte.outcome }} operators=${{ steps.op.outcome }} aht-brand=${{ steps.brandaht.outcome }} brands=${{ steps.brand.outcome }}"
           bad=0
-          for o in "${{ steps.agent.outcome }}" "${{ steps.wa.outcome }}" "${{ steps.fte.outcome }}" "${{ steps.op.outcome }}" "${{ steps.brandaht.outcome }}" "${{ steps.brand.outcome }}"; do
-            [ "$o" = "success" ] || bad=1
-          done
+          while IFS='|' read -r label outcome; do
+            if [ "$outcome" != "success" ]; then
+              echo "::error title=Import failed::$label table failed its import or its gate"
+              bad=1
+            fi
+          done <<ROWS
+          Agent|${{ steps.agent.outcome }}
+          WhatsApp|${{ steps.wa.outcome }}
+          Queue FTE|${{ steps.fte.outcome }}
+          Operators and cost|${{ steps.op.outcome }}
+          AHT by brand|${{ steps.brandaht.outcome }}
+          Brand and GCA rows|${{ steps.brand.outcome }}
+          ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
