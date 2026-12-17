@@ -298,3 +298,22 @@ def finish(con, xl, d1, d2, table, date_col, cols, cards, source, snap, quiet=Fa
     if not quiet:
         print(note)
     return note, bad
+
+def window(wb):
+    """Rolling window, read from the workbook itself: first day of the month of the
+    newest date it carries, through that date. Nothing is hard-coded."""
+    today = datetime.date.today()
+    best = None
+    for ws in wb.worksheets:
+        for row in ws.iter_rows(values_only=True):
+            for v in row:
+                d = None
+                if isinstance(v, datetime.datetime):
+                    d = v.date()
+                elif isinstance(v, datetime.date):
+                    d = v
+                if d and d <= today and (best is None or d > best):
+                    best = d
+    if best is None:
+        best = today
+    return best.replace(day=1), best
