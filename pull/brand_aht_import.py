@@ -53,6 +53,12 @@ if bad:
     back=gate.restore(con,'daily_agent_brand_metrics','metric_date',D1,D2,snap,COLS)
     note='gate failed: %s - last verified set kept (%d rows)' % (', '.join(bad), back)
     gate.log(con, False, note, 'brand-aht'); print(note); raise SystemExit(1)
-gate.log(con, True, 'gate ok: AHT by brand %d brands match' % len(book), 'brand-aht')
-print('gate ok: AHT by brand matches on %d brands' % len(book))
+# the per-day cells the AHT by brand panel prints, from the same rows
+drows, dbad = gate.run(XL, D1, D2, con=con, cards=['daily_ahtbrand_*'])
+if dbad:
+    back=gate.restore(con,'daily_agent_brand_metrics','metric_date',D1,D2,snap,COLS)
+    note='gate failed: %s - last verified set kept (%d rows)' % (gate.summary(drows, dbad), back)
+    gate.log(con, False, note, 'brand-aht'); print(note); raise SystemExit(1)
+gate.log(con, True, 'gate ok: AHT by brand %d brands match; %d daily cells match' % (len(book), len(drows)), 'brand-aht')
+print('gate ok: AHT by brand matches on %d brands, %d daily cells' % (len(book), len(drows)))
 con.close()
