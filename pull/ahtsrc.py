@@ -24,7 +24,7 @@ def build(wb, d1=None, d2=None):
         if d1 and not (d1 <= d <= d2): continue
         if d2 and d > d2: continue
         if str(r[2]) in EXCLUDE: continue
-        a = out[(d, int(r[4]))]
+        a = out[(d, str(int(r[4])))]
         a[0] += _secs(r[8]); a[1] += int(r[5] or 0)
     return out
 
