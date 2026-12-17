@@ -14,14 +14,23 @@ iD=ix('date'); iConv=ix('agent id per conv'); iAsg=ix('assigned'); iAns=ix('answ
 iAb=ix('abandoned'); iTAR=ix('total agent respond'); iTFR=ix('total first respond')
 iAFR=ix('avg first respond'); iAAR=ix('avg agent respond'); iM=ix('avg responed per reply')
 iN=ix('avg message per chat'); iO=ix('count of agent respond')
-print('cols', iD,iConv,iAsg,iAns,iAb,iTAR,iTFR,iAFR,iAAR,iM,iN,iO)
+iRay=ix('raya id')
+print('cols', iD,iConv,iRay,iAsg,iAns,iAb,iTAR,iTFR,iAFR,iAAR,iM,iN,iO)
 con=gate.connect()
 SNAP=gate.snapshot(con,'daily_whatsapp_metrics','metric_date',D1,D2,['id','metric_date','agent_id','assigned','answered','abandoned','first_response_sec_total','avg_first_response_sec','agent_respond_sec_total','avg_agent_respond_sec','extra'])
 
+# the workbook carries the employee's own id in the 'raya id' column, so the row is
+# matched to an agent the same way every other importer does it. The conversation id
+# is kept only as a fallback, because it is not stable and was the reason every row
+# used to be skipped as "no agent match".
 mp={}
 for r in con.run("select distinct agent_id::text, extra->>'agent_id_per_conv' from daily_whatsapp_metrics where extra ? 'agent_id_per_conv'"):
     if r[1]: mp[str(r[1])]=r[0]
-print('agent map', len(mp))
+amap={}
+if iRay >= 0:
+    for r in con.run("select login_id, id::text from agents where login_id is not null"):
+        amap[str(r[0]).strip()]=r[1]
+print('agent map', len(mp), 'by employee id', len(amap))
 # (date, agent) rows already in the table: update them, so a corrected reply time
 # reaches the page on the next pull instead of being skipped for the whole day.
 have={}
@@ -35,9 +44,10 @@ for r in rows[1:]:
         try: d=datetime.datetime.fromisoformat(str(d)[:19]).date()
         except: continue
     conv=r[iConv]
-    if conv is None: continue
-    key=str(int(conv)) if isinstance(conv,(int,float)) else str(conv).strip()
-    uid=mp.get(key)
+    key=str(int(conv)) if isinstance(conv,(int,float)) else (str(conv).strip() if conv is not None else '')
+    ray=r[iRay] if iRay >= 0 else None
+    emp=str(int(ray)) if isinstance(ray,(int,float)) else (str(ray).strip() if ray else '')
+    uid=amap.get(emp) or mp.get(key)
     if not uid: skipped+=1; continue
     extra={'agent_id_per_conv':key,'avg_responded_per_reply':r[iM],'avg_messages_per_chat':r[iN],'count_of_agent_respond':r[iO]}
     row=have.get((str(d), str(uid)))
