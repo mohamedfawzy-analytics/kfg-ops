@@ -1,8 +1,8 @@
 import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
 import openpyxl, datetime, pg8000.native as pg
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
+D1, D2 = gate.window(wb)
 ws=wb['FTE']
 rows=list(ws.iter_rows(min_row=2, values_only=True))
 def dayof(v):
@@ -35,7 +35,6 @@ print('inserted', n)
 print(con.run("select min(metric_date), max(metric_date), count(*) from daily_queue_fte"))
 print(con.run("select queue, round(sum(fte_pct*required_fte)/sum(required_fte),2) from daily_queue_fte group by 1 order by 1"))
 # --- reconciliation gate (FTE card) ---
-D1=datetime.date(2026,12,1); D2=datetime.date(2026,12,15)
 note,bad=gate.finish(con,XL,D1,D2,'daily_queue_fte','metric_date',['id','metric_date','queue','required_fte','logged_hours','fte_pct'],['fte_AR','fte_EN','fte_CDM','fte_OBS','fte_WA','fte_SU'],'fte',SNAP)
 if bad: raise SystemExit(1)
 con.close()
