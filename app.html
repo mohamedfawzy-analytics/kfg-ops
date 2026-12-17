@@ -431,7 +431,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="userchip"><div class="avatar" id="avatar">V</div><div><b id="uname">Visitor</b><span id="urole">visitor</span></div></div>
     
     <button class="signout" id="themeBtn" title="Switch between the light and dark theme">☾ Dark</button>
-    <button class="signout" id="refresh" title="Re-read the numbers from the database">↻ Refresh</button><button class="signout" id="pullnow" title="Ask the database to fetch the workbook from Drive now">⤓ Pull now</button>
+    <button class="signout" id="refresh" title="Fetch the workbook from Drive now, then read the numbers">↻ Refresh</button>
     <button class="signout" id="saveBtn" title="Save this page as a file on your device" style="display:none">⤓ Save</button>
     <button class="signout" id="acctBtn" title="Change your password" style="display: none;">Account</button>
     <button class="signout" id="signout">Sign out</button>
@@ -1532,99 +1532,104 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
        or names a workbook. */
     stamp(PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet');
   }
-  function refreshNow(){
+  /* Refresh is the one button: it asks the database to fetch the workbook from
+     Drive now (the same kfg-dispatch call the pull makes), waits for a new row in
+     kfg_pull_log, then reads the numbers again. It never claims success from the
+     request alone, and a pull that cannot start is said on the page instead of
+     quietly turning into a plain re-read. One press a minute, ten minutes at most. */
+  var RF_WAIT = 10 * 60 * 1000, RF_GAP = 60000, rfUntil = 0, rfBusy = false, rfTimer = null;
+  function reread(){
+    rfBusy = true;
     busy(true);
     stamp('Reading the latest numbers\u2026');
-    load().then(function(){ stampData(); })
+    return load().then(function(){ stampData(); })
       .catch(function(){ stamp('Could not read the numbers', 'bad'); warnSnapshot(); })
-      .then(function(){ busy(false); });
+      .then(function(){ rfBusy = false; busy(false); rfLabel(); });
+  }
+  function rfLabel(){
+    var b = document.getElementById('refresh');
+    if(!b || rfBusy) return;
+    var left = Math.ceil((rfUntil - Date.now()) / 1000);
+    if(left > 0){ b.disabled = true; b.textContent = '\u21bb Refresh (' + left + 's)'; }
+    else { b.disabled = false; b.textContent = '\u21bb Refresh'; }
+  }
+  function rfSet(text){
+    var b = document.getElementById('refresh');
+    if(!b) return;
+    rfBusy = true; b.disabled = true; b.style.opacity = '.55'; b.textContent = text;
+  }
+  function rfEnd(){
+    rfBusy = false;
+    rfUntil = Date.now() + RF_GAP;
+    var b = document.getElementById('refresh');
+    if(b) b.style.opacity = '';
+    rfLabel();
+  }
+  /* the pull log row written by the last import of a pull (source 'action'),
+     so the button waits for the whole pull, not its first table */
+  function newestLog(){
+    return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note&source=eq.action&order=id.desc&limit=1',
+                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(j){ return (j && j[0]) ? j[0] : null; })
+      .catch(function(){ return null; });
+  }
+  function rfDone(row){
+    var ok = row && row.ok === true;
+    if(row && row.ran_at){ PULL_AT = row.ran_at; PULL_ASKED = true; }
+    rfEnd();
+    stamp('Pull finished \u00b7 ' + (ok ? 'every table written' : 'a table failed its gate') + ' ' +
+          whenLabel(row && row.ran_at ? row.ran_at : new Date().toISOString()),
+          ok ? '' : 'bad');
+    reread();
+  }
+  function rfPoll(base){
+    var deadline = Date.now() + RF_WAIT;
+    clearInterval(rfTimer);
+    rfTimer = setInterval(function(){
+      newestLog().then(function(row){
+        if(row && Number(row.id) > Number(base)){ clearInterval(rfTimer); rfDone(row); return; }
+        if(Date.now() > deadline){
+          clearInterval(rfTimer);
+          rfEnd();
+          stamp('Pull started but no new log row yet \u00b7 press again in a minute', 'warn');
+        }
+      });
+    }, 5000);
+  }
+  function refreshNow(){
+    if(rfBusy || Date.now() < rfUntil) return;
+    rfUntil = Date.now() + RF_GAP;
+    rfSet('\u21bb Asking the database\u2026');
+    stamp('Asking the database to fetch the workbook\u2026');
+    newestLog().then(function(row){
+      var base = row ? Number(row.id) : 0;
+      return fetch(U + '/functions/v1/kfg-dispatch', {
+        method: 'POST',
+        headers: { apikey: K, Authorization: 'Bearer ' + S.access_token, 'Content-Type': 'application/json' },
+        body: '{}'
+      }).then(function(r){ return r.json(); }).then(function(j){
+        if(j && (j.dispatched || j.reason === 'running')){
+          rfSet('\u21bb Pulling\u2026');
+          stamp('Pull started \u00b7 waiting for the numbers');
+          rfPoll(base);
+        } else {
+          rfEnd();
+          stamp(j && j.reason === 'cooldown'
+                ? 'A pull ran less than a minute ago \u00b7 nothing started'
+                : 'Could not start the pull \u00b7 nothing was fetched', 'warn');
+        }
+      });
+    }).catch(function(){
+      rfEnd();
+      stamp('Could not reach the database to start the pull', 'bad');
+    });
   }
   var rb = document.getElementById('refresh');
-  /* Pull now: asks the database to run the pull straight away, then waits for a
-     new row in kfg_pull_log before it clears. One press a minute, and the button
-     never claims success from the request alone. */
-  var pn = document.getElementById('pullnow');
-  if(pn){
-    var PN_WAIT = 10 * 60 * 1000, PN_GAP = 60000, pnUntil = 0, pnBusy = false, pnTimer = null;
-    function pnLabel(){
-      if(pnBusy) return;
-      var left = Math.ceil((pnUntil - Date.now()) / 1000);
-      if(left > 0){ pn.disabled = true; pn.textContent = '⤓ Pull now (' + left + 's)'; }
-      else { pn.disabled = false; pn.textContent = '⤓ Pull now'; }
-    }
-    function pnSet(text, on){
-      pnBusy = !!on;
-      pn.disabled = !!on;
-      pn.style.opacity = on ? '.55' : '';
-      pn.textContent = text;
-    }
-    /* the pull log row written by the last import of a pull (source 'action'),
-       so the button waits for the whole pull, not its first table */
-    function newestLog(){
-      return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note&source=eq.action&order=id.desc&limit=1',
-                   { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-        .then(function(r){ return r.ok ? r.json() : []; })
-        .then(function(j){ return (j && j[0]) ? j[0] : null; })
-        .catch(function(){ return null; });
-    }
-    function pnFinish(){
-      pnBusy = false;
-      pnUntil = Date.now() + PN_GAP;
-      pn.style.opacity = '';
-      pnLabel();
-    }
-    function pnDone(row){
-      var ok = row && row.ok === true;
-      pnFinish();
-      stamp('Pull finished · ' + (ok ? 'every table written' : 'a table failed its gate') + ' ' +
-            whenLabel(row && row.ran_at ? row.ran_at : new Date().toISOString()),
-            ok ? '' : 'bad');
-      refreshNow();
-    }
-    function pnPoll(base){
-      var deadline = Date.now() + PN_WAIT;
-      clearInterval(pnTimer);
-      pnTimer = setInterval(function(){
-        newestLog().then(function(row){
-          if(row && Number(row.id) > Number(base)){ clearInterval(pnTimer); pnDone(row); return; }
-          if(Date.now() > deadline){
-            clearInterval(pnTimer);
-            pnFinish();
-            stamp('Pull started but no new log row yet · press again in a minute', 'warn');
-          }
-        });
-      }, 5000);
-    }
-    pn.addEventListener('click', function(e){
-      e.preventDefault();
-      if(pnBusy || Date.now() < pnUntil) return;
-      pnUntil = Date.now() + PN_GAP;
-      pnSet('⤓ Asking the database…', true);
-      newestLog().then(function(row){
-        var base = row ? Number(row.id) : 0;
-        return fetch(U + '/functions/v1/kfg-dispatch', {
-          method: 'POST',
-          headers: { apikey: K, Authorization: 'Bearer ' + S.access_token, 'Content-Type': 'application/json' },
-          body: '{}'
-        }).then(function(r){ return r.json(); }).then(function(j){
-          if(j && (j.dispatched || j.reason === 'running')){
-            pnSet('⤓ Pulling…', true);
-            stamp('Pull started · waiting for the numbers');
-            pnPoll(base);
-          } else {
-            pnFinish();
-            stamp(j && j.reason === 'cooldown' ? 'A pull ran less than a minute ago' : 'Could not start the pull', 'warn');
-          }
-        });
-      }).catch(function(){
-        pnFinish();
-        stamp('Could not reach the database to start the pull', 'bad');
-      });
-    });
-    setInterval(pnLabel, 1000);
-    pnLabel();
-  }
   if(rb) rb.addEventListener('click', function(e){ e.preventDefault(); refreshNow(); });
+  setInterval(rfLabel, 1000);
+  rfLabel();
+  window.KFG_REREAD = reread;
   /* ---- if the tables cannot be read, say so instead of letting the baked
           snapshot pass for the current pull ---- */
   function warnSnapshot(){
@@ -2856,8 +2861,7 @@ document.addEventListener('click', function(e){
   }
   function afterChange(){
     label(); render();
-    var rb = document.getElementById('refresh');
-    if(rb) rb.click();
+    if(window.KFG_REREAD) window.KFG_REREAD();
   }
   btn.onclick = function(e){
     e.preventDefault(); e.stopPropagation();
