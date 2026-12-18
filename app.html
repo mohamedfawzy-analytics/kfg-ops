@@ -1844,7 +1844,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
             var ok = gb[k] >= 100;
             return '<span style="font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;border:1px solid '
               + (ok ? '#bfe8d2' : '#f6cfc7') + ';background:' + (ok ? '#e6f7ee' : '#fdecea') + ';color:'
-              + (ok ? '#137a4f' : '#a8321f') + '">' + k + ' ' + p2(gb[k]) + '%</span>';
+              + (ok ? '#137a4f' : '#a8321f') + '">' + k + ' ' + p2(gb[k]) + '</span>';
           }).join('') + '</span>'
           : '<span class="naText">not attributed</span>';
         if(f) f.textContent = gk.length ? 'target 100% per brand' : 'no agent column for these orders';
