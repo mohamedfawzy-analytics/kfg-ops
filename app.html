@@ -1782,6 +1782,18 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(am && !seen[am]){ seen[am] = 1; ams.push(am); }
     }
   }
+  /* the same day filter the project page uses: a selected day keeps only its
+     rows on every tab, and nothing selected keeps them all. Rows with no date
+     column (agents, account managers) always pass through. */
+  function daysOn(){ return (window.KFG_DAYS && window.KFG_DAYS.size) ? window.KFG_DAYS : null; }
+  function onlyDays(rows){
+    var sel = daysOn();
+    if(!sel) return rows || [];
+    return (rows || []).filter(function(r){
+      var d = r && (r.metric_date || r.day_date);
+      return !d || sel.has(String(d).slice(0, 10));
+    });
+  }
   function agentsOf(scope){
     /* scope: {am: id} | {tl: id} | {agent: id} */
     if(scope.agent) return [scope.agent];
@@ -2123,7 +2135,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; }),
       get('account_managers', '?select=id,name,code&limit=200').catch(function(){ return []; })
     ]).then(function(res){
-      agents = res[0]; metrics = res[1]; workforce = res[2]; brandAht = res[3] || []; gcaRows = res[4] || [];
+      agents = res[0]; metrics = onlyDays(res[1]); workforce = onlyDays(res[2]);
+      brandAht = onlyDays(res[3]); gcaRows = res[4] || [];
       amRows = res[5] || [];
       buildTree();
       if(!wired){ wire(); wired = true; }   /* bind the pickers once; a reload must not double-bind them */
@@ -2899,6 +2912,7 @@ document.addEventListener('click', function(e){
   function afterChange(){
     label(); render();
     if(window.KFG_REREAD) window.KFG_REREAD();
+    if(window.__levelReload) window.__levelReload();   /* AM, TL and Agent follow the same days */
   }
   btn.onclick = function(e){
     e.preventDefault(); e.stopPropagation();
