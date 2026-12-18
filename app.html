@@ -2238,14 +2238,29 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var full = document.getElementById('wbrFull');
   var frame = null, at = 0, total = 27, fitDeck = null, deckSlides = null;
   var blobUrl = null, deckMd5 = null;
+  /* the deck's own sections, in his order: Overview / Operation Figures / AHT /
+     GCA / Conversion / Quality. The ranges are the ones the deck's agenda slide
+     prints, so a tab always lands on the slide the deck says it covers. */
+  var SECTIONS = [
+    {n:'Overview', from:3, to:4},
+    {n:'Operation Figures', from:5, to:11},
+    {n:'AHT', from:12, to:18},
+    {n:'GCA', from:19, to:22},
+    {n:'Conversion', from:23, to:24},
+    {n:'Quality', from:25, to:26}
+  ];
+  var tabsEl = document.getElementById('wbrTabs');
+  var railEl = document.getElementById('wbrGroups');
   var RU = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
   var RK = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
 
   var CSS = ''
   + '#v-wbr{padding:0 24px}'
   + '@media (max-width:760px){#v-wbr{padding:0 2px}}'
-  + '#v-wbr .wbrgrid{grid-template-columns:1fr}'
-  + '#v-wbr .wbrside{display:none}'
+  + '#v-wbr .wbrgrid{grid-template-columns:58px minmax(0,1fr);gap:12px}'
+  + '#v-wbr .wbrside{display:block;position:sticky;top:8px;max-height:calc(100vh - 140px);overflow:auto}'
+  + '@media (min-width:821px){#wbrGroups button{padding:6px 0;text-align:center;font-size:11px}}'
+  + '@media (max-width:820px){#v-wbr .wbrgrid{grid-template-columns:1fr}#v-wbr .wbrside{display:block;position:static;max-height:none;overflow:visible}}'
   + '#wbrStage{padding:8px;background:#f7f3ea;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}'
   + '#wbrFrame{width:100%;border:0;display:block;background:#f7f3ea;border-radius:10px}'
   + '#wbrLoad{position:absolute;left:8px;right:8px;top:8px;bottom:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px;background:#f7f3ea;border-radius:10px;color:#8d8574;font-size:12.5px;font-weight:700;letter-spacing:.02em;line-height:1.6}'
@@ -2349,10 +2364,51 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     attempt();
   }
+  /* section names along the top and the numbered rail down the side. Both are
+     built from the deck's own sections and slide count, and both only call go(). */
+  function buildNav(){
+    var i;
+    if(tabsEl){
+      tabsEl.innerHTML = '';
+      for(i = 0; i < SECTIONS.length; i++){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-sec', String(i));
+        b.innerHTML = '<span>' + SECTIONS[i].n + '</span><b>' + SECTIONS[i].from + '\u2013' + SECTIONS[i].to + '</b>';
+        b.addEventListener('click', (function(k){ return function(e){ e.preventDefault(); go(SECTIONS[k].from - 1); }; })(i));
+        tabsEl.appendChild(b);
+      }
+    }
+    if(railEl){
+      railEl.innerHTML = '';
+      for(i = 0; i < total; i++){
+        var r = document.createElement('button');
+        r.type = 'button';
+        r.setAttribute('data-slide', String(i + 1));
+        r.textContent = String(i + 1);
+        r.addEventListener('click', (function(k){ return function(e){ e.preventDefault(); go(k); }; })(i));
+        railEl.appendChild(r);
+      }
+    }
+    paintNav();
+  }
+  function paintNav(){
+    var i, on = -1;
+    for(i = 0; i < SECTIONS.length; i++){
+      if(at + 1 >= SECTIONS[i].from && at + 1 <= SECTIONS[i].to){ on = i; break; }
+    }
+    if(tabsEl){
+      for(i = 0; i < tabsEl.children.length; i++) tabsEl.children[i].classList.toggle('on', i === on);
+    }
+    if(railEl){
+      for(i = 0; i < railEl.children.length; i++) railEl.children[i].classList.toggle('on', i === at);
+    }
+  }
   function paint(){
     if(count) count.textContent = (at + 1) + ' / ' + total;
     if(prev) prev.style.opacity = at === 0 ? '.4' : '';
     if(next) next.style.opacity = at === total - 1 ? '.4' : '';
+    paintNav();
   }
   /* the deck has no deckGo, so the frame's own slides are shown one at a time. */
   function deckShow(n){
@@ -2388,6 +2444,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
                current one is hidden, and the page is zoomed to fit the frame. */
             deckSlides = sl;
             total = sl.length;
+            buildNav();
             at = 0;
             fitDeck = function(){
               try{
@@ -2420,6 +2477,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       size(); paint();
     });
     stage.appendChild(frame);
+    buildNav();
     size(); paint();
     showDeck();
     return frame;
