@@ -837,7 +837,39 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   if(!http) return;                                  /* offline file: keep the snapshot */
   var S = null;
   try{ S = JSON.parse(localStorage.getItem('kfg_session') || 'null'); }catch(e){ S = null; }
-  if(!S || !S.access_token){ location.replace('index.html'); return; }
+  /* A session outlives its 60-minute access token. The stored refresh token is
+     exchanged for a new one, in place, and every reader below picks the new
+     token up because they all read S. */
+  function expMs(t){
+    var e = t && t.expires_at;
+    if(!e) return 0;
+    return e > 1e12 ? e : e * 1000;
+  }
+  function storeSess(t){ try{ localStorage.setItem('kfg_session', JSON.stringify(t)); }catch(e){} S = t; }
+  function refreshSess(){
+    var s = S;
+    if(!s || !s.refresh_token) return Promise.resolve(false);
+    return fetch(U + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { apikey: K, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: s.refresh_token })
+    }).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || !j.access_token) return false;
+        storeSess({
+          access_token: j.access_token,
+          refresh_token: j.refresh_token || s.refresh_token,
+          expires_at: j.expires_at ? expMs(j) : Date.now() + (j.expires_in || 3600) * 1000,
+          user: j.user || s.user
+        });
+        return true;
+      })
+      .catch(function(){ return false; });
+  }
+  window.__kfgRefresh = refreshSess;
+  window.__kfgToken = function(){ return S ? S.access_token : null; };
+  var boot = (S && S.access_token && S.refresh_token && expMs(S) && expMs(S) - Date.now() < 120000)
+    ? refreshSess() : Promise.resolve(true);
 
   /* the chip follows the signed-in user's own profile row, never the markup */
   function chipProfile(name, role){
@@ -867,9 +899,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
 
   function api(path, off){
-    var h = { apikey: K, Authorization: 'Bearer ' + S.access_token };
-    if(off) h.Range = off + '-' + (off + 999);
-    return fetch(U + path, { headers: h });
+    function call(){
+      var h = { apikey: K, Authorization: 'Bearer ' + S.access_token };
+      if(off) h.Range = off + '-' + (off + 999);
+      return fetch(U + path, { headers: h });
+    }
+    return call().then(function(r){
+      if(r.status !== 401) return r;
+      return refreshSess().then(function(ok){ return ok ? call() : r; });
+    });
   }
   async function get(table){
     var rows = [], off = 0, qs = await windowQS();
@@ -1671,7 +1709,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
 
   pullRan(stampData);
-  load().then(function(ok){ if(ok === false) warnSnapshot(); }).catch(function(){ warnSnapshot(); });
+  boot.then(function(){
+    if(!S || !S.access_token){ location.replace('index.html'); return; }
+    load().then(function(read){ if(read === false) warnSnapshot(); }).catch(function(){ warnSnapshot(); });
+  });
   setTimeout(function(){ if(window.__liveOk !== true) warnSnapshot(); }, 20000);
   /* ---- the page follows the pull by itself: a new row in the pull log means the
      tables were just written, so read the numbers again and move the header.
@@ -1738,9 +1779,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   if(!S || !S.access_token) return;
 
   function api(path, off){
-    var h = { apikey: K, Authorization: 'Bearer ' + S.access_token };
-    if(off) h.Range = off + '-' + (off + 999);
-    return fetch(U + path, { headers: h });
+    function call(){
+      var h = { apikey: K, Authorization: 'Bearer ' + (window.__kfgToken ? window.__kfgToken() : S.access_token) };
+      if(off) h.Range = off + '-' + (off + 999);
+      return fetch(U + path, { headers: h });
+    }
+    return call().then(function(r){
+      if(r.status !== 401 || !window.__kfgRefresh) return r;
+      return window.__kfgRefresh().then(function(ok){ return ok ? call() : r; });
+    });
   }
   async function get(table, qs){
     var rows = [], off = 0;
@@ -2238,8 +2285,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function deckFetch(){
     var s = sess();
     if(!s) return Promise.reject('session');
-    return fetch(RU + '/rest/v1/wbr_deck?select=html,md5,built_at&id=eq.1',
-                 { headers: { apikey: RK, Authorization: 'Bearer ' + s.access_token } })
+    function call(){
+      var s2 = sess() || s;
+      return fetch(RU + '/rest/v1/wbr_deck?select=html,md5,built_at&id=eq.1',
+                   { headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } });
+    }
+    return call().then(function(r){
+      /* an expired access token is not a reason to lose the deck: refresh, retry */
+      if(r.status !== 401 || !window.__kfgRefresh) return r;
+      return window.__kfgRefresh().then(function(ok){ return ok ? call() : r; });
+    })
       .then(function(r){ if(!r.ok) throw r.status; return r.json(); })
       .then(function(j){ return (j && j[0]) || null; });
   }
