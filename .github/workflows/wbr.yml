@@ -37,7 +37,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install --quiet openpyxl pg8000
+          pip install --quiet openpyxl pg8000 python-pptx
           # Every slide is measured and laid out in Liberation Sans at 1600x900.
           # Without the font the text reflows and the deck stops matching the
           # published file byte for byte, so install it before anything builds.
@@ -100,6 +100,24 @@ jobs:
           KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
           KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
         run: python pull/wbr_publish.py /tmp/deck_a.html KFG_WBR_Data.xlsx
+
+      # The same 27 slides as a PowerPoint file, so the Export button on the
+      # deck tab hands back exactly what is on screen. Built from the rendered
+      # slides (wbr/out/sNN.png), never from a second copy of the numbers.
+      - name: Build the deck as PowerPoint
+        env:
+          WBR_JSON: /tmp/wbr_slides.json
+        run: |
+          cd wbr
+          python make_pptx.py /tmp/KFG_WBR.pptx
+          cd ..
+
+      - name: Publish the PowerPoint behind the same access list
+        env:
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: python pull/wbr_publish_pptx.py /tmp/KFG_WBR.pptx
 
       # The deck is already built and published above. These two only write the
       # wbr_* blocks and the pull-log row, and neither may gate the deck: the

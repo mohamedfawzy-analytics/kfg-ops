@@ -4,6 +4,11 @@
 -- management API). The deck workflow only inserts/updates the row afterwards;
 -- it never changes this schema.
 --
+-- Two rows live in this table: id = 1 is the deck HTML, id = 2 is the same deck
+-- as a PowerPoint file (base64 in the html column, published by
+-- pull/wbr_publish_pptx.py). Both are read through the same policy below, so an
+-- account that may see the deck may export it, and nobody else may.
+--
 -- To give someone the deck:  insert into public.wbr_deck_access (email) values ('their@app.address');
 -- To take it away:           delete from public.wbr_deck_access where email = 'their@app.address';
 

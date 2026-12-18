@@ -770,6 +770,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
             <span class="wbrcount" id="wbrCount">—</span>
             <button id="wbrNext" type="button">Next ›</button>
             <button id="wbrFull" type="button" title="Full screen">⤢</button>
+            <button id="wbrExport" type="button" title="Download the deck as PowerPoint">⤓ Export</button>
           </div>
         </div>
         <div id="wbrTabs"></div>
@@ -2425,6 +2426,55 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   if(prev) prev.addEventListener('click', function(e){ e.preventDefault(); go(at - 1); });
   if(next) next.addEventListener('click', function(e){ e.preventDefault(); go(at + 1); });
+  /* Export: the same 27 slides as a PowerPoint file, published next to the deck
+     (row 2 of wbr_deck, behind the same access list). It is built from the same
+     rendered slides the deck shows, so the file can never disagree with what is
+     on screen. */
+  var exp = document.getElementById('wbrExport');
+  if(exp) exp.addEventListener('click', function(e){
+    e.preventDefault();
+    if(exp.getAttribute('data-busy')) return;
+    var s = sess();
+    if(!s){ exp.title = 'Sign in again to export the deck.'; return; }
+    var label = exp.textContent;
+    exp.setAttribute('data-busy', '1'); exp.disabled = true; exp.textContent = '⤓ Preparing…';
+    function ask(){
+      var s2 = sess() || s;
+      return fetch(RU + '/rest/v1/wbr_deck?select=html,md5,built_at&id=eq.2',
+                   { headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } });
+    }
+    ask().then(function(r){
+      if(r.status !== 401 || !window.__kfgRefresh) return r;
+      return window.__kfgRefresh().then(function(ok){ return ok ? ask() : r; });
+    })
+      .then(function(r){ if(!r.ok) throw r.status; return r.json(); })
+      .then(function(j){
+        var row = j && j[0];
+        if(!row || !row.html) throw 'missing';
+        var bin = atob(row.html), buf = new Uint8Array(bin.length);
+        for(var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+        var url = URL.createObjectURL(blob);
+        var t = (document.querySelector('.wbrtitle') || {}).textContent || 'KFG WBR';
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = t.replace(/\s*\u00b7\s*/g, ' - ').replace(/[\\/:*?"<>|]/g, ' ').trim() + '.pptx';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 30000);
+        exp.title = 'Downloaded ' + a.download;
+      })
+      .catch(function(err){
+        exp.title = (err === 401) ? 'Sign in again to export the deck.'
+                                  : 'The PowerPoint file is not published yet. Press Refresh, then Export again.';
+        exp.textContent = '⤓ Not ready';
+        setTimeout(function(){ exp.textContent = label; }, 4000);
+        return;
+      })
+      .then(function(){
+        exp.removeAttribute('data-busy'); exp.disabled = false;
+        if(exp.textContent === '⤓ Preparing…') exp.textContent = label;
+      });
+  });
   if(full) full.addEventListener('click', function(e){
     e.preventDefault();
     var el = view;
