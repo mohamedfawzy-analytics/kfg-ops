@@ -2287,8 +2287,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(!s) return Promise.reject('session');
     function call(){
       var s2 = sess() || s;
-      return fetch(RU + '/rest/v1/wbr_deck?select=html,md5,built_at&id=eq.1',
-                   { headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } });
+      var cut = null, ctl = null;
+      var opts = { headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } };
+      if(window.AbortController){
+        ctl = new AbortController();
+        opts.signal = ctl.signal;
+        cut = setTimeout(function(){ ctl.abort(); }, 45000);   /* a stalled read retries instead of hanging */
+      }
+      var done = function(){ if(cut) clearTimeout(cut); };
+      return fetch(RU + '/rest/v1/wbr_deck?select=html,md5,built_at&id=eq.1', opts)
+        .then(function(r){ done(); return r; }, function(e){ done(); throw e; });
     }
     return call().then(function(r){
       /* an expired access token is not a reason to lose the deck: refresh, retry */
@@ -2298,29 +2306,40 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       .then(function(r){ if(!r.ok) throw r.status; return r.json(); })
       .then(function(j){ return (j && j[0]) || null; });
   }
+  /* 4 MB over one request: on a slow line the first fetch can stall or fail, and
+     one failure used to leave the tab saying "could not be loaded" until someone
+     pressed Refresh. It now retries itself, and says which attempt it is on. */
+  var DECK_TRIES = 3;
   function showDeck(){
     if(!frame) return;
-    note('Loading the deck\u2026');
-    frame.style.visibility = 'hidden';
-    deckFetch().then(function(row){
-      if(!row || !row.html){
-        note('The deck is not shared with this account. Ask for your sign-in address to be added.');
-        return;
-      }
-      if(deckMd5 === row.md5 && blobUrl){
-        frame.style.visibility = '';
-        note(null);
-        return;
-      }
-      deckMd5 = row.md5;
-      deckSlides = null; fitDeck = null; at = 0;
-      if(blobUrl) URL.revokeObjectURL(blobUrl);
-      blobUrl = URL.createObjectURL(new Blob([row.html], { type: 'text/html' }));
-      frame.src = blobUrl;
-    }).catch(function(e){
-      note(e === 401 ? 'Sign in again to open the deck.'
-                     : 'The deck could not be loaded. Press Refresh to try again.');
-    });
+    var tries = 0;
+    function attempt(){
+      tries++;
+      note(tries === 1 ? 'Loading the deck\u2026'
+                       : 'Loading the deck\u2026 attempt ' + tries + ' of ' + DECK_TRIES);
+      frame.style.visibility = 'hidden';
+      deckFetch().then(function(row){
+        if(!row || !row.html){
+          note('The deck is not shared with this account. Ask for your sign-in address to be added.');
+          return;
+        }
+        if(deckMd5 === row.md5 && blobUrl){
+          frame.style.visibility = '';
+          note(null);
+          return;
+        }
+        deckMd5 = row.md5;
+        deckSlides = null; fitDeck = null; at = 0;
+        if(blobUrl) URL.revokeObjectURL(blobUrl);
+        blobUrl = URL.createObjectURL(new Blob([row.html], { type: 'text/html' }));
+        frame.src = blobUrl;
+      }).catch(function(e){
+        if(e === 401 || e === 'session'){ note('Sign in again to open the deck.'); return; }
+        if(tries < DECK_TRIES){ setTimeout(attempt, 1500 * tries); return; }
+        note('The deck could not be loaded. Press Refresh to try again.');
+      });
+    }
+    attempt();
   }
   function paint(){
     if(count) count.textContent = (at + 1) + ' / ' + total;
