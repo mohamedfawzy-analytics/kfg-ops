@@ -2183,6 +2183,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var vh = document.documentElement.clientHeight || window.innerHeight;
     var h = Math.round(vh - top - 74);
     if(!(h > 300)) h = 300;
+    /* on a phone the slide is as wide as the frame and shorter than it: give the
+       frame the slide's own 16:9 height instead of a tall empty box under it. A
+       wide frame is height-limited, so this leaves the desktop view alone. */
+    var cw = frame.clientWidth || 0;
+    if(cw > 0 && cw / 1600 < h / 900) h = Math.round(cw * 900 / 1600);
     frame.style.height = h + 'px';
     if(fitDeck) fitDeck();
   }
@@ -2280,9 +2285,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
                    cream so the letterboxing reads as the page, not as a gap */
                 d.documentElement.style.background = '#f7f3ea';
                 d.body.style.background = '#f7f3ea';
-                /* centre the slide in the frame instead of pinning it left */
+                /* centre the slide in the frame instead of pinning it left.
+                   Auto margins are resolved against the deck's own 1600px page,
+                   so on a narrow screen they push the slide off the right edge;
+                   the offset is worked out here in the frame's own pixels and
+                   converted back through the zoom, and it is zero when the slide
+                   already fills the width. */
                 d.body.style.width = '1600px';
-                d.body.style.margin = '0 auto';
+                var mx = Math.max(0, (cw - 1600 * k) / 2);
+                d.body.style.margin = '0 0 0 ' + (k > 0 ? Math.round(mx / k) : 0) + 'px';
               }catch(e){}
             };
             deckShow(0);
