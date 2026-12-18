@@ -15,6 +15,10 @@
 #gca .n,#agca .n,#tlgca .n{color:var(--ink2)}
 .tbl td{color:var(--kval-ink)}
 .tbl th{color:var(--ink3)}
+/* the level tables set no horizontal padding, so a right-aligned AHT cell and
+   the GCA chips beside it touch: the two headers read as "AHTGCA BY BRAND".
+   The chips column gets its own left gap, header and rows together. */
+#v-tl .tbl th:nth-child(6),#v-tl .tbl td:nth-child(6){padding-left:12px}
 #perfGauge{color:var(--kval-ink)}
 
 .kpi{position:relative;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
