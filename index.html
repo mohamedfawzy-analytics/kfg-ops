@@ -131,6 +131,30 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
     btn.disabled = false;
   }
 });
+
+/* A signed-in session refreshes itself. The access token lasts 60 minutes; the
+   refresh token lasts far longer, so a return visit goes straight back to the
+   app instead of asking for the password again. Nothing is shown on failure:
+   the form is already there to use. */
+(function resume(){
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem('kfg_session') || 'null'); }catch(e){ s = null; }
+  if(!s || !s.refresh_token || !supabaseUrl) return;
+  fetch(supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+    method:'POST',
+    headers:{ 'apikey': publishableKey, 'Content-Type':'application/json' },
+    body: JSON.stringify({ refresh_token: s.refresh_token })
+  }).then(r=> r.ok ? r.json() : null).then(b=>{
+    if(!b || !b.access_token) return;
+    localStorage.setItem('kfg_session', JSON.stringify({
+      access_token: b.access_token,
+      refresh_token: b.refresh_token || s.refresh_token,
+      expires_at: Date.now() + (b.expires_in||3600)*1000,
+      user: b.user || s.user || {}
+    }));
+    location.replace('app.html');
+  }).catch(()=>{});
+})();
 </script>
 </body>
 </html>

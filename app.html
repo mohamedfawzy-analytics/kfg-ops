@@ -2126,6 +2126,25 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   /* one reader for the three level views, so the automatic reload can run it
      again: the AM, TL and Agent tabs follow the pull exactly like the cards do */
   var wired = false;
+  /* everything the three level views read, kept whole; the day filter narrows a
+     copy at paint time, so choosing a day never needs another read of the tables */
+  var ALL = { metrics: [], workforce: [], brandAht: [] };
+  function applyDays(){
+    metrics = onlyDays(ALL.metrics);
+    workforce = onlyDays(ALL.workforce);
+    brandAht = onlyDays(ALL.brandAht);
+  }
+  function paintLevels(){
+    /* paint every level so no view is ever left with placeholder dashes */
+    if(amSel && amSel.value){
+      var amIds = agentsOf({ am: amSel.value });
+      fillKpis(document.getElementById('akpis'), scopeNumbers(amIds));
+      tlRows(amSel.value);
+      gcaPanel('agca', amIds);
+    }
+    paintTl();
+    if(agentPick && agentPick.value) paintAgent(agentPick.value);
+  }
   function reloadLevels(){
     return Promise.all([
       get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'),
@@ -2135,25 +2154,21 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; }),
       get('account_managers', '?select=id,name,code&limit=200').catch(function(){ return []; })
     ]).then(function(res){
-      agents = res[0]; metrics = onlyDays(res[1]); workforce = onlyDays(res[2]);
-      brandAht = onlyDays(res[3]); gcaRows = res[4] || [];
+      agents = res[0];
+      ALL.metrics = res[1]; ALL.workforce = res[2]; ALL.brandAht = res[3] || [];
+      gcaRows = res[4] || [];
       amRows = res[5] || [];
+      applyDays();
       buildTree();
       if(!wired){ wire(); wired = true; }   /* bind the pickers once; a reload must not double-bind them */
       window.__levelOk = true;
-      /* paint every level so no view is ever left with placeholder dashes */
-      if(amSel && amSel.value){
-        var amIds = agentsOf({ am: amSel.value });
-        fillKpis(document.getElementById('akpis'), scopeNumbers(amIds));
-        tlRows(amSel.value);
-        gcaPanel('agca', amIds);
-      }
-      paintTl();
-      if(agentPick && agentPick.value) paintAgent(agentPick.value);
+      paintLevels();
       return true;
     }).catch(function(e){ window.__levelErr = String(e); return false; });
   }
   window.__levelReload = reloadLevels;
+  /* the day filter narrows these tabs from the rows already in hand */
+  window.__levelRedraw = function(){ applyDays(); paintLevels(); };
   reloadLevels();
 })();
 
@@ -2912,7 +2927,7 @@ document.addEventListener('click', function(e){
   function afterChange(){
     label(); render();
     if(window.KFG_REREAD) window.KFG_REREAD();
-    if(window.__levelReload) window.__levelReload();   /* AM, TL and Agent follow the same days */
+    if(window.__levelRedraw) window.__levelRedraw();   /* AM, TL and Agent follow the same days */
   }
   btn.onclick = function(e){
     e.preventDefault(); e.stopPropagation();
