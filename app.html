@@ -2247,7 +2247,13 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   + '#v-wbr .wbrside{display:none}'
   + '#wbrStage{padding:8px;background:#f7f3ea;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}'
   + '#wbrFrame{width:100%;border:0;display:block;background:#f7f3ea;border-radius:10px}'
-  + '#wbrLoad{position:absolute;left:8px;right:8px;top:8px;bottom:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px;background:#f7f3ea;border-radius:10px;color:#8d8574;font-size:12.5px;font-weight:700;letter-spacing:.02em;line-height:1.6}';
+  + '#wbrLoad{position:absolute;left:8px;right:8px;top:8px;bottom:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px;background:#f7f3ea;border-radius:10px;color:#8d8574;font-size:12.5px;font-weight:700;letter-spacing:.02em;line-height:1.6}'
+  /* fullscreen: the tab had no background of its own, so a phone got a small
+     slide floating in black. The tab now paints the page colour and centres the
+     slide in the whole screen, with the stage stretched to the viewport. */
+  + '#v-wbr:fullscreen{background:var(--bg,#f7f1e6);display:flex;flex-direction:column;justify-content:center;padding:0 12px}'
+  + '#v-wbr:fullscreen #wbrStage{background:transparent;border:0;padding:0;overflow:visible}'
+  + '#v-wbr:fullscreen #wbrLoad{background:#f7f3ea}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function sess(){
@@ -2258,9 +2264,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function size(){
     if(!frame) return;
     if(view.classList.contains('hidden')) return;
-    var top = stage.getBoundingClientRect().top;
+    var fs = document.fullscreenElement === view;      /* fullscreen starts at the top of the screen */
+    var top = fs ? 0 : stage.getBoundingClientRect().top;
     var vh = document.documentElement.clientHeight || window.innerHeight;
-    var h = Math.round(vh - top - 74);
+    var h = Math.round(vh - top - (fs ? 56 : 74));
     if(!(h > 300)) h = 300;
     /* on a phone the slide is as wide as the frame and shorter than it: give the
        frame the slide's own 16:9 height instead of a tall empty box under it. A
