@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
-      KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
-      KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+      PGHOST: ${{ secrets.KFG_DB_HOST }}
+      PGUSER: ${{ secrets.KFG_DB_USER }}
+      PGPASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
       PGPORT: '5432'
       PGDATABASE: postgres
       PGSSLMODE: require
