@@ -42,20 +42,33 @@ for r in ws.iter_rows(min_row=2,values_only=True):
     d=d.date() if isinstance(d,datetime.datetime) else d
     for i,h in enumerate(hdr[1:],start=1):
         name=h.replace('GCA (','').replace(')','').strip()
-        code={'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW'}.get(name)
+        code={'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW','APB':'APB'}.get(name)
         if code and isinstance(r[i],(int,float)): tgt[(d,code)]=float(r[i])
 print('targets', len(tgt), sorted({str(k[0])[5:] for k in tgt})[:3])
+# His DAX (G.C.A BK): AVERAGEX over the DISTINCT order ids of the brand tab, minus
+# the ids the brand's OB tab carries, taking MAX(ORDR_SUBTOTAL) per order under
+# SRC_NAME = 'Call Center (Default)' and ORDERSTATUS = 'Closed'. So one order is one
+# order even when the tab carries more than one row for it, and the value taken is
+# that order's maximum subtotal, not the sum of its rows.
 agg={}; raw={}; agentagg={}; ob_dropped=0
+per_order=collections.defaultdict(dict)      # (day, brand) -> {order id: max subtotal}
+order_agent={}                               # (day, brand, order id) -> login
 for code,sn in sheets.items():
-    ob=ob_orders(OB.get(code,''))
     for d,s,src,st,login,oid in load(sn):
         if st=='Closed' and src=='Call Center (Default)':
-            a=raw.setdefault((d,code),[0,0.0]); a[0]+=1; a[1]+=s
-            if oid in ob:
-                ob_dropped+=1; continue          # in the OB tab: a sales order, not GCA
-            a=agg.setdefault((d,code),[0,0.0]); a[0]+=1; a[1]+=s
-            if login:
-                b=agentagg.setdefault((d,login,code),[0,0.0]); b[0]+=1; b[1]+=s
+            k=(d,code)
+            per_order[k][oid]=max(per_order[k].get(oid,0.0), s)
+            if login and oid not in order_agent: order_agent[(d,code,oid)]=login
+for (d,code),orders in per_order.items():
+    ob=ob_orders(OB.get(code,''))
+    a=raw.setdefault((d,code),[0,0.0]); a[0]+=len(orders); a[1]+=sum(orders.values())
+    kept={o:v for o,v in orders.items() if o not in ob}
+    ob_dropped+=len(orders)-len(kept)
+    b=agg.setdefault((d,code),[0,0.0]); b[0]+=len(kept); b[1]+=sum(kept.values())
+    for o in kept:
+        lg=order_agent.get((d,code,o))
+        if lg:
+            c=agentagg.setdefault((d,lg,code),[0,0.0]); c[0]+=1; c[1]+=kept[o]
 print('brand-days', len(agg), 'agent-brand-days', len(agentagg), 'OB orders removed', ob_dropped)
 con=gate.connect()
 before={}
@@ -91,7 +104,15 @@ for (d,code),(cnt,sales) in sorted(agg.items()):
                    values (cast(:d as date), :b, :n, :s, :a, :t, :p, cast(:ex as jsonb))""",
             d=str(d), b=code, n=cnt, s=str(round(sales,3)), a=str(act) if act else None, t=str(t) if t else None, p=str(pct) if pct else None, ex=exj)
         ins+=1
-print('updated brand-days', n, 'inserted brand-days', ins)
+# A brand-day already in the table whose GCA orders are now all OB orders keeps no
+# GCA: zero it, or the page keeps counting orders the workbook no longer has (TB
+# 10 Dec held 9 OB-only orders and pulled the TB total down to 87.38).
+zeroed=0
+for (ds,br),rid in have.items():
+    if (ds,br) in agg: continue
+    con.run("update daily_brand_metrics set orders=0, sales=0, gca_actual=null, gca_pct=null where id=cast(:id as bigint)", id=rid)
+    zeroed+=1
+print('updated brand-days', n, 'inserted brand-days', ins, 'zeroed brand-days', zeroed)
 after=con.run("select brand, sum(orders), round(sum(sales),2), round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where orders is not null and orders>0 group by 1 order by 1")
 print('after (brand, orders, sales, GCA%)')
 for r in after: print('  ',r)

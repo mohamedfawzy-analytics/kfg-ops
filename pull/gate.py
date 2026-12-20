@@ -216,14 +216,14 @@ def compute_book(path, d1, d2):
         hdr = [str(x) for x in gt[0]]; idx = {}
         for i, x in enumerate(hdr):
             m = x.replace('GCA (','').replace(')','').strip()
-            c = {'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW'}.get(m)
+            c = {'BK':'BK','PH':'PH','KB & FF':'KB&FF','TB':'TB','SW':'SW','APB':'APB'}.get(m)
             if c: idx[c] = i
         for r in gt[1:]:
             d = dayof(r[0])
             if not inr(d): continue
             for c, i in idx.items():
                 if isinstance(r[i],(int,float)): tgt[(d,c)] = float(r[i])
-    agg = {}
+    agg = {}; per_order = {}
     for code, name in BRANDS.items():
         sh = rows(name)
         if not sh: continue
@@ -236,8 +236,14 @@ def compute_book(path, d1, d2):
             d = dayof(r[iD])
             if not inr(d): continue
             if str(r[iSt]) != 'Closed' or str(r[iSrc]) != 'Call Center (Default)': continue
-            if iO is not None and r[iO] in ob: continue      # OB order: sales, not GCA
-            a = agg.setdefault((d,code),[0,0.0]); a[0] += 1; a[1] += float(r[iS] or 0)
+            oid = r[iO] if iO is not None else id(r)
+            if oid in ob: continue                           # OB order: sales, not GCA
+            # one order is one order: his DAX averages over distinct order ids and
+            # takes MAX(ORDR_SUBTOTAL) for each, so duplicate rows collapse
+            m = per_order.setdefault((d,code), {})
+            m[oid] = max(m.get(oid, 0.0), float(r[iS] or 0))
+    for (d,code),m in per_order.items():
+        a = agg.setdefault((d,code), [0, 0.0]); a[0] += len(m); a[1] += sum(m.values())
     gca = {}
     for (d,code),(n,s) in agg.items():
         daily['orders'][(str(d),code)] = int(n)
