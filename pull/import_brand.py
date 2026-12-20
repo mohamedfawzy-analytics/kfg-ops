@@ -108,8 +108,9 @@ for (d,code),(cnt,sales) in sorted(agg.items()):
 # GCA: zero it, or the page keeps counting orders the workbook no longer has (TB
 # 10 Dec held 9 OB-only orders and pulled the TB total down to 87.38).
 zeroed=0
+aggkeys={(str(d),c) for (d,c) in agg}
 for (ds,br),rid in have.items():
-    if (ds,br) in agg: continue
+    if (ds,br) in aggkeys: continue
     con.run("update daily_brand_metrics set orders=0, sales=0, gca_actual=null, gca_pct=null where id=cast(:id as bigint)", id=rid)
     zeroed+=1
 print('updated brand-days', n, 'inserted brand-days', ins, 'zeroed brand-days', zeroed)
