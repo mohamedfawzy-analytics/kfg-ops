@@ -1,22 +1,40 @@
 -- Each account reads only the people it was given.
 --
+-- DO NOT RUN THIS FILE AS WRITTEN. Read the note below first.
+--
 -- His requirement: "each person sees only what he assigns". The page hides other
--- people's numbers in the browser, which protects nothing: any signed-in account
--- can read every table through the API. These policies move that rule into the
--- database, so the rows never leave it for an account that was not given them.
+-- people's numbers in the browser, which protects nothing on its own, so the rule
+-- belongs in the database. That part is already true: the project has app_role()
+-- and visible_agent_ids() and a read policy on every table, and every real role is
+-- scoped. What is missing is the second half below.
+--
+-- The trap, found before this file was applied: the Project tab does not read
+-- project totals. It builds them from the person-level tables, the same
+-- daily_agent_metrics rows the per-person policy scopes. Scope that table per
+-- person and a team leader's Project tab becomes their own team's totals, and an
+-- account with no people sees zeros. So the two halves have to move together:
+--
+--   1. give the Project tab its own source, a view that returns only aggregates
+--      (date, offered, answered, talk, calls, hold, short calls, WhatsApp totals,
+--      adherence, conformance) and no person's identity, readable by every
+--      signed-in account; and point the page's Project cards at it; then
+--   2. scope the person-level tables, which is what the rest of this file does.
+--
+-- Step 1 is a page change, not only SQL: compute(), the daily panels and the
+-- sparklines all read the person rows today. Until that change is made and
+-- checked, applying the person-level policies would silently shrink the Project
+-- tab for everyone who is not an admin.
+--
+-- Who sees what, once both halves are in:
+--   admin -> every agent, and the project view
+--   am    -> the agents under that account manager, and the project view
+--   tl    -> that team leader and their agents, and the project view
+--   agent -> that agent alone, and the project view
+--   visitor -> no personal rows; the project view only, which is what the demo
+--              account should show and does not today
 --
 -- Applied once to the kfg-ops project by its owner (Supabase SQL editor).
 -- Re-running replaces each policy; nothing is dropped that holds data.
---
--- Who sees what, from app_users (email, role, agent_id, account_manager_id):
---   admin  -> every agent
---   am     -> the agents under that account manager
---   tl     -> that team leader and the agents under them
---   agent  -> that agent alone
---   anyone else, including visitor -> no personal rows at all
--- Project-level tables carry no person's numbers (brand orders and sales, queue
--- FTE), so every signed-in account may read them; that is what the Project tab
--- draws, and it is the only thing the visitor account should be able to see.
 --
 -- Before running, confirm the pull's own role keeps its writes:
 --   select rolname, rolbypassrls from pg_roles where rolname = current_user;
@@ -83,7 +101,12 @@ begin
 end
 $$;
 
--- the project's own totals: no person's numbers, so any signed-in account
+-- the project view step 1 describes must exist before this section matters:
+--   create view public.project_daily as select metric_date, sum(calls_offered) as offered, ...
+--   from public.daily_agent_metrics group by metric_date;
+-- with the view owned by the schema owner, so it reads every row and returns only
+-- aggregates. These two tables already carry no person's numbers, so they can be
+-- opened to every account now.
 do $$
 declare
   t text;
