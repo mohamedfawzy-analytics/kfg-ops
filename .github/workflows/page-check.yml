@@ -1,0 +1,115 @@
+name: kfg-page-check
+
+# Hourly check of the live KFG ops page, as a signed-in user: does it render the
+# current numbers, is the newest day in the data in its day list, is any card left
+# on a placeholder, did anything throw. A pass is silent. A failure opens (or
+# updates) an issue labelled page-check and keeps the screenshot as an artifact.
+#
+# It also reports errors real users hit, collected by monitor/reporter.js into
+# public.app_errors, so a fault on someone's screen reaches us without them
+# having to say anything.
+#
+# Schedule and manual dispatch only: no pull-request trigger, so a fork can never
+# reach the repository secrets.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: kfg-page-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Sign in and assert the page
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
+      CHECK_OUT: /tmp/check.json
+      CHECK_SHOT: /tmp/shot.png
+      KFG_MONITOR_EMAIL: ${{ secrets.KFG_MONITOR_EMAIL }}
+      KFG_MONITOR_PASSWORD: ${{ secrets.KFG_MONITOR_PASSWORD }}
+      PGHOST: ${{ secrets.KFG_DB_HOST }}
+      PGUSER: ${{ secrets.KFG_DB_USER }}
+      PGPASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+      PGPORT: '5432'
+      PGDATABASE: postgres
+      PGSSLMODE: require
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # playwright-core only: the runner already has Google Chrome, so there is no
+      # 150 MB browser download every hour.
+      - name: Install playwright-core
+        run: npm install --no-save --no-audit --no-fund playwright-core
+
+      - name: Check the page
+        id: check
+        run: |
+          set +e
+          node monitor/check.mjs
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # Record the run, so a passing monitor can be told from a dead one, and pick
+      # up any error a real user hit since the last run.
+      - name: Record the run and read the error log
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          def q(v):
+              if v is None:
+                  return 'null'
+              return "'" + str(v).replace("'", "''") + "'"
+          try:
+              d = json.load(open(os.environ['CHECK_OUT']))
+          except Exception as e:
+              d = {'status': 'fail',
+                   'failures': [{'id': 'check', 'label': 'the check produced no result', 'detail': str(e)}],
+                   'info': {}}
+          sql = (
+              "insert into public.page_checks (status, failures, info, run_url, duration_ms) values ("
+              + q(d.get('status')) + ", "
+              + q(json.dumps(d.get('failures', []))) + "::jsonb, "
+              + q(json.dumps(d.get('info', {}))) + "::jsonb, "
+              + q(os.environ.get('RUN_URL')) + ", "
+              + str(int(d.get('durationMs') or 0)) + ");"
+          )
+          open('/tmp/insert.sql', 'w').write(sql)
+          PY
+          psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 -f /tmp/insert.sql
+          psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 --tuples-only --no-align -c \
+            "select coalesce(json_agg(t), '[]') from (select kind, message, count(*) as n, max(created_at) as last_seen from public.app_errors where created_at > now() - interval '70 minutes' group by kind, message order by n desc, last_seen desc limit 8) t;" \
+            > /tmp/errors.json
+          head -c 800 /tmp/errors.json || true
+
+      - name: Report
+        if: always()
+        env:
+          CHECK_EXIT: ${{ steps.check.outputs.exit_code }}
+        run: bash monitor/report.sh "${CHECK_EXIT:-1}"
+
+      - name: Keep the screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-check-screenshot
+          path: /tmp/shot.png
+          if-no-files-found: warn
+          retention-days: 14
