@@ -527,14 +527,34 @@ def finish(con, xl, d1, d2, table, date_col, cols, cards, source, snap, quiet=Fa
         print(note)
     return note, bad
 
+DATE_HEADERS = ('date', 'dob')
+
 def window(wb):
-    """Rolling window, read from the workbook itself: first day of the month of the
-    newest date it carries, through that date. Nothing is hard-coded."""
+    """Rolling window, read from the workbook itself: first day of the month of
+    the newest day it carries, through that day. Nothing is hard-coded.
+
+    Only the day column each sheet is imported from counts: the header named
+    Date, or DOB on the brand tabs. Scanning every cell for a date is wrong,
+    because the brand tabs also carry the order's time (20 Dec 00:02 on an
+    order dated 19 Dec), and that made the page claim the workbook ran a day
+    ahead of the figures when it did not.
+    """
     today = datetime.date.today()
     best = None
     for ws in wb.worksheets:
-        for row in ws.iter_rows(values_only=True):
-            for v in row:
+        rows = ws.iter_rows(values_only=True)
+        try:
+            hdr = next(rows)
+        except StopIteration:
+            continue
+        cols = [n for n, h in enumerate(hdr) if str(h).strip().lower() in DATE_HEADERS]
+        if not cols:
+            continue
+        for row in rows:
+            for n in cols:
+                if n >= len(row):
+                    continue
+                v = row[n]
                 d = None
                 if isinstance(v, datetime.datetime):
                     d = v.date()
