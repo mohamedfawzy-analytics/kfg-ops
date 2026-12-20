@@ -45,8 +45,11 @@ for (d,login),v in sorted(per.items()):
     aid=mp.get(str(login))
     if not aid: skipped+=1; print('  no agent for login', login, d); continue
     keep.add((str(d), str(aid)))
+    # his split: the OB rows whose Op Direct column carries 1 are direct, the rest
+    # are indirect. direct_cases is that count, so the card can print it; the
+    # older direct flag stays for rows written before this ran.
     extra={'valid':v['valid'],'brands':dict(v['brands']),'validation_blank':v['vblank'],
-           'direct':1 if v['direct'] else 0}
+           'direct':1 if v['direct'] else 0,'direct_cases':v['direct']}
     row=have.get((str(d), str(aid)))
     if row:
         con.run("""update daily_op_metrics set operators=:op, op_cost=:c, cases=:n,

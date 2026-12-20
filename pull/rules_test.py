@@ -39,6 +39,8 @@ REFERENCE = {
     'aht_total': 170.16,
     'acd_answered': 58325,
     'op_mistakes': 58,          # OB rows (cases), his rule: one row is one mistake
+    'op_direct': 41,            # the OB rows whose Op Direct column carries 1
+    'op_indirect': 17,
     'op_cost': 171.65,
     'short_calls': 656,
 }
@@ -553,11 +555,18 @@ def check_reference(ctx):
     # his rule: one OB row is one mistake, and the amount is the cost on those rows.
     # The table carries one row per person per day with that day's case count, so
     # the count is the sum of cases, not the number of rows.
-    op = db(con, "select coalesce(sum(cases),0), coalesce(sum(op_cost),0) "
+    op = db(con, "select coalesce(sum(cases),0), "
+                 "coalesce(sum(coalesce((extra->>'direct_cases')::int, "
+                 "case when (extra->>'direct')::int = 1 then cases else 0 end)),0), "
+                 "coalesce(sum(op_cost),0) "
                  "from daily_op_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=a, b=b)[0]
-    mistakes, cost = int(op[0]), float(op[1])
+    mistakes, direct, cost = int(op[0]), int(op[1]), float(op[2])
     if mistakes != REFERENCE['op_mistakes']:
         r.fail('OP mistakes: he sent %d, the page shows %d' % (REFERENCE['op_mistakes'], mistakes))
+    if direct != REFERENCE['op_direct']:
+        r.fail('OP direct: he sent %d, the page shows %d' % (REFERENCE['op_direct'], direct))
+    if mistakes - direct != REFERENCE['op_indirect']:
+        r.fail('OP indirect: he sent %d, the page shows %d' % (REFERENCE['op_indirect'], mistakes - direct))
     if abs(cost - REFERENCE['op_cost']) > 0.01:
         r.fail('OP cost: he sent %.2f KWD, the page shows %.2f' % (REFERENCE['op_cost'], cost))
 
