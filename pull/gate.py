@@ -73,6 +73,17 @@ def dayof(v):
 
 BRANDS = {'PH':'Pizza Hut','BK':'Burger King','SW':'Subway','TB':'Taco Bell',
           'KB&FF':'Kababji & FleyFley ','APB':'APB'}
+# The brand's OB tab carries the same 'orders' id column as its main tab. An order in
+# both is a sales order, not a call-centre order, so GCA leaves it out (his rule).
+OB_TABS = {'PH':'PH OB','BK':'BK OB','SW':'Sub OB','TB':'TB OB','KB&FF':'KB OB'}
+
+def ob_ids(rows):
+    """Order ids from an OB tab's rows, or an empty set when the tab is absent."""
+    if not rows: return set()
+    hh = [str(x).strip().lower() for x in rows[0]]
+    if 'orders' not in hh: return set()
+    j = hh.index('orders')
+    return {r[j] for r in rows[1:] if r[j] is not None}
 QUEUES = [('AR',3,5),('EN',6,8),('CDM',9,11),('OBS',12,14),('WA',15,17),('SU',18,20)]
 TOL = {'operators':0.5,'op_cost':0.01,'offered':0.5,'answered':0.5,'aht':0.5,'short_calls':0.5,'hold_pct':0.02,
        'wa_answered':0.5,'wa_first':0.05,'wa_per_reply':0.05,
@@ -219,10 +230,13 @@ def compute_book(path, d1, d2):
         hh = [str(x).strip().lower() for x in sh[0]]
         iD = hh.index('dob'); iS = hh.index('ordr_subtotal')
         iSrc = hh.index('src_name'); iSt = hh.index('orderstatus')
+        iO = hh.index('orders') if 'orders' in hh else None
+        ob = ob_ids(rows(OB_TABS.get(code, ''))) if iO is not None else set()
         for r in sh[1:]:
             d = dayof(r[iD])
             if not inr(d): continue
             if str(r[iSt]) != 'Closed' or str(r[iSrc]) != 'Call Center (Default)': continue
+            if iO is not None and r[iO] in ob: continue      # OB order: sales, not GCA
             a = agg.setdefault((d,code),[0,0.0]); a[0] += 1; a[1] += float(r[iS] or 0)
     gca = {}
     for (d,code),(n,s) in agg.items():
@@ -477,9 +491,20 @@ def restore(con, table, date_col, d1, d2, snap, cols, key='id'):
         con.run(f"insert into {table}({names}) values ({vals})", **params)
     return len(snap)
 
-def log(con, ok, note, source, rows=None, bad=None):
+def log(con, ok, note, source, rows=None, bad=None, through=None):
     con.run("insert into kfg_pull_log(ok, note, source) values (:ok, :n, :s)",
             ok=ok, n=note[:400], s=source)
+    # The same verdict, in the one row per table the page reads to say how current
+    # its figures are and whether the workbook runs ahead of them. Additive: if the
+    # table is not there the pull still logs exactly as before.
+    try:
+        con.run("""insert into kfg_pull_status(source, ran_at, ok, workbook_through, note)
+                   values (:s, now(), :ok, cast(:t as date), :n)
+                   on conflict (source) do update set ran_at=now(), ok=:ok,
+                     workbook_through=coalesce(cast(:t as date), kfg_pull_status.workbook_through), note=:n""",
+                s=source, ok=ok, t=str(through) if through else None, n=note[:400])
+    except Exception as e:
+        print('could not write the pull status:', str(e)[:120])
 
 def finish(con, xl, d1, d2, table, date_col, cols, cards, source, snap, quiet=False):
     """Run the gate for one importer's cards, restore that table on a real
@@ -489,9 +514,9 @@ def finish(con, xl, d1, d2, table, date_col, cols, cards, source, snap, quiet=Fa
     if bad:
         back = restore(con, table, date_col, d1, d2, snap, cols)
         note += ' - last verified set kept (%d rows)' % back
-        log(con, False, note, source)
+        log(con, False, note, source, through=d2)
     else:
-        log(con, True, note, source)
+        log(con, True, note, source, through=d2)
     if not quiet:
         print(note)
     return note, bad
