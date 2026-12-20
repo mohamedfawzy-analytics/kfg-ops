@@ -145,15 +145,14 @@ print('agent-brand orders: updated', len(upd_rows), 'inserted', len(ins_rows), '
 # AM, TL and Agent tabs read this table for their GCA per brand, and a row left behind
 # by an earlier run keeps counting orders the brand totals have already dropped: the OB
 # orders (TB 10 Dec carried 9 per agent against 0 in the brand totals) and the duplicate
-# order ids his DAX collapses. Only agents this run actually matched are touched, so an
-# agent missing from the roster keeps whatever the table already holds for them. Rows
-# are zeroed, not deleted, so their AHT cells survive.
+# order ids his DAX collapses. This table is derived from the workbook on every run, so
+# a row this run did not produce is stale by definition and is zeroed - not deleted, so
+# its AHT cells survive.
 kept={(str(d), amap.get(login), code) for (d,login,code) in agentagg}
-seen={amap[login] for (d,login,code) in agentagg if login in amap}
 stale=[r[0] for r in con.run("select id, metric_date::text, agent_id::text, brand from daily_agent_brand_metrics "
                              "where metric_date between cast(:a as date) and cast(:b as date) "
                              "and coalesce(orders,0) > 0", a=str(D1), b=str(D2))
-       if (r[1], r[2], r[3]) not in kept and r[2] in seen]
+       if (r[1], r[2], r[3]) not in kept]
 if stale:
     gate.batched(con, 'daily_agent_brand_metrics', [('orders','int'),('sales','numeric')],
                  [(i, 0, 0) for i in stale], idcast='bigint')
