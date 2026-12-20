@@ -159,6 +159,12 @@ const READER = () => {
     result.window = await settle();
     result.pullAtRead = pullBefore && pullBefore.ranAt;
     const pullAfter = await newestPull();
+    if (result.window) {
+      /* settled means no import row landed between the two reads: a reader that
+         saw one complete revision, not half of two */
+      result.window._settled = (pullBefore && pullAfter) ? (pullBefore.id === pullAfter.id) : null;
+      result.window._pullIds = [pullBefore && pullBefore.id, pullAfter && pullAfter.id];
+    }
     if (pullAfter && pullBefore && pullAfter.id !== pullBefore.id) {
       /* a pull landed while the page was being read: read the window once more */
       const p2 = await page.evaluate(() => window.__liveAt);
@@ -180,8 +186,15 @@ const READER = () => {
         window.KFG_REREAD();
       }, day);
       try {
+        const dayBefore = await newestPull();
         await page.waitForFunction((p) => window.__liveAt !== p, prev, { timeout: LIVE_WAIT_MS });
-        result.days[day] = await settle();
+        const got = await settle();
+        const dayAfter = await newestPull();
+        if (got) {
+          got._settled = (dayBefore && dayAfter) ? (dayBefore.id === dayAfter.id) : null;
+          got._pullIds = [dayBefore && dayBefore.id, dayAfter && dayAfter.id];
+        }
+        result.days[day] = got;
       } catch (e) {
         result.days[day] = null;                 /* the day never drew: the comparison says so */
       }
