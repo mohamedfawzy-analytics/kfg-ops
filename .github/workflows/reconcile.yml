@@ -1,0 +1,114 @@
+name: kfg-reconcile
+
+# Daily reconciliation: the figures the live page renders against the workbook.
+#
+# The pull already gates the tables against the workbook at import time. This
+# checks the other end - it signs in, reads what the page actually draws (the
+# KPI cards, the GCA by brand bars, the AHT by brand bars), recomputes the same
+# figures from the workbook for the same days, and names every figure that
+# differs. Every figure that matches is silent; a difference opens one issue,
+# reused, and closes it again when the page is right.
+#
+# Schedule and manual dispatch only: no pull-request trigger, so a fork can
+# never reach the repository secrets.
+on:
+  schedule:
+    # One run a day, after the overnight pulls have settled and before the day
+    # starts. 04:43 UTC is 06:43 in Cairo.
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'How many of the newest days to read one by one (default 8)'
+        required: false
+        default: '8'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: kfg-reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: The page against the workbook
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
+      RECON_OUT: /tmp/page.json
+      RECON_DAYS: ${{ github.event.inputs.days || '8' }}
+      DIFF_OUT: /tmp/diff.json
+      KFG_MONITOR_EMAIL: ${{ secrets.KFG_MONITOR_EMAIL }}
+      KFG_MONITOR_PASSWORD: ${{ secrets.KFG_MONITOR_PASSWORD }}
+      KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # playwright-core only: the runner already has Google Chrome, so there is no
+      # 150 MB browser download every run.
+      - name: Install dependencies
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core
+          pip install --quiet openpyxl
+
+      # The Drive fetch goes through the kfg-pull function, which can answer 5xx
+      # while it refreshes the Google token. Retry before failing.
+      - name: Fetch the workbook from Drive
+        run: |
+          for attempt in 1 2 3; do
+            if python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      # What the page draws, card by card. Writes RECON_OUT; exits 1 when the
+      # page could not be read at all, which is a finding in itself.
+      - name: Read the page
+        id: page
+        run: |
+          set +e
+          node monitor/reconcile.mjs
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # The same figures from the workbook, and every difference named.
+      - name: Recompute from the workbook and compare
+        id: compare
+        if: steps.page.outputs.exit_code == '0'
+        run: |
+          set +e
+          python pull/reconcile.py --page "$RECON_OUT" --xl /tmp/KFG.xlsx --out "$DIFF_OUT"
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Report
+        if: always()
+        run: bash monitor/reconcile-report.sh
+
+      - name: Keep what the page showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reconciliation
+          path: |
+            /tmp/page.json
+            /tmp/diff.json
+          if-no-files-found: warn
+          retention-days: 30
