@@ -729,7 +729,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       <div class="kmain">
         <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent">1–15 Dec</span></div>
         <div class="kval">—</div>
-        <div class="kfoot">target 150s</div>
+        <div class="kfoot">Target 150s</div>
         
       </div>
       
@@ -1952,11 +1952,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(!v) continue;
       if(lab.indexOf('calls answered') >= 0){
         v.textContent = int(d.answered);
-        if(f) f.textContent = d.people + ' agents \u00b7 1\u201315 Dec';
+        if(f) f.textContent = d.people + ' agents';
       } else if(lab.indexOf('aht') >= 0){
         v.innerHTML = d.aht === null ? '\u2014'
           : '<span style="color:' + (d.aht > 150 ? 'var(--bad)' : 'var(--ok)') + ';font-weight:600">' + s1(d.aht) + '</span>';
-        if(f) f.textContent = 'target 150s';
+        if(f) f.textContent = 'Target 150s';
       } else if(lab.indexOf('adherence') >= 0){
         v.textContent = d.adherence === null ? '\u2014' : p2(d.adherence);
       } else if(lab.indexOf('conformance') >= 0){
@@ -1970,7 +1970,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               + (ok ? '#137a4f' : '#a8321f') + '">' + k + ' ' + p2(gb[k]) + '</span>';
           }).join('') + '</span>'
           : '<span class="naText">not attributed</span>';
-        if(f) f.textContent = gk.length ? 'target 100% per brand' : 'no agent column for these orders';
+        if(f) f.textContent = gk.length ? 'Target 100% per brand' : 'no agent column for these orders';
       } else if(lab.indexOf('absence') >= 0){
         v.textContent = String(d.absence);
       }
