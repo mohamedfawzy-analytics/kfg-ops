@@ -16,6 +16,7 @@ mean:
   * FTE is per queue, 1 - L.H/(Required x 8), target 99, with no combined figure;
   * lower is better for AHT and for both WhatsApp reply times, higher is better
     for GCA, FTE, adherence and conformance;
+  * GCA belongs to a brand: there is no overall GCA, on a card or in a table;
   * and the figures the page publishes must still equal the numbers he sent.
 
 Run:  python pull/rules_test.py /tmp/KFG.xlsx
@@ -501,6 +502,26 @@ def check_fte(ctx):
         if 'Target ' + str(TARGETS['fte']) in app and 'each' not in app:
             r.fail('the FTE card lost the "each" wording, which is what keeps it per queue')
     r.note('%d queues' % len(want))
+
+
+@rule('GCA is per brand, never one overall figure')
+def check_gca_per_brand(ctx):
+    """He has said this more than once: GCA belongs to a brand. There is no
+    overall GCA, so no card and no table cell may lead with one figure for all
+    brands together - only the brands, each with its own value."""
+    r = ctx['rule']
+    app = ctx['app']
+    if app is None:
+        r.fail('app.html was not found, so the GCA rule cannot be checked')
+        return
+    if 'p2(d.gca)' in app:
+        r.fail('a card prints one overall GCA figure; GCA is per brand only')
+    if 'gtot' in app:
+        r.fail('the GCA by brand column leads with one overall figure; GCA is per brand only')
+    if app.count('>GCA<') != 3:
+        r.fail('expected the GCA card on the AM, TL and Agent levels (3 cards), found %d'
+               % app.count('>GCA<'))
+    r.note('no overall GCA anywhere; the three level cards and the table column carry the brands only')
 
 
 @rule('Lower is better for AHT and the WhatsApp reply times, higher for GCA and FTE')
