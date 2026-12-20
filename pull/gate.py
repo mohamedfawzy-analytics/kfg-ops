@@ -140,15 +140,17 @@ def compute_book(path, d1, d2):
     # operators and cost: his OP_Mistak sheet, one row per case
     op = rows('OP_Mistak')
     if op:
-        ops = set(); cost = 0.0
+        # his rule: each OB row is one mistake and carries its cost, so the figure
+        # the card prints is the number of OB rows (cases), not the number of
+        # people who made one.
+        cases = 0; cost = 0.0
         for r in op[1:]:
             dd = dayof(r[0])
             if not inr(dd) or r[1] is None: continue
+            cases += 1
             c = r[15]
-            c = float(c) if isinstance(c, (int,float)) else 0.0
-            cost += c
-            if c > 0: ops.add((dd, int(r[1])))
-        book['operators'] = float(len(ops)); book['op_cost'] = cost
+            cost += float(c) if isinstance(c, (int,float)) else 0.0
+        book['operators'] = float(cases); book['op_cost'] = cost
     else:
         missing += ['operators','op_cost']
     h = rows('HOLD')
@@ -307,7 +309,7 @@ def compute_db(con, d1, d2):
     db['fte'] = {q: float(p) for q,p in con.run(f"select queue, round(sum(fte_pct*required_fte)/nullif(sum(required_fte),0),2) from daily_queue_fte where {W} group by 1")}
     db['gca'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where {W} and orders is not null and orders>0 group by 1")}
     try:
-        r = con.run(f"select sum(operators) as operators, sum(op_cost) as op_cost from daily_op_metrics where {W}")[0]
+        r = con.run(f"select sum(cases) as operators, sum(op_cost) as op_cost from daily_op_metrics where {W}")[0]
         db['operators'] = float(r[0]) if r[0] is not None else None
         db['op_cost'] = float(r[1]) if r[1] is not None else None
     except Exception:

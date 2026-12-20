@@ -66,9 +66,9 @@ for r in con.run("select id, metric_date::text, agent_id::text from daily_op_met
         con.run("delete from daily_op_metrics where id=:i", i=r[0]); dele+=1
 print('operators table: inserted', ins, 'updated', upd, 'deleted (no longer in the sheet)', dele, 'unmatched logins', skipped)
 # --- gate: Operators and Cost cards ---
-book_ops=sum(1 for v in per.values() if v['cost']>0)
+book_ops=sum(v['cases'] for v in per.values())
 book_cost=sum(v['cost'] for v in per.values())
-db_ops,db_cost,db_rows=con.run("select sum(operators), sum(op_cost), count(*) from daily_op_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=str(D1), b=str(D2))[0]
+db_ops,db_cost,db_rows=con.run("select sum(cases), sum(op_cost), count(*) from daily_op_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=str(D1), b=str(D2))[0]
 print('operators  book %s  page %s' % (book_ops, db_ops))
 print('cost       book %.3f  page %s' % (book_cost, db_cost))
 print('cases      book %d  page %s' % (len(per), db_rows))
