@@ -1443,6 +1443,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
 
   var LOADGEN = 0;
+  var READ_ON = false, READ_DONE = false;   /* a slow read is not a failed read */
   /* ---- no card shows a date anywhere: strip date text from every card, on every tab ---- */
   function scrubDates(){
     var RX = /\s*[\u00b7|]?\s*\d{1,2}\s*[\u2013-]\s*\d{1,2}\s+[A-Za-z]{3}(\s+\d{4})?/;
@@ -1468,14 +1469,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   document.addEventListener('click', function(){ setTimeout(function(){ try{ scrubDates(); }catch(e){} }, 400); });
 
   function load(){
-    var gen = ++LOADGEN;
-    return Promise.all([
+    var gen = ++LOADGEN; READ_ON = true;
+    var p = Promise.all([
       get('daily_agent_metrics'), get('daily_whatsapp_metrics'), get('daily_queue_fte'),
       get('daily_brand_metrics'), get('daily_agent_brand_metrics'),
       get('daily_agent_workforce').catch(function(){ return []; }),
       get('daily_op_metrics').catch(function(){ return []; })
     ]).then(function(res){
-      if(gen !== LOADGEN) return false;            /* a newer load already started: drop this one */
+      if(gen !== LOADGEN) return null;             /* a newer load already started: drop this one, it is not a failure */
       if(!res[0].length) return false;
       /* the day filter: every row with a date is kept only when its day is selected.
          Rows with no date column (agents, targets) pass through untouched. */
@@ -1510,12 +1511,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       window.__liveAt = new Date().toISOString();
       document.documentElement.setAttribute('data-live', 'on');
       clearWarn();
+      try{ freshness(res); }catch(e){}
       LAST_ROWS = res;
       window.KFG_ROWS = res;            /* the same rows every panel and spark draws from */
       stampData();
       try{ scrubDates(); }catch(e){}
       return true;
     });
+    return p.then(function(r){ READ_DONE = true; return r; }, function(e){ READ_DONE = true; throw e; });
   }
   function clock(iso){
     var d = new Date(iso);
@@ -1570,10 +1573,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       .then(function(){ if(cb) cb(); });
   }
   function stampData(){
-    /* the header carries one fact only: when the pull last ran, read from the pull
-       log. Nothing else goes on this line, and the footer no longer repeats a date
-       or names a workbook. */
-    stamp(PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet');
+    /* the header carries two facts: when the pull last ran, and the newest day the
+       figures themselves cover, so nobody reads stale numbers as current. */
+    var dt = window.__KFG_DATA_TO ? ' \u00b7 data to ' + dayLabel(window.__KFG_DATA_TO) : '';
+    stamp((PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet') + dt);
   }
   /* Refresh is the one button: it asks the database to fetch the workbook from
      Drive now (the same kfg-dispatch call the pull makes), waits for a new row in
@@ -1708,13 +1711,69 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var b = document.getElementById('banner');
     if(b) b.style.display = 'none';
   }
+  /* ---- how current these figures are. The pull publishes, per table, when it last
+          ran, whether it passed its own gate, and the newest day the workbook itself
+          carries. A page that is behind the workbook says so; a pull that failed is
+          named on the page, not left in a log. ---- */
+  function dayLabel(iso){
+    if(!iso) return '';
+    var p = String(iso).slice(0, 10).split('-');
+    if(p.length < 3) return String(iso);
+    return Number(p[2]) + ' ' + MON[Number(p[1]) - 1];
+  }
+  function freshness(res){
+    var rows = res || [], pageMax = '';
+    for(var i = 0; i < rows.length; i++){
+      var rr = rows[i] || [];
+      for(var j = 0; j < rr.length; j++){
+        var dd = rr[j] && (rr[j].metric_date || rr[j].day_date);
+        if(dd && String(dd) > pageMax) pageMax = String(dd).slice(0, 10);
+      }
+    }
+    window.__KFG_DATA_TO = pageMax || null;
+    stampData();
+    return fetch(U + '/rest/v1/kfg_pull_status?select=source,ran_at,ok,workbook_through,note',
+                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+      .then(function(r){ return r.ok ? r.json() : []; })
+      .then(function(st){
+        if(!st || !st.length) return;
+        var through = '', lastOk = null, lastFail = null, failRow = null;
+        for(var i = 0; i < st.length; i++){
+          var s = st[i];
+          if(s.workbook_through && String(s.workbook_through) > through) through = String(s.workbook_through).slice(0, 10);
+          if(s.ok === true && (!lastOk || s.ran_at > lastOk)) lastOk = s.ran_at;
+          if(s.ok === false && (!lastFail || s.ran_at > lastFail)){ lastFail = s.ran_at; failRow = s; }
+        }
+        var b = document.getElementById('banner'), t = document.getElementById('bannerText');
+        if(!b || !t) return;
+        if(through && pageMax && pageMax < through){
+          t.textContent = 'The workbook carries data to ' + dayLabel(through) + '; these figures stop at ' +
+                          dayLabel(pageMax) + '. The last pull did not write the newer days.';
+          b.style.display = '';
+          stamp('Behind the workbook \u00b7 figures to ' + dayLabel(pageMax), 'bad');
+        } else if(lastFail && (!lastOk || lastFail > lastOk)){
+          t.textContent = 'The last pull failed' + (failRow && failRow.note ? ': ' + failRow.note : '') +
+                          '. These figures are from ' + (lastOk ? whenLabel(lastOk) : 'an earlier pull') + '.';
+          b.style.display = '';
+          stamp('Last pull failed \u00b7 figures from ' + (lastOk ? whenLabel(lastOk) : 'earlier'), 'bad');
+        }
+      })
+      .catch(function(){});
+  }
 
   pullRan(stampData);
   boot.then(function(){
     if(!S || !S.access_token){ location.replace('index.html'); return; }
     load().then(function(read){ if(read === false) warnSnapshot(); }).catch(function(){ warnSnapshot(); });
   });
-  setTimeout(function(){ if(window.__liveOk !== true) warnSnapshot(); }, 20000);
+  /* On a phone the seven tables can take twenty seconds or more. A read still in
+     flight is not a failure: only a read that has finished without live numbers, or
+     one that never started, may put the failure state on the page. */
+  setTimeout(function(){
+    if(window.__liveOk === true) return;
+    if(READ_ON && !READ_DONE){ stamp('Reading the tables\u2026'); return; }
+    if(!READ_ON) warnSnapshot();
+  }, 20000);
   /* ---- the page follows the pull by itself: a new row in the pull log means the
      tables were just written, so read the numbers again and move the header.
      One tiny read a minute; no click, no reload of the page. ---- */
