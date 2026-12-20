@@ -96,6 +96,7 @@ def compare(page, xl, per_day_limit):
             'page': page_v,
             'workbook': book_v,
             'range': day_label(days),
+            'scope': 'window' if len(days) != 1 else days[0].isoformat(),
         })
 
     def eq(metric, page_v, book_v, days, kind=None, fmt=None):
@@ -178,6 +179,14 @@ def compare(page, xl, per_day_limit):
                ((daily.get('ahtbrand') or {}).get((str(d), brand)) or (None, 0))[0], [d], kind='ahtbrand',
                fmt=lambda v: None if v is None else round(v, 2))
             checked['days'] += 1
+    # a read that overlapped an import may have seen half of one revision and half
+    # of the next. Such a difference is marked as a race, not reported as a wrong
+    # figure: the run is repeated against a settled revision before anyone is told.
+    win_settled = win.get('_settled')
+    for d in diffs:
+        rec = win if d['scope'] == 'window' else ((page.get('days') or {}).get(d['scope']) or {})
+        d['settled'] = rec.get('_settled')
+        d['race'] = (d['settled'] is False)
     return diffs, checked
 
 
@@ -209,11 +218,15 @@ def main():
         print('reconciled %d window figures and %d day figures: every one matches the workbook'
               % (checked['window'], checked['days']))
         return 0
-    print('reconciled %d window figures and %d day figures: %d do not match'
-          % (checked['window'], checked['days'], len(diffs)))
+    races = [d for d in diffs if d.get('race')]
+    real = [d for d in diffs if not d.get('race')]
+    print('reconciled %d window figures and %d day figures: %d do not match (%d of them read while an import was landing)'
+          % (checked['window'], checked['days'], len(diffs), len(races)))
     for d in diffs:
-        print('  %-28s page %-12s workbook %-12s %s' % (d['metric'], d['page'], d['workbook'], d['range']))
-    return 1
+        print('  %-28s page %-12s workbook %-12s %s%s'
+              % (d['metric'], d['page'], d['workbook'], d['range'], '  [read overlapped an import]' if d.get('race') else ''))
+    # 2 means: nothing but races, so the answer is "read it again", not "he is wrong"
+    return 2 if (races and not real) else 1
 
 
 if __name__ == '__main__':
