@@ -61,7 +61,7 @@ jobs:
       - name: Install dependencies
         run: |
           npm install --no-save --no-audit --no-fund playwright-core
-          pip install --quiet openpyxl
+          pip install --quiet openpyxl pg8000
 
       # The Drive fetch goes through the kfg-pull function, which can answer 5xx
       # while it refreshes the Google token. Retry before failing.
@@ -89,9 +89,11 @@ jobs:
           exit 0
 
       # The same figures from the workbook, and every difference named.
+      # Runs even when the page could not be read: a read that failed has to
+      # reach him as a named difference, not as a silently skipped step.
       - name: Recompute from the workbook and compare
         id: compare
-        if: steps.page.outputs.exit_code == '0'
+        if: always()
         run: |
           set +e
           python pull/reconcile.py --page "$RECON_OUT" --xl /tmp/KFG.xlsx --out "$DIFF_OUT"
