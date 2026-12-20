@@ -15,6 +15,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      base:
+        description: 'Optional: check another copy of the site (a broken page, to prove the alert works)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
-      KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
+      KFG_BASE: ${{ github.event.inputs.base || 'https://mohamedfawzy-analytics.github.io/kfg-ops' }}
       CHECK_OUT: /tmp/check.json
       CHECK_SHOT: /tmp/shot.png
       KFG_MONITOR_EMAIL: ${{ secrets.KFG_MONITOR_EMAIL }}
