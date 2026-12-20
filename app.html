@@ -1,6 +1,5 @@
 <html lang="en" data-theme="light"><head>
 <script>try{var _t=localStorage.getItem("kfg_theme");if(_t==="dark"||_t==="light"){document.documentElement.setAttribute("data-theme",_t);}}catch(e){}</script>
-<script src="monitor/reporter.js?v=1"></script>
 <!-- no client-side Google grant: the scheduled pull owns every write -->
 
 <meta charset="utf-8">
@@ -900,11 +899,26 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   })();
 
 
+  /* A read that never answers is a failure, not a wait: without a deadline the
+     page sits on "Reading the tables" and the baked snapshot passes for current
+     numbers. 25 seconds is far longer than a healthy read and short enough that
+     a stuck one is reported instead of shown. */
+  var READ_TIMEOUT = 25000;
+  function fetchT(url, opts){
+    if(typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctl = new AbortController();
+    var t = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, READ_TIMEOUT);
+    var o = {}; for(var k in (opts || {})) o[k] = opts[k];
+    o.signal = ctl.signal;
+    return fetch(url, o).then(function(r){ clearTimeout(t); return r; },
+                               function(e){ clearTimeout(t); throw e; });
+  }
+  window.KFG_FETCHT = fetchT;
   function api(path, off){
     function call(){
       var h = { apikey: K, Authorization: 'Bearer ' + S.access_token };
       if(off) h.Range = off + '-' + (off + 999);
-      return fetch(U + path, { headers: h });
+      return fetchT(U + path, { headers: h });
     }
     return call().then(function(r){
       if(r.status !== 401) return r;
@@ -1471,12 +1485,21 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   function load(){
     var gen = ++LOADGEN; READ_ON = true;
-    var p = Promise.all([
-      get('daily_agent_metrics'), get('daily_whatsapp_metrics'), get('daily_queue_fte'),
-      get('daily_brand_metrics'), get('daily_agent_brand_metrics'),
-      get('daily_agent_workforce').catch(function(){ return []; }),
-      get('daily_op_metrics').catch(function(){ return []; })
-    ]).then(function(res){
+    /* One table at a time. Firing seven at once against the pooler made every
+       request wait for the others, and a table that failed was replaced by an
+       empty list, which drew a partial page that looked like a full one. Now a
+       table that cannot be read fails the whole load, and the banner says so. */
+    var p = (async function(){
+      var res = [];
+      res.push(await get('daily_agent_metrics'));
+      res.push(await get('daily_whatsapp_metrics'));
+      res.push(await get('daily_queue_fte'));
+      res.push(await get('daily_brand_metrics'));
+      res.push(await get('daily_agent_brand_metrics'));
+      res.push(await get('daily_agent_workforce'));
+      res.push(await get('daily_op_metrics'));
+      return res;
+    })().then(function(res){
       if(gen !== LOADGEN) return null;             /* a newer load already started: drop this one, it is not a failure */
       if(!res[0].length) return false;
       /* the day filter: every row with a date is kept only when its day is selected.
@@ -1843,7 +1866,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     function call(){
       var h = { apikey: K, Authorization: 'Bearer ' + (window.__kfgToken ? window.__kfgToken() : S.access_token) };
       if(off) h.Range = off + '-' + (off + 999);
-      return fetch(U + path, { headers: h });
+      var f = window.KFG_FETCHT || fetch;
+      return f(U + path, { headers: h });
     }
     return call().then(function(r){
       if(r.status !== 401 || !window.__kfgRefresh) return r;
@@ -2254,14 +2278,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(agentPick && agentPick.value) paintAgent(agentPick.value);
   }
   function reloadLevels(){
-    return Promise.all([
-      get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'),
-      get('daily_agent_metrics'),
-      get('daily_agent_workforce').catch(function(){ return []; }),
-      get('daily_agent_brand_metrics').catch(function(){ return []; }),
-      get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000').catch(function(){ return []; }),
-      get('account_managers', '?select=id,name,code&limit=200').catch(function(){ return []; })
-    ]).then(function(res){
+    return (async function(){
+      var res = [];
+      res.push(await get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'));
+      res.push(await get('daily_agent_metrics'));
+      res.push(await get('daily_agent_workforce'));
+      res.push(await get('daily_agent_brand_metrics'));
+      res.push(await get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000'));
+      res.push(await get('account_managers', '?select=id,name,code&limit=200'));
+      return res;
+    })().then(function(res){
       agents = res[0];
       ALL.metrics = res[1]; ALL.workforce = res[2]; ALL.brandAht = res[3] || [];
       gcaRows = res[4] || [];
