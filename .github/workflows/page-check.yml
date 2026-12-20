@@ -103,6 +103,9 @@ jobs:
             "select coalesce(json_agg(t), '[]') from (select kind, message, count(*) as n, max(created_at) as last_seen from public.app_errors where created_at > now() - interval '70 minutes' group by kind, message order by n desc, last_seen desc limit 8) t;" \
             > /tmp/errors.json
           head -c 800 /tmp/errors.json || true
+          psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 --tuples-only --no-align -c \
+            "select count(*) from public.app_errors where created_at > now() - interval '6 hours';" \
+            > /tmp/errors_6h || echo 0 > /tmp/errors_6h
 
       - name: Report
         if: always()

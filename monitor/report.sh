@@ -122,6 +122,16 @@ else
   fi
 fi
 
+ERR6H="$(tr -dc '0-9' < /tmp/errors_6h 2>/dev/null || echo 0)"
+if [ "$(cat /tmp/report/err_count)" = "0" ] && [ "${ERR6H:-0}" = "0" ]; then
+  # nothing from a real browser for six hours: the error issue has served its purpose
+  n="$(open_issues "$ERR_LABEL")"
+  if [ -n "$n" ]; then
+    gh issue comment "$n" --body "No new errors from a real browser in the last 6 hours. Closing."
+    gh issue close "$n"
+  fi
+fi
+
 if [ "$(cat /tmp/report/err_count)" != "0" ]; then
   sig="$(cat /tmp/report/err_sig)"
   n="$(open_issues "$ERR_LABEL")"
