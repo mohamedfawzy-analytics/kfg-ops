@@ -1,5 +1,18 @@
 <html lang="en" data-theme="light"><head>
 <script>try{var _t=localStorage.getItem("kfg_theme");if(_t==="dark"||_t==="light"){document.documentElement.setAttribute("data-theme",_t);}}catch(e){}</script>
+<!-- A returning visitor who has not seen today's opening lands on the app from a
+     bookmark and would never see it. Send them through the login page once a day;
+     a tab that already bounced is not bounced again, and a visitor with no saved
+     session (a first visit, or the automated check) is never moved. -->
+<script>(function(){try{
+  var s=localStorage.getItem("kfg_session");
+  if(!s) return;
+  var d=new Date(), key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  if(localStorage.getItem("kfg-intro-day")===key) return;
+  if(sessionStorage.getItem("kfg-bounced")==="1") return;
+  sessionStorage.setItem("kfg-bounced","1");
+  location.replace("./");
+}catch(e){}})();</script>
 <!-- no client-side Google grant: the scheduled pull owns every write -->
 
 <meta charset="utf-8">
