@@ -116,7 +116,7 @@ jobs:
           sleep 240
           set +e
           node monitor/reconcile.mjs
-          python pull/reconcile.py --page "$RECON_OUT" --xl /tmp/KFG.xlsx --out "$DIFF_OUT"
+          RECON_RETRY=1 python pull/reconcile.py --page "$RECON_OUT" --xl /tmp/KFG.xlsx --out "$DIFF_OUT"
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           exit 0
 
