@@ -19,7 +19,7 @@ def dayof(v):
     if isinstance(v,datetime.date): return v
     try: return datetime.datetime.fromisoformat(str(v)[:19]).date()
     except: return None
-perf=collections.defaultdict(lambda: {'off':0,'ans':0,'short':0,'talk':0.0,'logged':0.0,'dn':0.0,'nr':0.0,'idle':0.0})
+perf=collections.defaultdict(lambda: {'off':0,'ans':0,'short':0,'talk':0.0,'logged':0.0,'dn':0.0,'nr':0.0,'idle':0.0,'dncalls':0.0})
 ws=wb['Perf']
 for r in ws.iter_rows(min_row=2, values_only=True):
     d=dayof(r[1]); login=str(r[3] or '').strip()
@@ -32,12 +32,18 @@ for r in ws.iter_rows(min_row=2, values_only=True):
     # agent-day the pull writes has to carry them: when they were missing the page
     # showed 100.00% for utilization and occupancy on every new day.
     a['dn']+=secs(r[6]); a['nr']+=secs(r[7]); a['idle']+=secs(r[10])
+    # DN calls, so the page can print his AHT OB = DN talk / DN calls
+    a['dncalls']+=float(r[15] or 0)
 hold=collections.defaultdict(float)
+active=collections.defaultdict(float)
 ws=wb['HOLD']
 for r in ws.iter_rows(min_row=2, values_only=True):
     d=dayof(r[1]); login=str(r[3] or '').strip()
     if not d or not login: continue
     hold[(d,login)]+=secs(r[11])
+    # his HOLD % divides by Active Time, not Logged In Time, so every agent-day
+    # has to carry it. It rides in the extra jsonb to avoid a schema change.
+    active[(d,login)]+=secs(r[8])
 AHTMAP=ahtsrc.build(wb, D1, D2)
 print('perf agent-days', len(perf), ' AHT agent-days', len(AHTMAP))
 con=gate.connect()
@@ -58,7 +64,8 @@ upd_rows=[]
 for (d,login),v in sorted(perf.items()):
     uid=amap.get(login)
     if not uid: miss+=1; continue
-    extra={'short_calls': v['short']}
+    extra={'short_calls': v['short'],'active_time_sec': int(active.get((d,login),0.0)),
+           'dn_calls': int(v['dncalls'])}
     a2=AHTMAP.get((d,str(login)),[0,0])
     row=have.get((str(d), str(uid)))
     if row:
