@@ -37,7 +37,7 @@ const ROTATE = Number(process.env.RECON_ROTATE || 5);
  * every day read, so the next run says how far the difference goes */
 const WIDE = String(process.env.RECON_WIDE || '').trim().toLowerCase();
 const LIVE_WAIT_MS = Number(process.env.RECON_LIVE_WAIT_MS || 180000);
-const SETTLE_MS = Number(process.env.RECON_SETTLE_MS || 2000);
+const SETTLE_MS = Number(process.env.RECON_SETTLE_MS || 900);
 /* A pull writes its tables while the page is reading them, and a page read in
  * the middle of one carries a half-written day. So the reading waits for the
  * newest pull row to be this old before it starts, and reads each state twice:
