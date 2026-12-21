@@ -155,6 +155,13 @@ def compare(page, xl, per_day_limit=0):
 
     # ---- who is who: the grouping the page uses, names only
     org = page.get('org') or []
+    win_pre = page.get('window') or {}
+    if not org or not (win_pre.get('am') or win_pre.get('tl') or win_pre.get('agent')):
+        # nothing to compare people against: say that once, in his terms, rather
+        # than report every figure as wrong because the page was read too early
+        return [{'metric': 'the agent list and the level tabs could not be read, so no person was checked',
+                 'person': None, 'tab': None, 'page': None, 'workbook': None,
+                 'range': day_label([d1, d2]), 'scope': 'window', 'settled': None, 'race': False}], ck, {}
     by_name = {}
     for a in org:
         if a.get('name'):
