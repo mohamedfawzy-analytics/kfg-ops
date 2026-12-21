@@ -44,11 +44,28 @@ if diffs:
         body.append('| %s | %s | %s | %s |' % (x.get('metric'), x.get('page'), x.get('workbook'), x.get('range')))
     if len(diffs) > 40:
         body.append('| … %d more | | | |' % (len(diffs) - 40))
+cov = d.get('coverage') or {}
+rot = d.get('rotation') or {}
+win_cov = cov.get('window') or {}
 body += ['',
-         'Compared %s window figures and %s day figures, read from the rendered page on %s.'
-         % (checked.get('window', 0), checked.get('days', 0), d.get('pageLiveAt') or '?'),
-         'Days read one by one: %s' % (', '.join(days) if days else 'none'),
-         '', 'Run: %s' % (os.environ.get('RUN_URL') or 'manual'), '',
+         'Compared %s window figures, %s day figures, %s people and %s table cells, read from the rendered page on %s.'
+         % (checked.get('window', 0), checked.get('days', 0), checked.get('people', 0), checked.get('cells', 0),
+            d.get('pageLiveAt') or '?'),
+         '',
+         'What that covered: every card on the four tabs and every row of every table, for %s account managers, '
+         '%s team leaders and %s agents; the GCA by brand and AHT by brand charts; the FTE per queue, Workforce, '
+         'Time on the floor, Activity log, AHT breakdown, Key highlights and Operators panels.'
+         % (win_cov.get('ams', 0), win_cov.get('tls', 0), win_cov.get('agents', 0)),
+         '',
+         'Days read one by one: %s. The newest day is read every run and %s older days rotate with the date, so '
+         'every day of the month is covered across a week; each of those days is read on the Project tab in full '
+         'and on each level tab for one person, rotating with the day.'
+         % (', '.join(days) if days else 'none', rot.get('perRun', 0)),
+         ]
+if rot.get('wide'):
+    body += ['', 'This run swept the %s tab in full for every day, because the run before it found a difference there.'
+             % rot['wide']]
+body += ['', 'Run: %s' % (os.environ.get('RUN_URL') or 'manual'), '',
          '<!-- sig:%s -->' % sig(keys)]
 
 title = 'Reconciliation: %d figure(s) differ from the workbook' % len(diffs)
