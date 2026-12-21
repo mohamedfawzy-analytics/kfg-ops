@@ -2,7 +2,15 @@
 
 The Google grant never leaves the Supabase project: this asks the kfg-pull
 function for a one-hour access token, using the trigger key, and downloads
-the newest file named KFG-Raw with it.
+the newest KFG-Raw Data file with it.
+
+Newest means newest by Drive's modifiedTime, whatever the name says. Drive
+writes a " (1)" copy every time the same workbook is uploaded again, and that
+copy is the newer file, so the plain name is never a tie-breaker: a file newer
+by a minute wins even when its name carries a suffix. The name only has to
+start with KFG-Raw Data, so a rename cannot silently stop the pull. The chosen
+file, its id, its modified time and its size are printed and kept next to the
+download, and the run summary carries the same line.
 """
 import json, os, sys, urllib.parse, urllib.request
 
@@ -18,33 +26,48 @@ def get(url, headers=None, timeout=180):
 
 
 tok = json.loads(get(FN + '?token=1', {'x-kfg-key': KEY}))['access_token']
-EXACT = 'KFG-Raw Data-Dec 26.xlsx'
+PREFIX = 'KFG-Raw Data'
 
 
 def listing(query):
     qs = urllib.parse.urlencode({
         'q': query,
         'orderBy': 'modifiedTime desc',
-        'pageSize': '5',
+        'pageSize': '20',
         'fields': 'files(id,name,modifiedTime)',
     })
     return (json.loads(get('https://www.googleapis.com/drive/v3/files?' + qs,
                            {'Authorization': 'Bearer ' + tok})).get('files') or [])
 
 
-# Exact name first, so a stray duplicate ("... (1).xlsx") can never win by being
-# edited more recently. The contains lookup stays as a fallback so a rename of the
-# intended workbook cannot silently stop the pull; every run logs which one it used.
-files = listing("name = '%s' and trashed = false" % EXACT)
-how = 'exact'
+def pick(files):
+    """The newest file wins, whatever its name. A file with no modified time
+    sorts last, so an unreadable timestamp can never beat a real one."""
+    return sorted(files, key=lambda f: f.get('modifiedTime') or '', reverse=True)[0]
+
+
+# Newest KFG-Raw Data file, suffix copies included: the copy Drive writes on a
+# re-upload is the newer file, and the older one must never win by having the
+# plainer name. The wider KFG-Raw lookup stays as a fallback so a rename cannot
+# silently stop the pull; every run logs which file it read and why.
+files = listing("name contains '%s' and trashed = false" % PREFIX)
+how = 'newest name containing KFG-Raw Data'
 if not files:
     files = listing("name contains 'KFG-Raw' and trashed = false")
     how = 'fallback: newest name containing KFG-Raw'
 if not files:
     sys.exit('no workbook named KFG-Raw found in Drive')
-f = files[0]
+f = pick(files)
 print('drive lookup used %s' % how)
 data = get('https://www.googleapis.com/drive/v3/files/%s?alt=media' % f['id'], {'Authorization': 'Bearer ' + tok})
 with open(OUT, 'wb') as fh:
     fh.write(data)
-print('downloaded %s %s %d bytes' % (f['name'], f['modifiedTime'], len(data)))
+line = 'workbook read: %s | id %s | modified %s | %d bytes' % (
+    f['name'], f['id'], f.get('modifiedTime') or 'unknown', len(data))
+print(line)
+with open(OUT + '.source', 'w') as fh:
+    fh.write(line + '\n')
+summary = os.environ.get('GITHUB_STEP_SUMMARY')
+if summary:
+    with open(summary, 'a') as fh:
+        fh.write(line + '\n')
