@@ -181,6 +181,22 @@ const READ_VIEW = (viewId) => {
       } catch (e) { return null; }
     }, { supa: SUPA, key: PUBLISHABLE });
 
+    const pickAgent = async (login) => {
+      await page.evaluate((v) => {
+        const el = document.querySelector('#agentSearch');
+        if (!el) return;
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, login);
+      await page.waitForTimeout(450);
+      const opts = await options('#agentPick');
+      if (!opts.length) return null;
+      const o = opts.find((x) => x.label.indexOf(login) >= 0) || opts[0];
+      await pick('#agentPick', o.value);
+      return o.label;
+    };
+
     /* The grouping the page itself uses: which agents sit under which team
        leader, and which under which account manager. Names, logins and the two
        parent ids only - no figure comes from here. The workbook supplies every
@@ -265,9 +281,19 @@ const READ_VIEW = (viewId) => {
       win.tl[o.label] = await settleView('v-tl');
     }
     await showTab('Agent Level');
-    for (const o of await options('#agentPick')) {
-      await pick('#agentPick', o.value);
-      win.agent[o.label] = await settleView('v-agent');
+    /* the agent tab is searched, not listed: every agent in the agent list is
+       looked up by login, which is what the box accepts */
+    const agentLogins = (result.org || []).map((a) => String(a.login_id || '')).filter(Boolean);
+    if (agentLogins.length) {
+      for (const login of agentLogins) {
+        const label = await pickAgent(login);
+        if (label) win.agent[label] = await settleView('v-agent');
+      }
+    } else {
+      for (const o of await options('#agentPick')) {
+        await pick('#agentPick', o.value);
+        win.agent[o.label] = await settleView('v-agent');
+      }
     }
     result.window = win;
     result.coverage.window = {
@@ -313,17 +339,24 @@ const READ_VIEW = (viewId) => {
       /* one person per level tab, rotating with the day, so every tab's day
          filter is exercised and the people covered rotate too */
       for (const [tab, viewId, sel, labels] of [['am', 'v-am', '#amSelect', ams],
-                                               ['tl', 'v-tl', '#tlSelect', tls],
-                                               ['agent', 'v-agent', '#agentPick', agents]]) {
+                                               ['tl', 'v-tl', '#tlSelect', tls]]) {
         if (!labels.length) continue;
         const wanted = (WIDE === tab) ? labels : [labels[di % labels.length]];
-        await showTab(tab === 'am' ? 'AM Level' : (tab === 'tl' ? 'TL Level' : 'Agent Level'));
+        await showTab(tab === 'am' ? 'AM Level' : 'TL Level');
         const opts = await options(sel);
         for (const who of wanted) {
           const o = opts.find((x) => x.label === who);
           if (!o) continue;
           await pick(sel, o.value);
           got[tab][who] = await settleView(viewId);
+        }
+      }
+      if (agentLogins.length) {
+        const wanted = (WIDE === 'agent') ? agentLogins : [agentLogins[di % agentLogins.length]];
+        await showTab('Agent Level');
+        for (const login of wanted) {
+          const label = await pickAgent(login);
+          if (label) got.agent[label] = await settleView('v-agent');
         }
       }
       const dayAfter = await newestPull();
