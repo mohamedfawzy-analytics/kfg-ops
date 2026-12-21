@@ -28,6 +28,7 @@ Rules it follows, all of them his:
 import collections
 import datetime
 import os
+import re
 import sys
 
 import openpyxl
@@ -104,12 +105,40 @@ class Book(object):
         self.days = set()
         self.logins = set()
         self.notes = []
+        self.alias = self._aliases(wb)
         self._perf(wb)
         self._hold(wb)
         self._aht(wb)
         self._workforce(wb)
         self._ops(wb)
         self._gca(wb)
+
+    def _aliases(self, wb):
+        """The brand tabs and some older exports still carry employees' old
+        short login ids, while the page and the agent list use the new Avaya
+        login. His Master Sheet maps one to the other, so every figure is filed
+        under the login the page knows."""
+        out = {}
+        if 'Master Sheet' not in wb.sheetnames:
+            return out
+        rows = wb['Master Sheet'].iter_rows(values_only=True)
+        try:
+            hdr = [re.sub(r'\s+', ' ', str(x)).strip() for x in next(rows)]
+        except StopIteration:
+            return out
+        if 'Login ID' not in hdr or 'New Avaya Login' not in hdr:
+            return out
+        iL, iN = hdr.index('Login ID'), hdr.index('New Avaya Login')
+        for r in rows:
+            old = login_of(r[iL])
+            new = login_of(r[iN])
+            if old and new and old != new:
+                out[old] = new
+        return out
+
+    def login(self, v):
+        lg = login_of(v)
+        return self.alias.get(lg, lg)
 
     # ---- the workbook's own tabs -------------------------------------------
     def _in(self, d):
@@ -127,7 +156,7 @@ class Book(object):
             return
         for r in wb['Perf'].iter_rows(min_row=2, values_only=True):
             d = dayof(r[1])
-            login = login_of(r[3])
+            login = self.login(r[3])
             if not self._in(d) or not login:
                 continue
             a = self.agent[(d, login)]
@@ -147,7 +176,7 @@ class Book(object):
             return
         for r in wb['HOLD'].iter_rows(min_row=2, values_only=True):
             d = dayof(r[1])
-            login = login_of(r[3])
+            login = self.login(r[3])
             if not self._in(d) or not login:
                 continue
             self.agent[(d, login)]['hold_time'] += secs(r[11])
@@ -162,6 +191,7 @@ class Book(object):
             self.notes.append('the AHT tab could not be read')
             return
         for (d, login), (talk, calls) in am.items():
+            login = self.login(login)
             a = self.agent[(d, str(login))]
             a['aht_talk'] += float(talk)
             a['aht_calls'] += float(calls)
@@ -200,7 +230,7 @@ class Book(object):
             return
         for r in rows[1:]:
             d = dayof(r[iD])
-            login = login_of(r[iL])
+            login = self.login(r[iL])
             if not self._in(d) or not login:
                 continue
             a = self.agent[(d, login)]
@@ -219,7 +249,7 @@ class Book(object):
             d = dayof(r[0])
             if not self._in(d) or r[1] is None:
                 continue
-            login = login_of(r[1])
+            login = self.login(r[1])
             a = self.agent[(d, login)]
             a['op_cases'] += 1
             c = r[15]
@@ -269,7 +299,7 @@ class Book(object):
                 oid = r[ix['orders']]
                 k = (d, code)
                 per_order[k][oid] = max(per_order[k].get(oid, 0.0), float(r[ix['ordr_subtotal']] or 0))
-                login = login_of(r[ix['agent']]) if ix['agent'] is not None else ''
+                login = self.login(r[ix['agent']]) if ix['agent'] is not None else ''
                 if login and (d, code, oid) not in order_agent:
                     order_agent[(d, code, oid)] = login
         for (d, code), orders in per_order.items():
@@ -300,7 +330,7 @@ class Book(object):
     def scope(self, logins, d1=None, d2=None):
         """The figures the page draws for a set of people over a range of days,
         built the way the page builds them."""
-        want = set(str(x) for x in logins)
+        want = set(self.alias.get(str(x), str(x)) for x in logins)
         d1 = d1 or self.d1
         d2 = d2 or self.d2
         s = collections.defaultdict(float)
@@ -316,11 +346,10 @@ class Book(object):
         for (d, login, code), (n, sales) in self.agent_brand.items():
             if login not in want or (d1 and d < d1) or (d2 and d > d2):
                 continue
-            pct = (self.brand_day.get((d, code)) or {}).get('pct')
-            if not n or pct is None:
+            if not n:
                 continue
             gca_w[code] += n
-            gca_s[code] += n * pct
+            gca_s[code] += sales
         out = {
             'offered': s['offered'],
             'answered': s['answered'],
@@ -336,9 +365,16 @@ class Book(object):
             'hold_pct': (100 * s['hold_time'] / s['logged_in']) if s['logged_in'] else None,
             'op_cases': int(s['op_cases']),
             'op_cost': s['op_cost'],
-            'gca': {k: gca_s[k] / gca_w[k] for k in gca_w if gca_w[k]},
+            # his GCA for a person and a brand: their own AOV against the brand's
+            # target - the same figure the brand chart is built from
+            'gca': {k: (gca_s[k] / gca_w[k] / self.target_of(k) * 100)
+                    for k in gca_w if gca_w[k] and self.target_of(k)},
         }
         return out
+
+    def target_of(self, code):
+        vals = [v['target'] for (d, c), v in self.brand_day.items() if c == code and v.get('target')]
+        return (sum(vals) / len(vals)) if vals else None
 
     def day_scope(self, logins, day):
         return self.scope(logins, day, day)
