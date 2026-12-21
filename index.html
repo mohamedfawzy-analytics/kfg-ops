@@ -102,8 +102,10 @@ html,body{background:#08101d}
   100%{transform:perspective(1300px) translate(0px,0px) scale(1) rotateY(360deg)}}
 .lg-shade{position:absolute;z-index:3;pointer-events:none;
   background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(7,16,29,.99) 0%,rgba(7,16,29,.99) 70%,rgba(7,16,29,.9) 82%,rgba(7,16,29,.45) 92%,rgba(7,16,29,0) 100%)}
-.lgJ.go .lg-shade{animation:lgShadeH 1450ms linear 0ms both}
-@keyframes lgShadeH{0%{opacity:1}72%{opacity:1}100%{opacity:0}}
+/* the shade stays fully opaque until the plate has landed on the baked copy
+   (the hero move ends at 1300ms), then fades where nothing shows through */
+.lgJ.go .lg-shade{animation:lgShadeH 1500ms linear 0ms both}
+@keyframes lgShadeH{0%{opacity:1}88%{opacity:1}100%{opacity:0}}
 </style>
 
 <style id="lg-p2">
@@ -460,12 +462,16 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
     var ux = g.ox + UX0*g.s, uy = g.oy + UY0*g.s;
     var uw = (UX1-UX0)*g.s, uh = (UY1-UY0)*g.s;
 
+    /* The baked lockup sits inside the photo, so the plate has a copy behind it.
+       The shade's opaque core has to cover the whole lockup, corners included,
+       or the baked copy shows past the plate's edge as a second logo. The box is
+       sized so the lockup stays inside the fully opaque part of the gradient. */
     var shade = document.createElement('div');
     shade.className = 'lg-shade';
-    shade.style.left = (ux - uw*0.23) + 'px';
-    shade.style.top  = (uy - uh*0.38) + 'px';
-    shade.style.width  = (uw*1.46) + 'px';
-    shade.style.height = (uh*1.76) + 'px';
+    shade.style.left = (ux - uw*0.50) + 'px';
+    shade.style.top  = (uy - uh*0.70) + 'px';
+    shade.style.width  = (uw*2.00) + 'px';
+    shade.style.height = (uh*2.40) + 'px';
     bg.appendChild(shade);
 
     var hero = document.createElement('div');
