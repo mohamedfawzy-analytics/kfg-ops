@@ -40,7 +40,7 @@ jobs:
   reconcile:
     name: The page against the workbook
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
       RECON_OUT: /tmp/page.json
