@@ -431,6 +431,10 @@ def compare(page, xl, per_day_limit=0):
                 if not view or not logins:
                     continue
                 want = pb.day_scope(logins, d)
+                # the GCA chips on the level tabs come from the per-person brand
+                # table, which carries no day: they are a window figure and stay
+                # the same whatever day is selected, so they are checked as one
+                wscope = pb.scope(logins)
                 ck.eq('AHT', card_num(view, 'aht'), want['aht'], [d], kind='aht', tab=tab, who=label, bucket='days')
                 if tab == 'agent':
                     ck.eq('Calls answered', card_num(view, 'calls answered'), want['answered'], [d], tab=tab, who=label, bucket='days')
@@ -438,8 +442,8 @@ def compare(page, xl, per_day_limit=0):
                 ck.eq('Adherence', card_num(view, 'adherence'), want['adherence'], [d], kind='pct', tab=tab, who=label, bucket='days')
                 ck.eq('Conformance', card_num(view, 'conformance'), want['conformance'], [d], kind='pct', tab=tab, who=label, bucket='days')
                 shown = card_chips(view, 'gca')
-                for brand in sorted(set(shown) | set(want['gca'])):
-                    ck.eq('GCA %s' % brand, shown.get(brand), want['gca'].get(brand), [d], kind='gca', tab=tab,
+                for brand in sorted(set(shown) | set(wscope['gca'])):
+                    ck.eq('GCA %s' % brand, shown.get(brand), wscope['gca'].get(brand), wd, kind='gca', tab=tab,
                           who=label, bucket='days')
 
     # a read that overlapped an import may have seen half of one revision and
