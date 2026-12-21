@@ -258,7 +258,14 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
       expires_at: Date.now() + (b.expires_in||3600)*1000,
       user: b.user || s.user || {}
     }));
-    location.replace('app.html');
+    /* A returning visitor gets the opening too. This used to hand over the moment
+       the token refreshed, which on a fast connection is a few hundred milliseconds
+       in: the opening was cut to a still frame and the session flag was already
+       set, so it never played again. Wait for it to finish when it is playing. */
+    var lg = window.__lg || {};
+    var end = lg.first ? (lg.endsAt || (performance.now() + 1650)) : 0;
+    var wait = Math.max(0, end + 120 - performance.now());
+    setTimeout(function(){ location.replace('app.html'); }, wait);
   }).catch(()=>{});
 })();
 </script>
@@ -272,7 +279,7 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
     /* later load in the same session: leave the page exactly as it ships,
        with no opening and nothing hidden */
     document.body.classList.add('keep');
-    window.__lg = { play: function(){}, marks: {x:0,y:0,w:0,h:0} };
+    window.__lg = { play: function(){}, first: false, marks: {x:0,y:0,w:0,h:0} };
     return;
   }
   var IMG_W = 1104, IMG_H = 512;
@@ -544,9 +551,11 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
   }
 
   window.__lg = {
+    first: true,
     play: function(){
       if (MODE === 'c') place();
       try { sessionStorage.setItem('kfg-intro','1'); } catch(e) {}
+      window.__lg.endsAt = performance.now() + 1500;
       document.body.classList.add('go');
       if (MODE === 'c') setTimeout(window.__lgFlip, 1500);
     },
