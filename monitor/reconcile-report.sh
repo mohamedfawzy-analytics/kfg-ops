@@ -38,12 +38,13 @@ body = []
 if diffs:
     body.append('**The page and the workbook disagree on %d figure(s).**' % len(diffs))
     body.append('')
-    body.append('| figure | the page shows | the workbook says | days |')
-    body.append('| --- | --- | --- | --- |')
+    body.append('| figure | person or tab | the page shows | the workbook says | days |')
+    body.append('| --- | --- | --- | --- | --- |')
     for x in diffs[:40]:
-        body.append('| %s | %s | %s | %s |' % (x.get('metric'), x.get('page'), x.get('workbook'), x.get('range')))
+        body.append('| %s | %s | %s | %s | %s |' % (x.get('metric'), x.get('person') or x.get('tab') or '',
+                                                    x.get('page'), x.get('workbook'), x.get('range')))
     if len(diffs) > 40:
-        body.append('| … %d more | | | |' % (len(diffs) - 40))
+        body.append('| … %d more | | | | |' % (len(diffs) - 40))
 cov = d.get('coverage') or {}
 rot = d.get('rotation') or {}
 win_cov = cov.get('window') or {}
