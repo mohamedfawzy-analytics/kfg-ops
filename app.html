@@ -504,7 +504,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       <div class="kmain">
         <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></span>Hold %<span class="krng" data-span="agent">1–15 Dec</span></div>
         <div class="kval">0.13%</div>
-        <div class="kfoot"></div>
+        <div class="kfoot">Target 3%</div>
         
       </div>
       <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="3.0,23.1 8.7,26.4 14.4,27.6 20.1,3.0 25.9,27.0 31.6,22.7 37.3,29.4 43.0,31.3 48.7,22.8 54.4,10.3 60.1,17.1 65.9,21.1 71.6,35.0 77.3,24.0 83.0,10.7 83,35 3,35" style="fill:var(--spark-fill)"></polygon><polyline points="3.0,23.1 8.7,26.4 14.4,27.6 20.1,3.0 25.9,27.0 31.6,22.7 37.3,29.4 43.0,31.3 48.7,22.8 54.4,10.3 60.1,17.1 65.9,21.1 71.6,35.0 77.3,24.0 83.0,10.7" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
@@ -959,7 +959,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      the rows that draw the element; nothing here is typed by hand.
      Targets are fixed application constants (agreed values, not read from any file).
      ===================================================================== */
-  var FTE_TARGET = 99, AHT_TARGET = 150, GCA_TARGET = 100, CONF_TARGET = 99;
+  var FTE_TARGET = 99, AHT_TARGET = 150, GCA_TARGET = 100, CONF_TARGET = 99, HOLD_TARGET = 3;
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
 
@@ -983,7 +983,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
 
   /* ---- AHT trend: the line and its max/min come from one daily array ---- */
-  function renderTrend(A){
+  function renderTrend(A, sel){
     var by = {}, order = [];
     for(var i = 0; i < A.length; i++){
       var r = A[i], k = r.metric_date;
@@ -1015,6 +1015,17 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       for(var n2 = 0; n2 < pts.length; n2++){
         s += '<circle cx="' + X(n2).toFixed(1) + '" cy="' + Y(pts[n2].v).toFixed(1) + '" r="2.6" style="fill:var(--acc)"/>';
       }
+      /* the day he picked stays marked on the month's line, with its own value,
+         so choosing a day shows where it sits instead of leaving one lonely dot */
+      if(sel && sel.size){
+        for(var m3 = 0; m3 < pts.length; m3++){
+          if(!sel.has(pts[m3].d)) continue;
+          var cx3 = X(m3).toFixed(1), cy3 = Y(pts[m3].v).toFixed(1);
+          s += '<line x1="' + cx3 + '" y1="' + Y1 + '" x2="' + cx3 + '" y2="' + Y0 + '" stroke="#b9a06a" stroke-width="1" stroke-dasharray="2 3" opacity=".85"/>'
+             + '<circle cx="' + cx3 + '" cy="' + cy3 + '" r="5.4" fill="#fff" stroke="var(--acc)" stroke-width="2.2"/>'
+             + '<text x="' + cx3 + '" y="' + (Number(cy3) - 10).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="800" style="fill:var(--acc)">' + s1(pts[m3].v) + '</text>';
+        }
+      }
       s += '<text x="28" y="15.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + HI + '</text>'
          + '<text x="28" y="' + (Y(AHT_TARGET) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + AHT_TARGET + '</text>'
          + '<text x="28" y="133.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + LO + '</text>'
@@ -1032,9 +1043,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var hb = st[0].querySelector('b'), hd = st[0].querySelector('.tstat-d');
       var lb = st[1].querySelector('b'), ld = st[1].querySelector('.tstat-d');
       if(hb) hb.textContent = s1(hi.v);
-      if(hd) hd.textContent = '';
+      if(hd) hd.textContent = dlabel(hi.d);
       if(lb) lb.textContent = s1(lo.v);
-      if(ld) ld.textContent = '';
+      if(ld) ld.textContent = dlabel(lo.d);
     }
   }
 
@@ -1226,8 +1237,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
 /* ---- everything above, wired to the rows it belongs to ---- */
   function renderDerived(d, res){
-    renderTrend(res[0] || []);
-    renderSparks(res[0] || []);
+    var fullM = window.__KFG_FULLMETRICS || res[0] || [];
+    renderTrend(fullM, window.KFG_DAYS);
+    renderSparks(fullM);
     renderActivity(res[3] || []);
     renderOps(res[6] || []);
     renderFteSpan(res[2] || []);
@@ -1387,7 +1399,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     put(kpiCard('answered'), int(d.answered), d.offered ? (d.answered / d.offered * 100).toFixed(1) + '% of offered' : '');
     put(kpiCard('aht'), big(s1(d.aht), d.aht > 150 ? BAD : OK));
     put(kpiCard('short calls'), int(d.short), d.answered ? (d.short / d.answered * 100).toFixed(2) + '% of answered' : '');
-    put(kpiCard('hold'), p2(d.hold_pct));
+    put(kpiCard('hold'), big(p2(d.hold_pct), d.hold_pct > HOLD_TARGET ? BAD : OK), 'Target ' + HOLD_TARGET + '%');
 
     put(waCard('whatsapp answered'), int(d.wa_answered), 'of ' + int(d.wa_offered) + ' offered');
     put(waCard('avg responded per reply'), big(s2(d.wa_per_reply), d.wa_per_reply > 100 ? BAD : OK, 800));
@@ -1529,6 +1541,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           }
         }
         window.__KFG_DAYS_AVAIL = Object.keys(avail).sort();
+        /* the month as it arrived, kept whole: the trend line and the card
+           sparks always show the month, whatever day is selected */
+        window.__KFG_FULLMETRICS = (res[0] || []).slice();
         var sel = window.KFG_DAYS;
         if(!sel || !sel.size) return;
         for(var t1 = 0; t1 < res.length; t1++){
