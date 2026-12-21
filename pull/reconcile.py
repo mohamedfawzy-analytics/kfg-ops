@@ -185,13 +185,28 @@ def compare(page, xl, per_day_limit=0):
             by_name.setdefault(str(a['name']).strip(), []).append(a)
     login_of = {str(a.get('id')): str(a.get('login_id') or '') for a in org if a.get('id')}
 
+    def split_label(name):
+        """The page labels a person with the login after a middot
+        ("Mai Ezz Eldien Mohamed · 846286"), and the agent search box returns
+        exactly that label. The login is the truth; the name is only for reading.
+        """
+        s = str(name or '')
+        if '\u00b7' in s:
+            head, _, tail = s.rpartition('\u00b7')
+            t = tail.strip()
+            if t and t.replace('.', '').isdigit():
+                return head.strip(), t
+        return s.strip(), ''
+
     def logins_for_am(name):
+        name = split_label(name)[0]
         ids = {a['id'] for a in by_name.get(name, [])}
         ids.add('roster-am:' + str(name))
         return [str(a.get('login_id')) for a in org
                 if str(a.get('account_manager_id')) in ids and a.get('login_id')]
 
     def logins_for_tl(name):
+        name = split_label(name)[0]
         ids = {a['id'] for a in by_name.get(name, [])}
         ids.add('roster-tl:' + str(name))
         out = [str(a.get('login_id')) for a in org
@@ -205,7 +220,13 @@ def compare(page, xl, per_day_limit=0):
     def logins_for_agent(name, login):
         if login:
             return [login]
-        return [str(a.get('login_id')) for a in by_name.get(name, []) if a.get('login_id')]
+        base, embedded = split_label(name)
+        if embedded:
+            return [embedded]
+        out = [str(a.get('login_id')) for a in by_name.get(name, []) if a.get('login_id')]
+        if not out and base != name:
+            out = [str(a.get('login_id')) for a in by_name.get(base, []) if a.get('login_id')]
+        return out
 
     win = page.get('window') or {}
     proj = (win.get('project') or {})
