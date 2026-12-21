@@ -524,6 +524,24 @@ def check_gca_per_brand(ctx):
     r.note('no overall GCA anywhere; the three level cards and the table column carry the brands only')
 
 
+@rule('A brand with no calls on a day shows a dash, never the previous day\u2019s number')
+def check_no_carried_brand_aht(ctx):
+    """The reconciliation caught this on 17 Dec: APB had no calls that day, and the
+    AHT by brand bar kept 16 Dec's 177.3s. A brand missing from the day's figures
+    must clear its bar and print a dash, the same as a brand with no value."""
+    r = ctx['rule']
+    app = ctx['app']
+    if app is None:
+        r.fail('app.html was not found, so the carried-number rule cannot be checked')
+        return
+    if 'if(a === undefined) continue;' in app:
+        r.fail('the AHT by brand bars skip a brand with no rows that day, so the bar '
+               'keeps the previous day\u2019s number')
+    if 'if(a === undefined) a = null;' not in app:
+        r.fail('the AHT by brand bars no longer clear an absent brand to a dash')
+    r.note('an absent brand clears to a dash')
+
+
 @rule('Lower is better for AHT and the WhatsApp reply times, higher for GCA and FTE')
 def check_direction(ctx):
     r = ctx['rule']
