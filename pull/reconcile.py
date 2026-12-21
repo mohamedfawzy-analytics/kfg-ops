@@ -155,13 +155,30 @@ def compare(page, xl, per_day_limit=0):
 
     # ---- who is who: the grouping the page uses, names only
     org = page.get('org') or []
-    win_pre = page.get('window') or {}
-    if not org or not (win_pre.get('am') or win_pre.get('tl') or win_pre.get('agent')):
-        # nothing to compare people against: say that once, in his terms, rather
-        # than report every figure as wrong because the page was read too early
-        return [{'metric': 'the agent list and the level tabs could not be read, so no person was checked',
-                 'person': None, 'tab': None, 'page': None, 'workbook': None,
-                 'range': day_label([d1, d2]), 'scope': 'window', 'settled': None, 'race': False}], ck, {}
+    # when the agent list cannot be read, fall back to the roster the page itself
+    # drew (each account manager's team leaders, each team leader's agents) and
+    # say so, rather than report every person's figure as wrong
+    roster = page.get('roster') or {}
+    org_note = None
+    if not org:
+        org_note = ('the agent list could not be read (%s); the grouping was taken from the page itself'
+                    % (page.get('orgError') or 'no reason given'))
+        org = []
+        am_of_tl = {}
+        for amname, tlnames in (roster.get('am') or {}).items():
+            for tlname in tlnames:
+                am_of_tl[str(tlname)] = str(amname)
+                org.append({'id': 'roster-tl:' + str(tlname), 'name': str(tlname), 'login_id': None,
+                            'team_leader_id': None, 'account_manager_id': 'roster-am:' + str(amname)})
+        for tlname, people in (roster.get('tl') or {}).items():
+            amname = am_of_tl.get(str(tlname))
+            for person in people:
+                if not person.get('login'):
+                    continue
+                org.append({'id': 'roster:' + str(person.get('login')), 'name': person.get('name'),
+                            'login_id': person.get('login'),
+                            'team_leader_id': 'roster-tl:' + str(tlname),
+                            'account_manager_id': ('roster-am:' + amname) if amname else None})
     by_name = {}
     for a in org:
         if a.get('name'):
@@ -170,11 +187,13 @@ def compare(page, xl, per_day_limit=0):
 
     def logins_for_am(name):
         ids = {a['id'] for a in by_name.get(name, [])}
+        ids.add('roster-am:' + str(name))
         return [str(a.get('login_id')) for a in org
                 if str(a.get('account_manager_id')) in ids and a.get('login_id')]
 
     def logins_for_tl(name):
         ids = {a['id'] for a in by_name.get(name, [])}
+        ids.add('roster-tl:' + str(name))
         out = [str(a.get('login_id')) for a in org
                if str(a.get('team_leader_id')) in ids and a.get('login_id')]
         # the page counts the team leader themself with their agents
@@ -329,6 +348,7 @@ def compare(page, xl, per_day_limit=0):
                 continue
             logins = expected_for(name, login)
             if not logins:
+                ck.checked['unmatched'] = ck.checked.get('unmatched', 0) + 1
                 continue
             want = pb.scope(logins)
             ck.checked['cells'] += 1
@@ -480,6 +500,7 @@ def main():
         'daysAvailable': page.get('daysAvailable'),
         'daysRead': sorted((page.get('days') or {}).keys()),
         'coverage': dict(page.get('coverage') or {}, **coverage),
+        'orgNote': page.get('orgError') if not page.get('org') else None,
         'rotation': page.get('rotation'),
         'checked': ck.checked,
         'differences': diffs,
