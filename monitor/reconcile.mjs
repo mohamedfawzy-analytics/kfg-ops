@@ -186,7 +186,7 @@ const READ_VIEW = (viewId) => {
           { headers: { apikey: args.key, Authorization: 'Bearer ' + s.access_token } });
         const j = r.ok ? await r.json() : null;
         return j && j[0] ? { id: Number(j[0].id), ranAt: j[0].ran_at } : null;
-      } catch (e) { return null; }
+      } catch (e) { return { error: String(e && (e.message || e)).slice(0, 200) }; }
     }, { supa: SUPA, key: PUBLISHABLE });
 
     const pickAgent = async (login) => {
@@ -212,12 +212,12 @@ const READ_VIEW = (viewId) => {
     const readOrg = () => page.evaluate(async (args) => {
       try {
         const s = JSON.parse(localStorage.getItem('kfg_session') || 'null');
-        if (!s || !s.access_token) return null;
+        if (!s || !s.access_token) return { error: 'no session in the page' };
         const r = await fetch(args.supa + '/rest/v1/agents?select=id,name,login_id,team_leader_id,account_manager_id&limit=1000',
           { headers: { apikey: args.key, Authorization: 'Bearer ' + s.access_token } });
-        if (!r.ok) return null;
+        if (!r.ok) return { error: 'agents read failed: ' + r.status + ' ' + (await r.text()).slice(0, 120) };
         const j = await r.json();
-        return Array.isArray(j) ? j : null;
+        return Array.isArray(j) ? j : { error: 'agents read returned ' + JSON.stringify(j).slice(0, 120) };
       } catch (e) { return null; }
     }, { supa: SUPA, key: PUBLISHABLE });
 
@@ -263,7 +263,10 @@ const READ_VIEW = (viewId) => {
       await page.waitForTimeout(400);
     };
 
-    result.org = await readOrg();
+    const orgRes = await readOrg();
+    if (Array.isArray(orgRes)) { result.org = orgRes; }
+    else { result.org = null; result.orgError = (orgRes && orgRes.error) || 'unknown'; }
+    console.log('agent list: ' + (result.org ? result.org.length + ' people' : 'NOT READ - ' + result.orgError));
 
     /* ---- the window: every selection, every row, all days --------------- */
     await waitQuiet();
@@ -303,6 +306,24 @@ const READ_VIEW = (viewId) => {
         win.agent[o.label] = await settleView('v-agent');
       }
     }
+    /* the grouping exactly as the page drew it: which team leaders sit under
+       each account manager, and which agents under each team leader. Used when
+       the agent list itself cannot be read, and as a cross-check when it can. */
+    const roster = { am: {}, tl: {} };
+    for (const [label, v] of Object.entries(win.am)) {
+      const t = (v && v.tables && v.tables[0]) || null;
+      roster.am[label] = t ? t.rows.map((r) => String(r[0] || '').split(' \u00b7 ')[0].trim()).filter(Boolean) : [];
+    }
+    for (const [label, v] of Object.entries(win.tl)) {
+      const t = (v && v.tables && v.tables[0]) || null;
+      const key = String(label).split(' \u00b7 ')[0].trim();
+      roster.tl[key] = t ? t.rows.map((r) => {
+        const cell = String(r[0] || '').trim();
+        const m = /^(.*?)\s+(\d{3,}|TL-\S+)$/.exec(cell);
+        return m ? { name: m[1].trim(), login: m[2] } : { name: cell, login: null };
+      }) : [];
+    }
+    result.roster = roster;
     result.window = win;
     result.coverage.window = {
       ams: Object.keys(win.am).length, tls: Object.keys(win.tl).length, agents: Object.keys(win.agent).length,
