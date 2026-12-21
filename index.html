@@ -38,8 +38,112 @@ html,body{background:#08101d}
 <meta name="apple-mobile-web-app-title" content="KFG">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0B1220">
+
+<style id="lg-css">
+.lg-bg,.lg-marks{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat}
+.lg-bg{z-index:-2;will-change:transform;transform-origin:58% 62%}
+.lg-marks{z-index:0;will-change:transform,opacity,filter}
+.login-card > .lg-sweep.lg-sweep{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;
+  background:linear-gradient(104deg,rgba(255,255,255,0) 30%,rgba(126,96,58,.11) 40%,rgba(255,255,255,0) 44.5%,rgba(255,255,255,.5) 48%,rgba(255,255,255,1) 51%,rgba(255,255,255,.42) 55%,rgba(255,255,255,0) 64%)}
+.lg-aurora{position:absolute;inset:-12%;z-index:0;pointer-events:none;opacity:0}
+.lg-aurora .in{position:absolute;inset:0;
+  background:
+    radial-gradient(42% 38% at 78% 20%,rgba(92,232,220,.62),rgba(92,232,220,0) 72%),
+    radial-gradient(34% 32% at 96% 58%,rgba(236,150,74,.55),rgba(236,150,74,0) 72%),
+    radial-gradient(52% 46% at 62% 96%,rgba(78,96,246,.62),rgba(78,96,246,0) 74%),
+    radial-gradient(120% 100% at 50% 40%,rgba(4,10,22,0) 40%,rgba(4,10,22,.55) 100%),
+    linear-gradient(90deg,rgba(4,10,22,.06) 26%,rgba(4,10,22,.58) 70%,rgba(4,10,22,.76) 100%);
+  filter:blur(52px) saturate(1.18);will-change:transform}
+.lg-edge{position:absolute;height:2px;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,rgba(232,148,75,0),rgba(255,196,140,.95) 30%,rgba(255,214,170,1) 50%,rgba(255,196,140,.95) 70%,rgba(232,148,75,0));
+  box-shadow:0 0 14px 2px rgba(232,148,75,.55)}
+.lg-intro{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0}
+.lg-intro .inner{position:absolute;left:0;top:0;display:flex;align-items:center;gap:11px;
+  transform-origin:0 0;will-change:transform}
+.lg-intro .brand b{color:#fff;text-shadow:0 2px 22px rgba(0,0,0,.5);transition:color 300ms ease 240ms}
+.lg-intro .brand span{color:rgba(255,255,255,.78);text-shadow:0 2px 18px rgba(0,0,0,.5);transition:color 300ms ease 240ms}
+.lg-intro.flying .brand b{color:#241f1a;text-shadow:none}
+.lg-intro.flying .brand span{color:#9a8f80;text-shadow:none}
+</style>
+
+<style id="lg-j">
+.login-card > .lg-glass.lg-glass{position:absolute;inset:0;border-radius:18px;z-index:0;
+  background:linear-gradient(180deg,rgba(255,253,249,.96),rgba(252,246,235,.93));
+  -webkit-backdrop-filter:blur(26px) saturate(1.06);backdrop-filter:blur(26px) saturate(1.06)}
+.lgJ .login-card{background:transparent;opacity:0}
+.lgJ.go .login-card{animation:lgCardA 900ms cubic-bezier(.16,.84,.24,1) 200ms both}
+@keyframes lgCardA{from{opacity:0;transform:scale(.962)}to{opacity:1;transform:none}}
+.lgJ.go .lg-bg{animation:lgZoomA 7000ms cubic-bezier(.22,.6,.3,1) both}
+@keyframes lgZoomA{from{transform:scale(1)}to{transform:scale(1.055)}}
+.lgJ .lg-marks{opacity:0}
+.lgJ.go .lg-marks{animation:lgMarksA 1300ms cubic-bezier(.22,.68,.2,1) 140ms both}
+@keyframes lgMarksA{0%{opacity:0;transform:scale(1.10);filter:blur(8px) brightness(1.3)}
+  55%{opacity:1}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
+.lgJ.go .lg-sweep{animation:lgSweepA 1400ms cubic-bezier(.4,0,.25,1) 480ms both}
+@keyframes lgSweepA{0%{transform:translateX(-105%);opacity:0}8%{opacity:1}
+  92%{opacity:1}100%{transform:translateX(105%);opacity:0}}
+</style>
+
+<style id="lg-j2">
+.lgJ .lg-marks{display:none}
+.lgJ.go .lg-bg{animation:lgZoomH 7200ms cubic-bezier(.22,.6,.3,1) both}
+@keyframes lgZoomH{from{transform:scale(1)}to{transform:scale(1.05)}}
+.lgJ.go .login-card{animation:lgCardH 650ms cubic-bezier(.16,.84,.24,1) 1250ms both}
+@keyframes lgCardH{from{opacity:0;transform:scale(.975) translateY(10px)}to{opacity:1;transform:none}}
+.lgJ.go .lg-sweep{animation:lgSweepH 1150ms cubic-bezier(.4,0,.25,1) 1430ms both}
+@keyframes lgSweepH{0%{transform:translateX(-105%);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateX(105%);opacity:0}}
+.lg-lock{position:absolute;z-index:4;pointer-events:none}
+.lg-lockin{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform}
+.lg-lock img{position:absolute;display:block}
+.lg-lock .dv{position:absolute;background:rgba(255,255,255,.9)}
+.lgJ.go .lg-lockin{animation:lgHeroMove 900ms cubic-bezier(.2,.8,.2,1) 400ms both}
+@keyframes lgHeroMove{
+  0%{transform:perspective(1300px) translate(var(--dx),var(--dy)) scale(1.85) rotateY(0deg)}
+  100%{transform:perspective(1300px) translate(0px,0px) scale(1) rotateY(360deg)}}
+.lg-shade{position:absolute;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(7,16,29,.99) 0%,rgba(7,16,29,.99) 70%,rgba(7,16,29,.9) 82%,rgba(7,16,29,.45) 92%,rgba(7,16,29,0) 100%)}
+.lgJ.go .lg-shade{animation:lgShadeH 1450ms linear 0ms both}
+@keyframes lgShadeH{0%{opacity:1}72%{opacity:1}100%{opacity:0}}
+</style>
+
+<style id="lg-p2">
+.lgJ .login-card{--card:#0c1d32;--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.12);--ink:#f6efe3;--ink2:#c9d6e2;--ink3:#a6b8c9;border-color:rgba(255,255,255,.14)}
+.lgJ .login-card>.lg-glass.lg-glass{background:linear-gradient(180deg,rgba(13,31,53,.94),rgba(8,20,37,.96))}
+.lgJ.keep .login-card{opacity:1;background:linear-gradient(180deg,#0d1f35,#081425)}
+.lgJ .login-card h1{color:#f8f2e6}
+.lgJ .login-card p.sub{color:#a9bccd}
+.lgJ .login-card label{color:#9db1c4}
+.lgJ .login-card input[type=email],.lgJ .login-card input[type=password],.lgJ .login-card input[type=text]{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.17);color:#f8f3ea}
+.lgJ .login-card input::placeholder{color:#8296ab}
+.lgJ .login-card input:focus{border-color:#eda45c;box-shadow:0 0 0 3px rgba(237,164,92,.18)}
+.lgJ .login-card button.primary{background:linear-gradient(180deg,#f0ac66,#e08f42);color:#2a1a08;box-shadow:0 6px 18px rgba(224,143,66,.28)}
+.lgJ .login-card .login-foot{color:#93a6ba;border-top-color:rgba(255,255,255,.12)}
+.lgJ .login-card .login-brand b{color:#f8f2e6}
+.lgJ .login-card .login-brand span{color:#9db1c4}
+</style>
+
+<style id="lg-p3">
+.lgJ .login-card{--card:#16304a;--line:rgba(255,255,255,.22);--line2:rgba(255,255,255,.16);--ink:#f2f7fb;--ink2:#cfe0ee;--ink3:#aec4d6;border-color:rgba(255,255,255,.2)}
+.lgJ .login-card>.lg-glass.lg-glass{background:linear-gradient(180deg,rgba(26,52,80,.86),rgba(16,36,58,.92))}
+.lgJ.keep .login-card{opacity:1;background:linear-gradient(180deg,#1a3450,#10243a)}
+.lgJ .login-card h1{color:#f4f9fd}
+.lgJ .login-card p.sub{color:#b6cbdd}
+.lgJ .login-card label{color:#a9c0d4}
+.lgJ .login-card input[type=email],.lgJ .login-card input[type=password],.lgJ .login-card input[type=text]{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#f6fafd}
+.lgJ .login-card input::placeholder{color:#93aec4}
+.lgJ .login-card input:focus{border-color:#6fb4e0;box-shadow:0 0 0 3px rgba(111,180,224,.2)}
+.lgJ .login-card button.primary{background:linear-gradient(180deg,#5ea8d8,#3d86b8);color:#04202f;box-shadow:0 6px 18px rgba(61,134,184,.3)}
+.lgJ .login-card .login-foot{color:#9db6cb;border-top-color:rgba(255,255,255,.16)}
+.lgJ .login-card .login-brand b{color:#f4f9fd}
+.lgJ .login-card .login-brand span{color:#a9c0d4}
+</style>
+
+<style id="lg-j3">
+.lgJ .login-card.ok>.lg-glass.lg-glass{opacity:0}
+.lgJ .login-card.ok{background:linear-gradient(160deg,#127d4f,#08583a)}
+</style>
 </head>
-<body>
+<body class="lgJ">
 <div class="login-wrap">
   <div class="wash" aria-hidden="true"></div>
   <div class="login-card">
@@ -154,6 +258,303 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
     }));
     location.replace('app.html');
   }).catch(()=>{});
+})();
+</script>
+
+<script id="lg-ctrl">
+(function(){
+  var MODE = 'j';
+  var FIRST = true;
+  try { FIRST = !sessionStorage.getItem('kfg-intro'); } catch(e) { FIRST = true; }
+  if (!FIRST){
+    /* later load in the same session: leave the page exactly as it ships,
+       with no opening and nothing hidden */
+    document.body.classList.add('keep');
+    window.__lg = { play: function(){}, marks: {x:0,y:0,w:0,h:0} };
+    return;
+  }
+  var IMG_W = 1104, IMG_H = 512;
+  var BAND = {x0:326, y0:52, x1:782, y1:242};   // the two brand marks inside the photo
+  var wrap = document.querySelector('.login-wrap');
+  var cs = getComputedStyle(wrap);
+  var bgImg = cs.backgroundImage, bgPos = cs.backgroundPosition, bgSize = cs.backgroundSize;
+
+  function layer(cls){
+    var d = document.createElement('div');
+    d.className = cls;
+    d.style.backgroundImage = bgImg;
+    d.style.backgroundPosition = bgPos;
+    d.style.backgroundSize = bgSize;
+    return d;
+  }
+  var bg = layer('lg-bg');
+  wrap.insertBefore(bg, wrap.firstChild);
+  var marks = layer('lg-marks');
+  bg.appendChild(marks);
+  wrap.style.backgroundImage = 'none';
+
+  var W = wrap.clientWidth, H = wrap.clientHeight;
+
+  function geometry(){
+    var sw, sh, s;
+    if (bgSize.indexOf('cover') !== -1){ s = Math.max(W/IMG_W, H/IMG_H); }
+    else if (bgSize.indexOf('contain') !== -1){ s = Math.min(W/IMG_W, H/IMG_H); }
+    else { var p = bgSize.split(' '); var v = parseFloat(p[0]); s = (p[0].indexOf('%') !== -1 ? v/100*W : v) / IMG_W; }
+    sw = IMG_W*s; sh = IMG_H*s;
+    var parts = bgPos.split(' ');
+    function off(val, free){
+      if (val === 'center') return free/2;
+      if (val.indexOf('%') !== -1) return free*parseFloat(val)/100;
+      return parseFloat(val);
+    }
+    var ox = -off(parts[0], sw-W), oy = -off(parts[1] || '50%', sh-H);
+    return {s:s, ox:ox, oy:oy};
+  }
+  var g = geometry();
+  var bx = g.ox + BAND.x0*g.s, by = g.oy + BAND.y0*g.s;
+  var bw = (BAND.x1-BAND.x0)*g.s, bh = (BAND.y1-BAND.y0)*g.s;
+  var cx = bx + bw/2, cy = by + bh/2;
+  var rx = bw*0.62, ry = bh*0.72;
+
+  marks.style.maskImage = 'radial-gradient(' + rx + 'px ' + ry + 'px at ' + cx + 'px ' + cy + 'px,#000 0,#000 58%,rgba(0,0,0,0) 100%)';
+  marks.style.webkitMaskImage = marks.style.maskImage;
+  marks.style.transformOrigin = cx + 'px ' + cy + 'px';
+  /* once the marks have settled, drop the mask and filter so the layer is a
+     plain copy of the photo and registers pixel-for-pixel with the base */
+  marks.addEventListener('animationend', function(){
+    marks.style.maskImage = 'none';
+    marks.style.webkitMaskImage = 'none';
+    marks.style.filter = 'none';
+    marks.style.willChange = 'auto';
+  });
+
+  var card = document.querySelector('.login-card');
+
+  if (MODE === 'a'){
+    var glass = document.createElement('div');
+    glass.className = 'lg-glass';
+    card.insertBefore(glass, card.firstChild);
+    var sweep = document.createElement('div');
+    sweep.className = 'lg-sweep';
+    card.insertBefore(sweep, glass.nextSibling);
+  }
+
+  if (MODE === 'b'){
+    var aur = document.createElement('div');
+    aur.className = 'lg-aurora';
+    aur.innerHTML = '<div class="in"></div>';
+    wrap.insertBefore(aur, marks.nextSibling);
+  }
+
+  if (MODE === 'c'){
+    var brand = card.querySelector('.login-brand');
+    var intro = document.createElement('div');
+    intro.className = 'lg-intro';
+    intro.innerHTML = '<div class="inner">' + brand.innerHTML + '</div>';
+    document.body.appendChild(intro);
+
+    var edge = document.createElement('div');
+    edge.className = 'lg-edge';
+    document.body.appendChild(edge);
+
+    var inner = intro.querySelector('.inner');
+    var K = 1.62, DX = 0, DY = 0;
+    function place(){
+      var br = brand.getBoundingClientRect();
+      inner.style.left = br.left + 'px';
+      inner.style.top = br.top + 'px';
+      var cw = inner.offsetWidth, ch = inner.offsetHeight;
+      var dx = (window.innerWidth/2 - K*cw/2) - br.left;
+      var dy = (window.innerHeight*0.455 - K*ch/2) - br.top;
+      DX = dx; DY = dy;
+      inner.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + K + ')';
+    }
+    place();
+
+    window.__lgFlip = function(){
+      var cr = card.getBoundingClientRect();
+      edge.style.left = cr.left + 'px';
+      edge.style.width = cr.width + 'px';
+      edge.style.top = cr.top + 'px';
+      /* the lockup does not travel across the brand marks: it fades out where it
+         stands while the card unfolds, and the card's own lockup arrives with it */
+      inner.style.transition = 'transform 200ms ease-out';
+      inner.style.transform = 'translate(' + DX + 'px,' + DY + 'px) scale(' + (K*0.97) + ')';
+      /* the intro's entrance animation fills forwards and beats inline opacity,
+         so drop the animation first, then fade the element out */
+      intro.style.animation = 'none';
+      void intro.offsetWidth;
+      intro.style.transition = 'opacity 200ms ease-in';
+      intro.style.opacity = 0;
+      brand.style.opacity = 1;
+      var t0 = performance.now();
+      function step(){
+        var cp = getComputedStyle(card).clipPath || '';
+        var nums = cp.replace(/[^0-9.,]/g,' ').trim().split(/[\s,]+/).filter(Boolean).map(parseFloat);
+        var bottom = nums.length >= 3 ? nums[2] : 0;
+        edge.style.top = (cr.top + cr.height - bottom) + 'px';
+        if (performance.now() - t0 < 900) requestAnimationFrame(step);
+        else edge.style.opacity = 0;
+      }
+      requestAnimationFrame(step);
+    };
+  }
+
+
+  if (MODE === 'd'){
+    var glass = document.createElement('div');
+    glass.className = 'lg-glass';
+    card.insertBefore(glass, card.firstChild);
+    var sweep = document.createElement('div');
+    sweep.className = 'lg-sweep';
+    card.insertBefore(sweep, glass.nextSibling);
+
+    /* the RAXA lockup is baked into the photo; this is that lockup cut out as a
+       plate that can turn on its own axis, over a soft shade that hides the
+       baked copy while it is edge-on */
+    var RX = {x0:529, y0:90, x1:792, y1:238};
+    var rw = (RX.x1-RX.x0)*g.s, rh = (RX.y1-RX.y0)*g.s;
+    var rl = g.ox + RX.x0*g.s, rt = g.oy + RX.y0*g.s;
+
+    var shade = document.createElement('div');
+    shade.className = 'lg-shade';
+    shade.style.left = (rl - rw*0.85) + 'px';
+    shade.style.top  = (rt - rh*1.15) + 'px';
+    shade.style.width  = (rw*2.70) + 'px';
+    shade.style.height = (rh*3.30) + 'px';
+    bg.appendChild(shade);
+
+    var rsh = document.createElement('div');
+    rsh.className = 'lg-raxa-sh';
+    rsh.style.left = (rl - rw*0.10) + 'px';
+    rsh.style.top  = (rt - rh*0.08) + 'px';
+    rsh.style.width  = (rw*1.20) + 'px';
+    rsh.style.height = (rh*1.30) + 'px';
+    bg.appendChild(rsh);
+
+    var plate = document.createElement('div');
+    plate.className = 'lg-raxa';
+    plate.style.left = rl + 'px';
+    plate.style.top  = rt + 'px';
+    plate.style.width  = rw + 'px';
+    plate.style.height = rh + 'px';
+    var pim = document.createElement('img');
+    pim.src = 'raxa.png';
+    plate.appendChild(pim);
+    bg.appendChild(plate);
+  }
+
+
+  if (MODE === 'h' || MODE === 'j' || MODE === 'm'){
+    var glass = document.createElement('div');
+    glass.className = 'lg-glass';
+    card.insertBefore(glass, card.firstChild);
+    var sweep = document.createElement('div');
+    sweep.className = 'lg-sweep';
+    card.insertBefore(sweep, glass.nextSibling);
+
+    var MENA = {x0:321, y0:64, x1:474, y1:221};
+    var DIV  = {x0:498, y0:68, x1:501, y1:211};
+    var RAXA = {x0:529, y0:90, x1:792, y1:238};
+    var UX0 = MENA.x0, UY0 = MENA.y0, UX1 = RAXA.x1, UY1 = RAXA.y1;
+    var ux = g.ox + UX0*g.s, uy = g.oy + UY0*g.s;
+    var uw = (UX1-UX0)*g.s, uh = (UY1-UY0)*g.s;
+
+    var shade = document.createElement('div');
+    shade.className = 'lg-shade';
+    shade.style.left = (ux - uw*0.23) + 'px';
+    shade.style.top  = (uy - uh*0.38) + 'px';
+    shade.style.width  = (uw*1.46) + 'px';
+    shade.style.height = (uh*1.76) + 'px';
+    bg.appendChild(shade);
+
+    var hero = document.createElement('div');
+    hero.className = 'lg-lock';
+    hero.style.left = ux + 'px';
+    hero.style.top  = uy + 'px';
+    hero.style.width  = uw + 'px';
+    hero.style.height = uh + 'px';
+    var hi = document.createElement('div');
+    hi.className = 'lg-lockin';
+    hero.appendChild(hi);
+
+    function put(img, box){
+      img.style.left = ((box.x0-UX0)*g.s) + 'px';
+      img.style.top  = ((box.y0-UY0)*g.s) + 'px';
+      img.style.width  = ((box.x1-box.x0)*g.s) + 'px';
+      img.style.height = ((box.y1-box.y0)*g.s) + 'px';
+      hi.appendChild(img);
+    }
+    var mi = document.createElement('img'); mi.src = 'mena.png'; put(mi, MENA);
+    var dv = document.createElement('div'); dv.className = 'dv';
+    dv.style.left = ((DIV.x0-UX0)*g.s) + 'px';
+    dv.style.top  = ((DIV.y0-UY0)*g.s) + 'px';
+    dv.style.width = Math.max(2, (DIV.x1-DIV.x0)*g.s) + 'px';
+    dv.style.height = ((DIV.y1-DIV.y0)*g.s) + 'px';
+    hi.appendChild(dv);
+    var ri = document.createElement('img'); ri.src = 'raxa.png'; put(ri, RAXA);
+    bg.appendChild(hero);
+
+    var cx = ux + uw/2, cy = uy + uh/2;
+    var DXp = (window.innerWidth/2 - cx), DYp = (window.innerHeight*0.44 - cy);
+    hi.style.setProperty('--dx', DXp + 'px');
+    hi.style.setProperty('--dy', DYp + 'px');
+    hi.style.transform = 'perspective(1300px) translate(' + DXp + 'px,' + DYp + 'px) scale(1.85) rotateY(0deg)';
+  }
+
+  if (MODE === 'n'){
+    /* wrong password: the card stays exactly where it is, nothing lifts, nothing fades */
+    document.addEventListener('submit', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var b = document.getElementById('go'), m = document.getElementById('msg');
+      b.disabled = true;
+      setTimeout(function(){
+        m.className = 'msg err';
+        m.textContent = 'Invalid login credentials';
+        b.disabled = false;
+      }, 420);
+    }, true);
+  }
+
+  if (MODE === 'm'){
+    var curtain = document.createElement('div');
+    curtain.className = 'lg-curtain';
+    document.querySelector('.login-wrap').appendChild(curtain);
+    var dash = document.createElement('div');
+    dash.className = 'lg-dash';
+    dash.innerHTML = '<img src="dash.png" alt="">';
+    document.body.appendChild(dash);
+    window.__hand = {t0:0, t1:0};
+    dash.addEventListener('animationend', function(ev){
+      if (ev.animationName === 'lgDashIn' && !window.__hand.t1) window.__hand.t1 = performance.now();
+    });
+    /* the page's own submit handler would try the network; this one runs first
+       and replaces the hard jump to app.html with a single handover */
+    document.addEventListener('submit', function(e){
+      e.preventDefault(); e.stopPropagation();
+      window.__hand.t0 = performance.now();
+      document.body.classList.add('leaving');
+    }, true);
+  }
+
+  window.__lg = {
+    play: function(){
+      if (MODE === 'c') place();
+      try { sessionStorage.setItem('kfg-intro','1'); } catch(e) {}
+      document.body.classList.add('go');
+      if (MODE === 'c') setTimeout(window.__lgFlip, 1500);
+    },
+    marks: {x:bx, y:by, w:bw, h:bh}
+  };
+  if (MODE === 'j'){
+    /* the live page runs the opening by itself; the preview pages are driven by the recorder */
+    if (document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){ window.__lg.play(); }, 60); });
+    } else {
+      setTimeout(function(){ window.__lg.play(); }, 60);
+    }
+  }
+
 })();
 </script>
 </body>
