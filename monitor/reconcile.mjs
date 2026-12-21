@@ -201,8 +201,9 @@ const READ_VIEW = (viewId) => {
       const opts = await options('#agentPick');
       if (!opts.length) return null;
       const o = opts.find((x) => x.label.indexOf(login) >= 0) || opts[0];
+      const sig = await viewSig('v-agent');
       await pick('#agentPick', o.value);
-      await waitForPerson('v-agent', o.label);
+      await waitForChange('v-agent', sig);
       return o.label;
     };
 
@@ -251,19 +252,26 @@ const READ_VIEW = (viewId) => {
       return last;
     };
     /* Picking a person re-renders the tab a moment later. Two identical reads
-       taken before that re-render are identical copies of the previous person's
-       view, which is how a row ended up filed under the wrong name. Wait for the
-       tab to show the person we picked before reading it. */
-    const waitForPerson = async (viewId, label) => {
-      const want = String(label || '').split('\u00b7')[0].trim().toLowerCase();
-      if (!want) return;
+       taken before that re-render are copies of the previous person's view, which
+       is how a row ended up filed under the wrong name. Take a signature of the
+       tab before the pick and wait until it changes, so the read is of the person
+       we asked for. Six seconds is plenty for a re-render; if it never changes the
+       view is read as it stands rather than holding the run up. */
+    const viewSig = (viewId) => page.evaluate((id) => {
+      const el = document.getElementById(id);
+      if (!el) return '';
+      const k = [...el.querySelectorAll('.kval')].slice(0, 4).map((n) => n.textContent.trim()).join('|');
+      return k + '#' + el.querySelectorAll('tbody tr').length + '#' + (el.textContent || '').length;
+    }, viewId);
+    const waitForChange = async (viewId, before) => {
+      if (!before) return;
       await page.waitForFunction((args) => {
         const el = document.getElementById(args.id);
         if (!el) return false;
-        const p = el.querySelector('.pname');
-        if (!p) return false;
-        return (p.textContent || '').toLowerCase().indexOf(args.want) >= 0;
-      }, { id: viewId, want }, { timeout: 20000 }).catch(() => {});
+        const k = [...el.querySelectorAll('.kval')].slice(0, 4).map((n) => n.textContent.trim()).join('|');
+        const sig = k + '#' + el.querySelectorAll('tbody tr').length + '#' + (el.textContent || '').length;
+        return sig !== args.before;
+      }, { id: viewId, before }, { timeout: 6000 }).catch(() => {});
     };
     const options = (sel) => page.evaluate((s) => {
       const el = document.querySelector(s);
@@ -299,14 +307,16 @@ const READ_VIEW = (viewId) => {
     win.project = await settleView('v-project');
     await showTab('AM Level');
     for (const o of await options('#amSelect')) {
+      const sigAm = await viewSig('v-am');
       await pick('#amSelect', o.value);
-      await waitForPerson('v-am', o.label);
+      await waitForChange('v-am', sigAm);
       win.am[o.label] = await settleView('v-am');
     }
     await showTab('TL Level');
     for (const o of await options('#tlSelect')) {
+      const sigTl = await viewSig('v-tl');
       await pick('#tlSelect', o.value);
-      await waitForPerson('v-tl', o.label);
+      await waitForChange('v-tl', sigTl);
       win.tl[o.label] = await settleView('v-tl');
     }
     await showTab('Agent Level');
@@ -394,8 +404,9 @@ const READ_VIEW = (viewId) => {
         for (const who of wanted) {
           const o = opts.find((x) => x.label === who);
           if (!o) continue;
+          const sig = await viewSig(viewId);
           await pick(sel, o.value);
-          await waitForPerson(viewId, who);
+          await waitForChange(viewId, sig);
           got[tab][who] = await settleView(viewId);
         }
       }
