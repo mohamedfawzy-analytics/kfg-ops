@@ -169,6 +169,14 @@ const READ_VIEW = (viewId) => {
     await page.click('#go');
     await page.waitForURL(/app\.html/, { timeout: 45000 });
     await page.waitForFunction(() => window.__liveOk === true, null, { timeout: LIVE_WAIT_MS });
+    /* the Project tab is live first; the AM, TL and Agent tabs load their own
+       tables a moment later. Reading the pickers before that finds them empty,
+       which would silently leave every person unchecked. */
+    await page.waitForFunction(() => window.__levelOk === true, null, { timeout: LIVE_WAIT_MS }).catch(() => {});
+    await page.waitForFunction(() => {
+      const s = document.querySelector('#amSelect');
+      return s && [...s.options].filter((o) => o.value).length > 0;
+    }, null, { timeout: 60000 }).catch(() => {});
 
     const newestPull = () => page.evaluate(async (args) => {
       try {
