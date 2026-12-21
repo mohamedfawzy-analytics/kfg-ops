@@ -18,14 +18,19 @@ on:
     - cron: '43 4 * * *'
   workflow_dispatch:
     inputs:
-      days:
-        description: 'How many of the newest days to read one by one (default 8)'
+      rotate:
+        description: 'How many older days to read alongside the newest one (default 5)'
         required: false
-        default: '8'
+        default: '5'
+      wide:
+        description: 'Sweep one tab in full for every day: project, am, tl or agent. Empty for the normal run.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
   issues: write
+  actions: write
 
 concurrency:
   group: kfg-reconcile
@@ -39,7 +44,8 @@ jobs:
     env:
       KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
       RECON_OUT: /tmp/page.json
-      RECON_DAYS: ${{ github.event.inputs.days || '8' }}
+      RECON_ROTATE: ${{ github.event.inputs.rotate || '5' }}
+      RECON_WIDE: ${{ github.event.inputs.wide || '' }}
       DIFF_OUT: /tmp/diff.json
       KFG_MONITOR_EMAIL: ${{ secrets.KFG_MONITOR_EMAIL }}
       KFG_MONITOR_PASSWORD: ${{ secrets.KFG_MONITOR_PASSWORD }}
@@ -117,6 +123,22 @@ jobs:
       - name: Report
         if: always()
         run: bash monitor/reconcile-report.sh
+
+      # A difference found by a rotating day is a question the next run has to
+      # answer: how far does it go? The run that finds one asks for a full sweep
+      # of the tabs it touched, so the answer arrives without anyone deciding to
+      # go looking. A wide run that also differs does not ask again, or the two
+      # would chase each other.
+      - name: A difference widens the next run
+        if: always() && env.RECON_WIDE == ''
+        run: |
+          set -uo pipefail
+          tabs="$(python3 -c "import json;d=json.load(open('/tmp/diff.json'));print(' '.join(sorted({x.get('tab') for x in d.get('differences') or [] if x.get('tab')})))" 2>/dev/null || true)"
+          if [ -z "$tabs" ]; then echo "no difference to widen for"; exit 0; fi
+          for tab in $tabs; do
+            echo "widening: a full sweep of the $tab tab for every day"
+            gh workflow run reconcile.yml --ref main -f wide="$tab" || echo "::warning::could not start the wide run for $tab"
+          done
 
       - name: Keep what the page showed
         if: always()
