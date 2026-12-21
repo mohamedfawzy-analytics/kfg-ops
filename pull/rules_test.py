@@ -542,6 +542,54 @@ def check_no_carried_brand_aht(ctx):
     r.note('an absent brand clears to a dash')
 
 
+@rule('AHT by brand follows his skillset grouping: PH carries WS, KB carries FF, APB carries IHop, SB is its own line')
+def check_brand_grouping(ctx):
+    """His DAX groups the AHT tab by skillset: PH & WS together, KB & FF
+    together, APB & IHop together, and SB on its own. A brand that loses its
+    skillsets, or a skillset that lands under the wrong brand, moves the bar
+    without anyone noticing."""
+    r = ctx['rule']
+    app = ctx['app']
+    want = {'PH': 'PH', 'WS': 'PH', 'BK': 'BK', 'KB': 'KB&FF', 'FF': 'KB&FF',
+            'Sub': 'SW', 'TB': 'TB', 'SB': 'SB', 'APB': 'APB', 'Ihop': 'APB',
+            'CDM': 'CDM'}
+    got = None
+    try:
+        import io, os, re as _re2
+        here = os.path.dirname(os.path.abspath(__file__))
+        src = io.open(os.path.join(here, 'brand_aht_import.py'), encoding='utf-8').read()
+        m2 = _re2.search(r'PREFIX\s*=\s*\{([^}]*)\}', src)
+        if m2:
+            got = {}
+            for part in m2.group(1).split(','):
+                if ':' in part:
+                    k, v = part.split(':', 1)
+                    got[k.strip().strip("'\"")] = v.strip().strip("'\"")
+    except Exception:
+        got = None
+    if got is None:
+        r.fail('the brand grouping in the AHT importer could not be read')
+    elif got != want:
+        diff = ['%s->%s' % (k, got.get(k)) for k in sorted(set(want) | set(got)) if got.get(k) != want.get(k)]
+        r.fail('the AHT importer groups skillsets differently from his measures: %s' % ', '.join(diff))
+    if app is None:
+        r.fail('app.html was not found, so the chart cannot be checked')
+        return
+    order = ['PH', 'BK', 'KB&FF', 'TB', 'SW', 'SB', 'APB']
+    import re as _re
+    m = _re.search(r'<div id="ahtBrand">(.*?)</div>\s*</section>', app, _re.S)
+    if not m:
+        r.fail('the AHT by brand chart is not on the page')
+        return
+    labels = _re.findall(r'class="bname">(.*?)</span>', m.group(1))
+    if labels != order:
+        r.fail('the AHT by brand chart draws %s; his grouping is %s'
+               % (', '.join(labels), ', '.join(order)))
+    if 'PH includes WS' not in app:
+        r.fail('the chart no longer says which brands carry which skillsets')
+    r.note('PH+WS, BK, KB+FF, TB, SW, SB, APB+IHop')
+
+
 @rule('Lower is better for AHT and the WhatsApp reply times, higher for GCA and FTE')
 def check_direction(ctx):
     r = ctx['rule']
