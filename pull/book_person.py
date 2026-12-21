@@ -36,7 +36,8 @@ import openpyxl
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ahtsrc
 
-AHT_PREFIX = {'PH': 'PH', 'BK': 'BK', 'Sub': 'SW', 'TB': 'TB', 'KB': 'KB&FF', 'FF': 'KB&FF', 'APB': 'APB'}
+AHT_PREFIX = {'PH': 'PH', 'WS': 'PH', 'BK': 'BK', 'KB': 'KB&FF', 'FF': 'KB&FF',
+              'Sub': 'SW', 'TB': 'TB', 'SB': 'SB', 'APB': 'APB', 'Ihop': 'APB'}
 BRAND_SHEETS = {'PH': 'Pizza Hut', 'BK': 'Burger King', 'SW': 'Subway',
                 'TB': 'Taco Bell', 'KB&FF': 'Kababji & FleyFley ', 'APB': 'APB'}
 OB_SHEETS = {'PH': 'PH OB', 'BK': 'BK OB', 'SW': 'Sub OB', 'TB': 'TB OB', 'KB&FF': 'KB OB'}
@@ -180,6 +181,7 @@ class Book(object):
             if not self._in(d) or not login:
                 continue
             self.agent[(d, login)]['hold_time'] += secs(r[11])
+            self.agent[(d, login)]['active_time'] += secs(r[8])
 
     def _aht(self, wb):
         if 'AHT' not in wb.sheetnames:
@@ -340,7 +342,7 @@ class Book(object):
             if login not in want or (d1 and d < d1) or (d2 and d > d2):
                 continue
             for k in ('offered', 'answered', 'short_calls', 'talk_time', 'logged_in', 'dn_talk',
-                      'not_ready', 'idle', 'hold_time', 'aht_talk', 'aht_calls', 'scheduled',
+                      'not_ready', 'idle', 'hold_time', 'active_time', 'aht_talk', 'aht_calls', 'scheduled',
                       'out_of_adherence', 'conformance', 'abs_flag', 'op_cases', 'op_cost'):
                 s[k] += a.get(k, 0.0)
         for (d, login, code), (n, sales) in self.agent_brand.items():
@@ -362,7 +364,7 @@ class Book(object):
                    if ((s['talk_time'] + s['dn_talk']) + s['idle']) else None,
             'util': (100 * (s['logged_in'] - s['not_ready']) / s['logged_in']) if s['logged_in'] else None,
             'short_pct': (100 * s['short_calls'] / s['answered']) if s['answered'] else None,
-            'hold_pct': (100 * s['hold_time'] / s['logged_in']) if s['logged_in'] else None,
+            'hold_pct': (100 * s['hold_time'] / s['active_time']) if s['active_time'] else None,
             'op_cases': int(s['op_cases']),
             'op_cost': s['op_cost'],
             # his GCA for a person and a brand: their own AOV against the brand's
