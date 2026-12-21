@@ -121,7 +121,8 @@ def compute_book(path, d1, d2):
     # AHT by brand: same tab, grouped by skillset prefix; only the brands the app carries
     try:
         import collections as _c
-        PREFIX={'PH':'PH','BK':'BK','Sub':'SW','TB':'TB','KB':'KB&FF','FF':'KB&FF','APB':'APB'}
+        # his grouping: PH carries WS, KB carries FF, APB carries IHop, SB alone
+        PREFIX={'PH':'PH','WS':'PH','BK':'BK','KB':'KB&FF','FF':'KB&FF','Sub':'SW','TB':'TB','SB':'SB','APB':'APB','Ihop':'APB','CDM':'CDM'}
         ab=_c.defaultdict(lambda:[0.0,0])
         for r in wb['AHT'].iter_rows(min_row=2, values_only=True):
             if not hasattr(r[1],'date'): continue
@@ -155,12 +156,14 @@ def compute_book(path, d1, d2):
         missing += ['operators','op_cost']
     h = rows('HOLD')
     if h:
-        hh = hl = 0.0
+        # his HOLD %: SUM(Hold Time) / SUM(Active Time), both on the HOLD tab.
+        # Logged In Time is not the denominator - that reads 0.13% where he reads 0.74%.
+        hh = ha = 0.0
         for r in h[1:]:
             d = dayof(r[1])
             if not inr(d): continue
-            hl += secs(r[4]); hh += secs(r[11])
-        book['hold_pct'] = (hh/hl*100) if hl else None
+            ha += secs(r[8]); hh += secs(r[11])
+        book['hold_pct'] = (hh/ha*100) if ha else None
     else: missing += ['hold_pct']
     w = rows('WhatsApp Data')
     if w:
@@ -302,7 +305,7 @@ def compute_db(con, d1, d2):
     db = {}
     r = con.run(f"select sum(calls_offered) as offered, sum(calls_answered) as answered, round(sum(aht_talk_sec)/nullif(sum(aht_calls),0),2) as aht, sum((extra->>'short_calls')::numeric) as short_calls from daily_agent_metrics where {W}")[0]
     db['offered'], db['answered'], db['aht'], db['short_calls'] = [float(x) if x is not None else None for x in r]
-    r = con.run(f"select round(sum(hold_time_sec)::numeric/nullif(sum(logged_in_sec),0)::numeric*100,2) as hold_pct from daily_agent_metrics where {W}")[0]
+    r = con.run(f"select round(sum(hold_time_sec)::numeric/nullif(sum((extra->>'active_time_sec')::numeric),0)::numeric*100,2) as hold_pct from daily_agent_metrics where {W}")[0]
     db['hold_pct'] = float(r[0]) if r[0] is not None else None
     r = con.run(f"select sum(answered) as answered, sum(assigned) as assigned, round(sum(first_response_sec_total)/nullif(sum(answered),0),2) as wa_first, round(sum(agent_respond_sec_total)/nullif(sum(agent_respond_sec_total/(extra->>'avg_responded_per_reply')::numeric),0),2) as wa_per_reply from daily_whatsapp_metrics where {W}")[0]
     db['wa_answered'], db['wa_offered'], db['wa_first'], db['wa_per_reply'] = [float(x) if x is not None else None for x in r]
