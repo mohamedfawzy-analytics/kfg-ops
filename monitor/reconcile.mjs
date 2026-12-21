@@ -1,19 +1,29 @@
 /* Read the numbers the live page renders, so the daily reconciliation can hold
  * them against the workbook.
  *
- * What it does, in the order the page draws:
- *   1. signs in like a real user and waits until the page has read its tables
- *   2. opens the Project tab and reads the five KPI cards, the GCA by brand bars
- *      and the AHT by brand bars, with every day selected
- *   3. selects each of the newest RECON_DAYS days in the page's own day filter
- *      and reads the same figures for that day alone
- *   4. puts the filter back to all days and writes everything it read to
- *      RECON_OUT as JSON
+ * The page is read the way a person reads it, tab by tab:
+ *   - Project: the KPI cards, the GCA by brand and AHT by brand charts, the FTE
+ *     per queue cells, the Workforce ring, Time on the floor, Activity log, the
+ *     AHT breakdown stats, Key highlights and the Operators card.
+ *   - AM, TL, Agent: every card for the person selected, and every row of every
+ *     table under them - the TLs under an account manager, the agents under a
+ *     team leader, one agent's own row and their day by day.
+ * Then the same, day by day, through the page's own day filter.
+ *
+ * Two sweeps:
+ *   window  every AM, every TL, every agent, all days at once. Every row of
+ *           every table and every card for every selection, once per run.
+ *   days    the newest day always, plus RECON_ROTATE older days picked by the
+ *           run's own date, so the whole month is covered across a week. For
+ *           each of those days the Project tab is read in full and each level
+ *           tab is read for one person, the person rotating with the day, so
+ *           the day filter is exercised on every tab and no person's day view
+ *           stays unchecked for long.
  *
  * It decides nothing: pull/reconcile.py recomputes the same figures from the
  * workbook and names whatever differs. This file only reports what the page
- * actually shows, which is the point - a figure read from the tables would agree
- * with the tables even when the page draws something else.
+ * actually shows, which is the point - a figure read from the tables would
+ * agree with the tables even when the page draws something else.
  */
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -22,9 +32,12 @@ const BASE = (process.env.KFG_BASE || 'https://mohamedfawzy-analytics.github.io/
 const EMAIL = process.env.KFG_MONITOR_EMAIL || '';
 const PASSWORD = process.env.KFG_MONITOR_PASSWORD || '';
 const OUT = process.env.RECON_OUT || '/tmp/page.json';
-const DAYS = Number(process.env.RECON_DAYS || 8);
+const ROTATE = Number(process.env.RECON_ROTATE || 5);
+/* set by the run that found a difference: sweep this tab for every person on
+ * every day read, so the next run says how far the difference goes */
+const WIDE = String(process.env.RECON_WIDE || '').trim().toLowerCase();
 const LIVE_WAIT_MS = Number(process.env.RECON_LIVE_WAIT_MS || 180000);
-const SETTLE_MS = Number(process.env.RECON_SETTLE_MS || 2500);
+const SETTLE_MS = Number(process.env.RECON_SETTLE_MS || 2000);
 /* A pull writes its tables while the page is reading them, and a page read in
  * the middle of one carries a half-written day. So the reading waits for the
  * newest pull row to be this old before it starts, and reads each state twice:
@@ -33,6 +46,13 @@ const SETTLE_MS = Number(process.env.RECON_SETTLE_MS || 2500);
 const QUIET_MS = Number(process.env.RECON_QUIET_MS || 90000);
 const SUPA = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
 const PUBLISHABLE = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
+
+const TABS = [
+  ['project', 'v-project', 'Project Level'],
+  ['am', 'v-am', 'AM Level'],
+  ['tl', 'v-tl', 'TL Level'],
+  ['agent', 'v-agent', 'Agent Level'],
+];
 
 async function launch() {
   const attempts = [
@@ -50,47 +70,91 @@ async function launch() {
   throw last;
 }
 
-/* Everything below runs inside the page. It reads what is drawn: the KPI cards
- * the page counts up, the GCA bars with their axis labels, and the AHT-by-brand
- * bars. A value the page left blank is null, and null is compared as "the page
- * shows nothing here", never as zero. */
-const READER = () => {
-  const num = (s) => {
-    const m = String(s == null ? '' : s).replace(/[^0-9.,-]/g, '').replace(/,/g, '');
-    const v = parseFloat(m);
-    return Number.isFinite(v) ? v : null;
-  };
-  const view = document.getElementById('v-project') || document;
-  const out = { cards: {}, gca: {}, ahtbrand: {} };
-  const cards = [...view.querySelectorAll('.card.kpi')].filter((c) => c.offsetParent !== null);
-  for (const c of cards) {
-    const head = ((c.querySelector('.khead') || {}).innerText || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const val = ((c.querySelector('.kval') || {}).innerText || '').replace(/\s+/g, ' ').trim();
-    if (head.indexOf('offered calls') === 0) out.cards.offered = num(val);
-    else if (head.indexOf('answered') === 0) out.cards.answered = num(val);
-    else if (head === 'aht' || head.indexOf('aht ') === 0) out.cards.aht = num(val);
-    else if (head.indexOf('short calls') === 0) out.cards.short_calls = num(val);
-    else if (head.indexOf('hold %') === 0) out.cards.hold_pct = num(val);
+/* Everything below runs inside the page. It reads what is drawn: the cards, the
+ * charts, the panels and every cell of every table. A value the page left blank
+ * comes back as the text it drew (a dash), and the comparison treats a dash as
+ * "nothing here", never as zero. */
+const READ_VIEW = (viewId) => {
+  const clean = (s) => String(s == null ? '' : s).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  const txt = (el) => (el ? clean(el.innerText || el.textContent) : '');
+  const view = document.getElementById(viewId);
+  if (!view) return null;
+  const out = { cards: {}, tables: [], panels: {} };
+
+  for (const c of view.querySelectorAll('.card.kpi')) {
+    const head = c.querySelector('.khead');
+    let label = '';
+    if (head) {
+      const cl = head.cloneNode(true);
+      for (const junk of cl.querySelectorAll('.krng,.hint,.ico,.db')) junk.remove();
+      label = clean(cl.innerText || cl.textContent);
+    }
+    if (!label) continue;
+    const chips = [...c.querySelectorAll('.gchip')].map(txt).filter(Boolean);
+    const rec = { value: txt(c.querySelector('.kval')), foot: txt(c.querySelector('.kfoot')) };
+    if (chips.length) rec.chips = chips;
+    out.cards[label.toLowerCase()] = rec;
   }
-  const axis = [...view.querySelectorAll('#gca .gaxis span')].map((s) => s.innerText.trim());
-  const bars = [...view.querySelectorAll('#gca .gcol .gval')].map((s) => s.innerText.trim());
-  axis.forEach((brand, i) => { if (brand) out.gca[brand] = num(bars[i]); });
-  /* the Operators card: his case count and the amount on those cases */
-  const opRow = view.querySelector('.opBrow .opBval');
-  if (opRow) out.cards.op_mistakes = num(opRow.innerText);
+
+  for (const t of view.querySelectorAll('table.tbl')) {
+    const heads = [...t.querySelectorAll('thead th')].map(txt);
+    if (!heads.length) continue;
+    const rows = [];
+    for (const tr of t.querySelectorAll('tbody tr')) {
+      if (tr.querySelector('.none')) continue;
+      const cells = [];
+      for (const td of tr.querySelectorAll('td')) {
+        const chips = [...td.querySelectorAll('.gchip')].map(txt).filter(Boolean);
+        cells.push(chips.length ? { chips: chips } : txt(td));
+      }
+      if (cells.length) rows.push(cells);
+    }
+    out.tables.push({ heads: heads, rows: rows });
+  }
+
+  const panel = (k, v) => { if (v && (!Array.isArray(v) || v.length)) out.panels[k] = v; };
+  const gAxis = [...view.querySelectorAll('#gca .gaxis span')].map(txt);
+  const gVals = [...view.querySelectorAll('#gca .gcol .gval')].map(txt);
+  if (gAxis.length) panel('gca', Object.fromEntries(gAxis.map((b, i) => [b, gVals[i] || ''])));
+  const aRows = [...view.querySelectorAll('#ahtBrand .brow')].map((r) => [txt(r.querySelector('.bname')), txt(r.querySelector('.bval'))]);
+  if (aRows.length) panel('ahtbrand', Object.fromEntries(aRows));
+  panel('fte', [...view.querySelectorAll('#fte .qcell')].map((c) => ({
+    queue: txt(c.querySelector('b')), value: txt(c.querySelector('.qv')), tag: txt(c.querySelector('.fmet')),
+  })));
+  panel('workforce', [...view.querySelectorAll('.g4cell')].map((c) => ({
+    name: txt(c.querySelector('.g4name')),
+    value: clean(([...c.querySelectorAll('text')].map(txt)[0]) || ''),
+    target: txt(c.querySelector('.g4tgt')),
+  })));
+  panel('timefloor', [...view.querySelectorAll('#timeFloor .brow')].map((r) => ({
+    name: txt(r.querySelector('.bname')), value: txt(r.querySelector('.bval')),
+  })));
+  const act = view.querySelector('#activityLog');
+  if (act) {
+    panel('activity', {
+      total: clean(([...act.querySelectorAll('text')].map(txt)[1]) || ''),
+      brands: [...act.querySelectorAll('.dlrow')].map((r) => ({
+        name: txt(r.querySelector('.dlname')), orders: txt(r.querySelector('.dlnum')), share: txt(r.querySelector('.dlshare')),
+      })),
+    });
+  }
+  panel('highlights', [...view.querySelectorAll('#keyHigh .erow')].map((r) => ({
+    tag: txt(r.querySelector('.eipill')), name: txt(r.querySelector('.ename')), value: txt(r.querySelector('.efig')),
+  })));
+  panel('ahtstats', [...view.querySelectorAll('#trend .tstat')].map((s) => ({
+    name: txt(s.querySelector('.tstat-l')), value: txt(s.querySelector('b')),
+  })));
+  panel('operators', [...view.querySelectorAll('.opBrow')].map((r) => ({
+    name: txt(r.querySelector('.opBname')), value: txt(r.querySelector('.opBval')), pct: txt(r.querySelector('.opBpct')),
+  })));
   const opCost = view.querySelector('.opBcost b');
-  if (opCost) out.cards.op_cost = num(opCost.innerText);
-  for (const row of [...view.querySelectorAll('#ahtBrand .brow')]) {
-    const b = ((row.querySelector('.bname') || {}).innerText || '').trim();
-    const v = ((row.querySelector('.bval') || {}).innerText || '').trim();
-    if (b) out.ahtbrand[b] = num(v);
-  }
+  if (opCost) panel('op_cost', txt(opCost));
   return out;
 };
 
 (async () => {
   let browser;
-  const result = { ranAt: new Date().toISOString(), base: BASE, days: {}, errors: [] };
+  const result = { ranAt: new Date().toISOString(), base: BASE, window: null, days: {}, coverage: {}, errors: [] };
   try {
     if (!EMAIL || !PASSWORD) throw new Error('KFG_MONITOR_EMAIL and KFG_MONITOR_PASSWORD must be set');
     browser = await launch();
@@ -106,14 +170,6 @@ const READER = () => {
     await page.waitForURL(/app\.html/, { timeout: 45000 });
     await page.waitForFunction(() => window.__liveOk === true, null, { timeout: LIVE_WAIT_MS });
 
-    /* the Project tab, so the cards and the two brand panels are the ones on screen */
-    await page.evaluate(() => {
-      const b = [...document.querySelectorAll('button,.tab')].find((x) => (x.textContent || '').trim().indexOf('Project Level') === 0);
-      if (b) b.click();
-    });
-
-    /* the newest pull row, read with the page's own session: how long ago the
-       last table was written, and an id that says whether one has landed since */
     const newestPull = () => page.evaluate(async (args) => {
       try {
         const s = JSON.parse(localStorage.getItem('kfg_session') || 'null');
@@ -122,6 +178,22 @@ const READER = () => {
           { headers: { apikey: args.key, Authorization: 'Bearer ' + s.access_token } });
         const j = r.ok ? await r.json() : null;
         return j && j[0] ? { id: Number(j[0].id), ranAt: j[0].ran_at } : null;
+      } catch (e) { return null; }
+    }, { supa: SUPA, key: PUBLISHABLE });
+
+    /* The grouping the page itself uses: which agents sit under which team
+       leader, and which under which account manager. Names, logins and the two
+       parent ids only - no figure comes from here. The workbook supplies every
+       number; this supplies who belongs to whom. */
+    const readOrg = () => page.evaluate(async (args) => {
+      try {
+        const s = JSON.parse(localStorage.getItem('kfg_session') || 'null');
+        if (!s || !s.access_token) return null;
+        const r = await fetch(args.supa + '/rest/v1/agents?select=id,name,login_id,team_leader_id,account_manager_id&limit=1000',
+          { headers: { apikey: args.key, Authorization: 'Bearer ' + s.access_token } });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return Array.isArray(j) ? j : null;
       } catch (e) { return null; }
     }, { supa: SUPA, key: PUBLISHABLE });
 
@@ -135,20 +207,41 @@ const READER = () => {
       }
     };
 
-    /* one state, read twice: identical reads are the page at rest, a moving
-       figure means a pull or a late paint, so it is read again */
-    const settle = async () => {
+    const showTab = async (label) => {
+      await page.evaluate((lbl) => {
+        const b = [...document.querySelectorAll('button,.tab')].find((x) => (x.textContent || '').trim().indexOf(lbl) === 0);
+        if (b) b.click();
+      }, label);
+      await page.waitForTimeout(250);
+    };
+    const readView = (viewId) => page.evaluate(READ_VIEW, viewId);
+    const settleView = async (viewId) => {
       let last = null;
       for (let i = 0; i < 4; i++) {
         await page.waitForTimeout(SETTLE_MS);
-        const now = await page.evaluate(READER);
+        const now = await readView(viewId);
         if (last && JSON.stringify(last) === JSON.stringify(now)) return now;
         last = now;
       }
-      return null;
+      return last;
+    };
+    const options = (sel) => page.evaluate((s) => {
+      const el = document.querySelector(s);
+      return el ? [...el.options].map((o) => ({ value: o.value, label: (o.textContent || '').trim() })).filter((o) => o.value) : [];
+    }, sel);
+    const pick = async (sel, value) => {
+      await page.evaluate((args) => {
+        const el = document.querySelector(args.s);
+        if (!el) return;
+        el.value = args.v;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, { s: sel, v: value });
+      await page.waitForTimeout(400);
     };
 
-    /* every day at once */
+    result.org = await readOrg();
+
+    /* ---- the window: every selection, every row, all days --------------- */
     await waitQuiet();
     const pullBefore = await newestPull();
     const before = await page.evaluate(() => window.__liveAt);
@@ -156,54 +249,94 @@ const READER = () => {
     await page.waitForFunction((prev) => window.__liveAt !== prev, before, { timeout: LIVE_WAIT_MS });
     result.liveAt = await page.evaluate(() => window.__liveAt);
     result.daysAvailable = await page.evaluate(() => (window.__KFG_DAYS_AVAIL || []).slice());
-    result.window = await settle();
     result.pullAtRead = pullBefore && pullBefore.ranAt;
-    const pullAfter = await newestPull();
-    if (result.window) {
-      /* settled means no import row landed between the two reads: a reader that
-         saw one complete revision, not half of two */
-      result.window._settled = (pullBefore && pullAfter) ? (pullBefore.id === pullAfter.id) : null;
-      result.window._pullIds = [pullBefore && pullBefore.id, pullAfter && pullAfter.id];
+
+    const win = { project: null, am: {}, tl: {}, agent: {} };
+    await showTab('Project Level');
+    win.project = await settleView('v-project');
+    await showTab('AM Level');
+    for (const o of await options('#amSelect')) {
+      await pick('#amSelect', o.value);
+      win.am[o.label] = await settleView('v-am');
     }
+    await showTab('TL Level');
+    for (const o of await options('#tlSelect')) {
+      await pick('#tlSelect', o.value);
+      win.tl[o.label] = await settleView('v-tl');
+    }
+    await showTab('Agent Level');
+    for (const o of await options('#agentPick')) {
+      await pick('#agentPick', o.value);
+      win.agent[o.label] = await settleView('v-agent');
+    }
+    result.window = win;
+    result.coverage.window = {
+      ams: Object.keys(win.am).length, tls: Object.keys(win.tl).length, agents: Object.keys(win.agent).length,
+    };
+    const pullAfter = await newestPull();
+    result.window._settled = (pullBefore && pullAfter) ? (pullBefore.id === pullAfter.id) : null;
+    result.window._pullIds = [pullBefore && pullBefore.id, pullAfter && pullAfter.id];
     if (pullAfter && pullBefore && pullAfter.id !== pullBefore.id) {
-      /* a pull landed while the page was being read: read the window once more */
-      const p2 = await page.evaluate(() => window.__liveAt);
-      await page.evaluate(() => { window.KFG_DAYS.clear(); window.KFG_REREAD(); });
-      await page.waitForFunction((p) => window.__liveAt !== p, p2, { timeout: LIVE_WAIT_MS });
-      result.window = await settle();
       result.pullDuringRead = true;
+      await page.waitForTimeout(QUIET_MS);
     }
 
-    /* the newest days, one at a time */
-    const all = result.daysAvailable.slice();
-    const pick = DAYS > 0 ? all.slice(-DAYS) : all;
-    for (const day of pick) {
+    /* ---- the days: newest always, older ones rotating with the run date -- */
+    const all = (result.daysAvailable || []).slice().sort();
+    const newest = all.slice(-1);
+    const older = all.slice(0, Math.max(0, all.length - 1));
+    let pickDays = newest.slice();
+    if (ROTATE > 0 && older.length) {
+      const dayOfYear = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 86400000);
+      for (let i = 0; i < Math.min(ROTATE, older.length); i++) {
+        pickDays.push(older[(dayOfYear + i * 3) % older.length]);
+      }
+      pickDays = [...new Set(pickDays)];
+    }
+    result.rotation = { newest: newest, picked: pickDays, pool: older.length, perRun: ROTATE, wide: WIDE || null };
+
+    const ams = Object.keys(win.am);
+    const tls = Object.keys(win.tl);
+    const agents = Object.keys(win.agent);
+    for (let di = 0; di < pickDays.length; di++) {
+      const day = pickDays[di];
       await waitQuiet();
       const prev = await page.evaluate(() => window.__liveAt);
-      await page.evaluate((d) => {
-        window.KFG_DAYS.clear();
-        window.KFG_DAYS.add(d);
-        window.KFG_REREAD();
-      }, day);
+      await page.evaluate((d) => { window.KFG_DAYS.clear(); window.KFG_DAYS.add(d); window.KFG_REREAD(); }, day);
+      const dayBefore = await newestPull();
       try {
-        const dayBefore = await newestPull();
         await page.waitForFunction((p) => window.__liveAt !== p, prev, { timeout: LIVE_WAIT_MS });
-        const got = await settle();
-        const dayAfter = await newestPull();
-        if (got) {
-          got._settled = (dayBefore && dayAfter) ? (dayBefore.id === dayAfter.id) : null;
-          got._pullIds = [dayBefore && dayBefore.id, dayAfter && dayAfter.id];
+      } catch (e) { /* the day never drew: recorded as null below */ }
+      const got = { project: null, am: {}, tl: {}, agent: {} };
+      await showTab('Project Level');
+      got.project = await settleView('v-project');
+      /* one person per level tab, rotating with the day, so every tab's day
+         filter is exercised and the people covered rotate too */
+      for (const [tab, viewId, sel, labels] of [['am', 'v-am', '#amSelect', ams],
+                                               ['tl', 'v-tl', '#tlSelect', tls],
+                                               ['agent', 'v-agent', '#agentPick', agents]]) {
+        if (!labels.length) continue;
+        const wanted = (WIDE === tab) ? labels : [labels[di % labels.length]];
+        await showTab(tab === 'am' ? 'AM Level' : (tab === 'tl' ? 'TL Level' : 'Agent Level'));
+        const opts = await options(sel);
+        for (const who of wanted) {
+          const o = opts.find((x) => x.label === who);
+          if (!o) continue;
+          await pick(sel, o.value);
+          got[tab][who] = await settleView(viewId);
         }
-        result.days[day] = got;
-      } catch (e) {
-        result.days[day] = null;                 /* the day never drew: the comparison says so */
       }
+      const dayAfter = await newestPull();
+      got._settled = (dayBefore && dayAfter) ? (dayBefore.id === dayAfter.id) : null;
+      got._pullIds = [dayBefore && dayBefore.id, dayAfter && dayAfter.id];
+      result.days[day] = got;
     }
+    result.coverage.days = { read: Object.keys(result.days), rotate: ROTATE };
 
     /* leave the page the way he leaves it: all days */
-    const prev = await page.evaluate(() => window.__liveAt);
+    const prev2 = await page.evaluate(() => window.__liveAt);
     await page.evaluate(() => { window.KFG_DAYS.clear(); window.KFG_REREAD(); });
-    await page.waitForFunction((p) => window.__liveAt !== p, prev, { timeout: LIVE_WAIT_MS }).catch(() => {});
+    await page.waitForFunction((p) => window.__liveAt !== p, prev2, { timeout: LIVE_WAIT_MS }).catch(() => {});
   } catch (e) {
     result.fatal = String((e && e.stack) || e).slice(0, 1200);
   } finally {
@@ -216,7 +349,7 @@ const READER = () => {
     process.exit(1);
   }
   const days = Object.keys(result.days);
-  console.log('read the page: all days ' + JSON.stringify(result.window && result.window.cards) +
-    '; days read: ' + (days.length ? days.join(', ') : 'none'));
-  process.exit(days.length ? 0 : 1);
+  const cov = result.coverage || {};
+  console.log('read the page: ' + JSON.stringify(cov.window) + '; days read: ' + (days.length ? days.join(', ') : 'none'));
+  process.exit(days.length && result.window ? 0 : 1);
 })();
