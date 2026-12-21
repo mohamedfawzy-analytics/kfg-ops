@@ -1426,7 +1426,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var al = axis('#ahtBrand .bname'), arows = document.querySelectorAll('#ahtBrand .brow');
     for(var k = 0; k < arows.length && k < al.length; k++){
       var a = d.ahtbrand[al[k]];
-      if(a === undefined) continue;
+      if(a === undefined) a = null;   /* no rows for this brand that day: a dash, never the previous day's number */
       var fill0 = arows[k].querySelector('.bfill'), bv0 = arows[k].querySelector('.bval');
       if(a === null || !isFinite(a)){          /* no data: a dash, and no bar at all */
         if(bv0){ bv0.textContent = '\u2014'; bv0.style.color = 'var(--ink3)'; }
