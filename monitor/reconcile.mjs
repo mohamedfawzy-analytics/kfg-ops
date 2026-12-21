@@ -132,7 +132,7 @@ const READ_VIEW = (viewId) => {
   const act = view.querySelector('#activityLog');
   if (act) {
     panel('activity', {
-      total: clean(([...act.querySelectorAll('text')].map(txt)[1]) || ''),
+      total: clean(([...act.querySelectorAll('text')].map(txt)[0]) || ''),
       brands: [...act.querySelectorAll('.dlrow')].map((r) => ({
         name: txt(r.querySelector('.dlname')), orders: txt(r.querySelector('.dlnum')), share: txt(r.querySelector('.dlshare')),
       })),
