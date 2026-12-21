@@ -2,7 +2,10 @@ import sys, datetime, collections
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import openpyxl, gate, ahtsrc
 XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
-PREFIX={'PH':'PH','BK':'BK','Sub':'SW','TB':'TB','KB':'KB&FF','FF':'KB&FF','APB':'APB'}
+# his own skillset grouping: PH carries WS, KB carries FF, APB carries IHop,
+# SB is a line of its own. The brand tabs only carry six order brands, so SB
+# has an AHT line and no GCA line.
+PREFIX={'PH':'PH','WS':'PH','BK':'BK','KB':'KB&FF','FF':'KB&FF','Sub':'SW','TB':'TB','SB':'SB','APB':'APB','Ihop':'APB'}
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
 D1, D2 = gate.window(wb)
 per=collections.defaultdict(lambda:[0.0,0])
