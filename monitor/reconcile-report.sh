@@ -97,7 +97,7 @@ if [ "$STATUS" = "fail" ]; then
   if [ -z "$n" ]; then
     gh issue create --label "$LABEL" --title "$(cat /tmp/report/title)" --body-file /tmp/report/body
   elif [ "$(last_sig "$n")" != "$sig" ]; then
-    gh issue edit "$n" --title "$(cat /tmp/report/title)" >/dev/null
+    gh issue edit "$n" --title "$(cat /tmp/report/title)" --body-file /tmp/report/body >/dev/null
     gh issue comment "$n" --body-file /tmp/report/body
   fi
   echo "::error title=Reconciliation differs::the page and the workbook disagree; see the reconcile issue"
