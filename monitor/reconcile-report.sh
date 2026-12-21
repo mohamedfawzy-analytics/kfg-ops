@@ -19,6 +19,14 @@ export WB_SRC
 
 mkdir -p /tmp/report
 
+# A run that never compared (cancelled, or the read died) has no result to report.
+# Reporting it as one differing figure is a false alarm: say so and leave the issue
+# as it stands.
+if [ ! -s "$DIFF" ]; then
+  echo "no result file at $DIFF: nothing to report, the issue is left as it stands"
+  exit 0
+fi
+
 python3 - "$DIFF" <<'PY'
 import hashlib, json, os, sys
 
