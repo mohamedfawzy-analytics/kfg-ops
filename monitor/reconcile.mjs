@@ -202,6 +202,7 @@ const READ_VIEW = (viewId) => {
       if (!opts.length) return null;
       const o = opts.find((x) => x.label.indexOf(login) >= 0) || opts[0];
       await pick('#agentPick', o.value);
+      await waitForPerson('v-agent', o.label);
       return o.label;
     };
 
@@ -249,6 +250,21 @@ const READ_VIEW = (viewId) => {
       }
       return last;
     };
+    /* Picking a person re-renders the tab a moment later. Two identical reads
+       taken before that re-render are identical copies of the previous person's
+       view, which is how a row ended up filed under the wrong name. Wait for the
+       tab to show the person we picked before reading it. */
+    const waitForPerson = async (viewId, label) => {
+      const want = String(label || '').split('\u00b7')[0].trim().toLowerCase();
+      if (!want) return;
+      await page.waitForFunction((args) => {
+        const el = document.getElementById(args.id);
+        if (!el) return false;
+        const p = el.querySelector('.pname');
+        if (!p) return false;
+        return (p.textContent || '').toLowerCase().indexOf(args.want) >= 0;
+      }, { id: viewId, want }, { timeout: 20000 }).catch(() => {});
+    };
     const options = (sel) => page.evaluate((s) => {
       const el = document.querySelector(s);
       return el ? [...el.options].map((o) => ({ value: o.value, label: (o.textContent || '').trim() })).filter((o) => o.value) : [];
@@ -284,11 +300,13 @@ const READ_VIEW = (viewId) => {
     await showTab('AM Level');
     for (const o of await options('#amSelect')) {
       await pick('#amSelect', o.value);
+      await waitForPerson('v-am', o.label);
       win.am[o.label] = await settleView('v-am');
     }
     await showTab('TL Level');
     for (const o of await options('#tlSelect')) {
       await pick('#tlSelect', o.value);
+      await waitForPerson('v-tl', o.label);
       win.tl[o.label] = await settleView('v-tl');
     }
     await showTab('Agent Level');
@@ -377,6 +395,7 @@ const READ_VIEW = (viewId) => {
           const o = opts.find((x) => x.label === who);
           if (!o) continue;
           await pick(sel, o.value);
+          await waitForPerson(viewId, who);
           got[tab][who] = await settleView(viewId);
         }
       }
