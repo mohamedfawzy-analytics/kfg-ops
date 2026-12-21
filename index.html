@@ -274,7 +274,10 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
 (function(){
   var MODE = 'j';
   var FIRST = true;
-  try { FIRST = !sessionStorage.getItem('kfg-intro'); } catch(e) { FIRST = true; }
+  /* Once a calendar day, not once a tab: a stale flag from an earlier build, or a
+     session that ended mid-animation, must never lock the opening out for good. */
+  function dayKey(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+  try { FIRST = localStorage.getItem('kfg-intro-day') !== dayKey(); } catch(e) { FIRST = true; }
   if (!FIRST){
     /* later load in the same session: leave the page exactly as it ships,
        with no opening and nothing hidden */
@@ -554,8 +557,9 @@ document.getElementById('form').addEventListener('submit', async (e)=>{
     first: true,
     play: function(){
       if (MODE === 'c') place();
-      try { sessionStorage.setItem('kfg-intro','1'); } catch(e) {}
+      /* the day is marked only once the opening has actually played */
       window.__lg.endsAt = performance.now() + 1500;
+      setTimeout(function(){ try { localStorage.setItem('kfg-intro-day', dayKey()); } catch(e) {} }, 1500);
       document.body.classList.add('go');
       if (MODE === 'c') setTimeout(window.__lgFlip, 1500);
     },
