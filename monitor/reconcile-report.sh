@@ -12,6 +12,10 @@ set -uo pipefail
 LABEL="reconcile"
 RUN_URL="${RUN_URL:-}"
 DIFF="${DIFF_OUT:-/tmp/diff.json}"
+# Which workbook this run actually read, straight from the fetch step, so a
+# comparison against the wrong file can never be silent again.
+WB_SRC="$(cat "${WB_SOURCE:-/tmp/KFG.xlsx.source}" 2>/dev/null || true)"
+export WB_SRC
 
 mkdir -p /tmp/report
 
@@ -66,6 +70,8 @@ body += ['',
 if rot.get('wide'):
     body += ['', 'This run swept the %s tab in full for every day, because the run before it found a difference there.'
              % rot['wide']]
+if os.environ.get('WB_SRC'):
+    body += ['', os.environ['WB_SRC'].strip() + '.']
 body += ['', 'Run: %s' % (os.environ.get('RUN_URL') or 'manual'), '',
          '<!-- sig:%s -->' % sig(keys)]
 
