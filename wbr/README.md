@@ -1,50 +1,51 @@
-# Weekly presentation: repacking the deck
+# Weekly presentation: his deck, filled from the workbook
 
-The Weekly Presentation button in the app shows the real WBR deck as slide images.
-Nothing in the app reads the deck at runtime except these files:
+The Weekly Presentation tab and the Export button show one thing: Mohamed's own
+25-slide WBR deck, with the numbers, labels, status colours and insight text of
+the workbook he last uploaded.
 
-- `wbr/s1.js` ... `wbr/s8.js` - the slides, as base64 WebP data URIs, loaded in order
-  when the button is first pressed. Each file stays under 250 KB because the GitHub
-  web editor will not accept a larger paste.
-- `app.html` - `WBR_TITLES` holds the 27 side-button labels and `WBR_PARTS` the number
-  of chunk files. Both must match the new deck.
+Nothing is redrawn. `template/KFG WBR Dec 2026.pptx` **is** the deck - his
+layout, fonts, pictures, charts and tables - and the build opens it, writes the
+workbook's values into it and saves it. Geometry cannot drift, because it is
+never rebuilt.
 
-## Repack a new deck
+## How a run goes (`.github/workflows/wbr.yml`)
 
-    # 1. deck to PDF, then to one WebP per slide (1600 px wide, quality 60)
-    soffice --headless --norestore --convert-to pdf --outdir deck "KFG WBR ....pptx"
-    pdftoppm -jpeg -r 144 -jpegopt quality=78 deck/*.pdf deck/s
-    for f in deck/s-*.jpg; do magick "$f" -resize 1600x -quality 60 "deck/w/${f%.jpg}.webp"; done
+1. `pull/fetch_wbr.py` downloads the newest `KFG_WBR_Data` workbook from Drive
+   and writes `/tmp/WBR.xlsx.json` beside it (name, Drive modified time, id).
+2. `wbr/fill.py` fills the template:
+   - metric rows, labels, targets, weeks and MTD from the Overview block
+   - the KPI cards, the GCA cards, the calls/sales/OPs/FTE/WhatsApp tables
+   - the AHT, GCA, conversion and quality tables and charts
+   - the per-interval day table and the error-per-brand tables
+   - the status colours as a fill+text pair, from each number, its target and
+     the metric's direction
+   - the insight sentences, written from the same workbook values
+3. `pull/wbr_publish_pptx.py` publishes the file as row id = 2 of
+   `public.wbr_deck` (Export reads it).
+4. `wbr/pack_deck.py` renders that same file (LibreOffice -> PDF -> one JPEG per
+   slide) into one self-contained page, published as row id = 1 (the tab reads
+   it). The tab and the Export can never disagree: one is rendered from the
+   other.
 
-    # 2. pack the slides into chunks under 250 KB each, in slide order
-    #    (greedy: add slides until the next one would push the file over the cap)
+## What the build refuses
 
-    # 3. commit wbr/s1.js ... wbr/sN.js, then app.html with the new WBR_TITLES
+It exits non-zero and publishes nothing when:
 
-## Notes
+- the template file is not the one it is locked to (`TEMPLATE_SHA256`) or its
+  per-slide shape counts differ (`SHAPE_COUNTS`);
+- the sheet's metric rows and the rows the deck draws differ (it names the
+  missing labels);
+- the sheet's KPI cards or dated day rows and the deck's differ;
+- any status cell's fill or text colour disagrees with the number, its target
+  and the metric's direction (`verify_colours`).
 
-- Slide titles for the side buttons come from the deck itself: the first text on each
-  slide. Section dividers show as `01`..`05`, so they are renamed by hand.
-- The offline single-file build carries the same slides inline as data URIs, so it
-  needs no network. Rebuild it from the app with the Save button after the deploy, or
-  patch the previous copy with the same chunk files.
-- Verify after deploying: open the app, press the button, and check the counter reads
-  `1 / N` with N equal to the slide count, and that the last slide renders.
+## Changing the deck
 
-## Cache-busting (do this on every deploy)
+Replace `template/KFG WBR Dec 2026.pptx` with the new file, then update
+`TEMPLATE_SHA256` and `SHAPE_COUNTS` in `fill.py` to match. If the new file adds
+or moves a value, add it to the matching `sNN_*` function in `fill.py`; the
+guards will say which slot no longer lines up.
 
-GitHub Pages caches `.css` and `.js` for 10 minutes, so a changed file can keep
-serving the old copy to a phone that already loaded it. Every asset link therefore
-carries a version string:
-
-- `styles.css` and `config.js` are linked as `...?v=<first 8 hex of the file's md5>`.
-  After editing either file, run `md5sum styles.css config.js`, take the first 8
-  characters of the new hash, and update the `?v=` in **both** `index.html` and
-  `app.html`. A file whose hash did not change keeps its old stamp.
-- `wbr/s1.js` ... `wbr/sN.js` are loaded with `WBR_V` (a constant in `app.html`).
-  Bump that stamp whenever the slide chunks are replaced, for example to the deploy
-  date plus a letter (`?v=20261215b`).
-- The single-file build copies the stylesheet from the link's own `href`, so it
-  always inlines the version the page is using.
-
-Nothing else in the app is linked; icons and slide images are data URIs.
+The old HTML deck builder (`build.py`, `stitch.py`, `make_pptx.py`,
+`gen_deck.py`) is no longer used by the workflow and is kept only for history.
