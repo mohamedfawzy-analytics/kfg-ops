@@ -99,7 +99,8 @@ jobs:
           KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
           KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
           KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
-        run: python pull/wbr_publish.py /tmp/deck_a.html KFG_WBR_Data.xlsx
+          KFG_XL: /tmp/WBR.xlsx
+        run: python pull/wbr_publish.py /tmp/deck_a.html
 
       # The same 27 slides as a PowerPoint file, so the Export button on the
       # deck tab hands back exactly what is on screen. Built from the rendered
