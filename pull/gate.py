@@ -176,11 +176,16 @@ def compute_book(path, d1, d2):
             if not inr(d): continue
             wa['ans'] += float(r[5] or 0); wa['asg'] += float(r[4] or 0)
             tar += float(r[8] or 0); tfr += float(r[9] or 0)
-            m = r[12]
-            if isinstance(m,(int,float)) and m: wpr += float(r[8] or 0)/m
+            # his definition, verbatim: Avg Responded Per Reply is
+            # SUM(Total Agent Respond) / SUM(Avg Message Per Chat x Assigned).
+            # The reply count is not rebuilt from the seconds any more, and a row
+            # with a blank or zero count is not patched with a 1: the import refuses
+            # that workbook instead (pull/wa_import.py).
+            m = float(r[13] or 0); asg_row = float(r[4] or 0)
+            wpr += m * asg_row
             v = daily['wa'].setdefault(str(d), [0.0, 0.0, 0.0, 0.0])
             v[0] += float(r[5] or 0); v[1] += float(r[9] or 0); v[2] += float(r[8] or 0)
-            v[3] += float(r[8] or 0) / (m if isinstance(m,(int,float)) and m else 1)
+            v[3] += m * asg_row
         book['wa_answered'], book['wa_offered'] = wa['ans'], wa['asg']
         book['wa_first'] = (tfr/wa['ans']) if wa['ans'] else None
         book['wa_per_reply'] = (tar/wpr) if wpr else None
@@ -296,7 +301,7 @@ def compute_db_daily(con, d1, d2):
                         float(ab) if ab is not None else None)
     for d, ans, frt, art, den in con.run(f"select metric_date::text as d, sum(answered) as ans, sum(first_response_sec_total) as frt, "
                                          f"sum(agent_respond_sec_total) as art, "
-                                         f"sum(agent_respond_sec_total / coalesce(nullif((extra->>'avg_responded_per_reply')::numeric,0),1)) as den "
+                                         f"sum((extra->>'avg_messages_per_chat')::numeric * assigned) as den "
                                          f"from daily_whatsapp_metrics where {W} group by 1"):
         a = float(ans or 0)
         out['wa'][d] = (a, (float(frt or 0)/a if a else None), (float(art or 0)/float(den) if den else None))
@@ -310,7 +315,7 @@ def compute_db(con, d1, d2):
     db['offered'], db['answered'], db['aht'], db['short_calls'] = [float(x) if x is not None else None for x in r]
     r = con.run(f"select round(sum(hold_time_sec)::numeric/nullif(sum((extra->>'active_time_sec')::numeric),0)::numeric*100,2) as hold_pct from daily_agent_metrics where {W}")[0]
     db['hold_pct'] = float(r[0]) if r[0] is not None else None
-    r = con.run(f"select sum(answered) as answered, sum(assigned) as assigned, round(sum(first_response_sec_total)/nullif(sum(answered),0),2) as wa_first, round(sum(agent_respond_sec_total)/nullif(sum(agent_respond_sec_total/(extra->>'avg_responded_per_reply')::numeric),0),2) as wa_per_reply from daily_whatsapp_metrics where {W}")[0]
+    r = con.run(f"select sum(answered) as answered, sum(assigned) as assigned, round(sum(first_response_sec_total)/nullif(sum(answered),0),2) as wa_first, round(sum(agent_respond_sec_total)/nullif(sum((extra->>'avg_messages_per_chat')::numeric * assigned),0),2) as wa_per_reply from daily_whatsapp_metrics where {W}")[0]
     db['wa_answered'], db['wa_offered'], db['wa_first'], db['wa_per_reply'] = [float(x) if x is not None else None for x in r]
     db['fte'] = {q: float(p) for q,p in con.run(f"select queue, round(sum(fte_pct*required_fte)/nullif(sum(required_fte),0),2) from daily_queue_fte where {W} group by 1")}
     db['gca'] = {b: float(p) for b,p in con.run(f"select brand, round(sum(sales)/sum(orders)/avg(gca_target)*100,2) from daily_brand_metrics where {W} and orders is not null and orders>0 group by 1")}

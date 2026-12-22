@@ -37,6 +37,29 @@ have={}
 for r in con.run("select metric_date::text, agent_id::text, id::text from daily_whatsapp_metrics"):
     have[(r[0], r[1])] = r[2]
 ins=0; upd=0; skipped=0
+# His definition needs both of these on every row that is used:
+#   Avg Responded Per Reply = SUM(Total Agent Respond) / SUM(Avg Message Per Chat x Assigned)
+# A blank or zero count cannot be repaired by dividing by one - that is a made-up
+# number - so the import refuses the workbook and the page keeps the last good data.
+bad=[]
+for r in rows[1:]:
+    d=r[iD]
+    if not isinstance(d,(datetime.datetime,datetime.date)) and not str(d)[:4].isdigit(): continue
+    if not (isinstance(d,datetime.datetime) or isinstance(d,datetime.date)):
+        try: d=datetime.datetime.fromisoformat(str(d)[:19]).date()
+        except Exception: continue
+    if isinstance(d,datetime.datetime): d=d.date()
+    if not (D1 <= d <= D2): continue
+    a=r[iAsg]; m=r[iN]
+    try: a=float(a); m=float(m)
+    except (TypeError,ValueError): a=m=0.0
+    if a <= 0 or m <= 0:
+        bad.append('%s assigned=%r avg message per chat=%r' % (d, r[iAsg], r[iN]))
+if bad:
+    print('WHATSAPP REFUSED: %d row(s) have no Assigned or no Avg Message Per Chat, so his Avg Responded Per Reply cannot be computed:' % len(bad))
+    for b in bad[:10]: print('   ', b)
+    print('WHATSAPP REFUSED: nothing was written; the page keeps the last good data')
+    sys.exit(1)
 for r in rows[1:]:
     d=r[iD]
     if isinstance(d,datetime.datetime): d=d.date()
