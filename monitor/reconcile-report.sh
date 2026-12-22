@@ -121,6 +121,9 @@ fi
 
 if [ -n "$n" ]; then
   gh issue comment "$n" --body "Every figure matches the workbook again. Run: ${RUN_URL:-manual}"
+  # the title still carries the last count it had; a closed issue that says
+  # "248 figures differ" is a misleading record, so it is renamed on the way out
+  gh issue edit "$n" --title "Reconciliation: every figure matches the workbook" >/dev/null 2>&1 || true
   gh issue close "$n"
 fi
 echo "reconciliation passed; nothing to report"
