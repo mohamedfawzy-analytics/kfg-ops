@@ -201,9 +201,8 @@ const READ_VIEW = (viewId) => {
       const opts = await options('#agentPick');
       if (!opts.length) return null;
       const o = opts.find((x) => x.label.indexOf(login) >= 0) || opts[0];
-      const sig = await viewSig('v-agent');
       await pick('#agentPick', o.value);
-      await waitForChange('v-agent', sig);
+      await waitForAgent(o.label);
       return o.label;
     };
 
@@ -257,21 +256,14 @@ const READ_VIEW = (viewId) => {
        tab before the pick and wait until it changes, so the read is of the person
        we asked for. Six seconds is plenty for a re-render; if it never changes the
        view is read as it stands rather than holding the run up. */
-    const viewSig = (viewId) => page.evaluate((id) => {
-      const el = document.getElementById(id);
-      if (!el) return '';
-      const k = [...el.querySelectorAll('.kval')].slice(0, 4).map((n) => n.textContent.trim()).join('|');
-      return k + '#' + el.querySelectorAll('tbody tr').length + '#' + (el.textContent || '').length;
-    }, viewId);
-    const waitForChange = async (viewId, before) => {
-      if (!before) return;
-      await page.waitForFunction((args) => {
-        const el = document.getElementById(args.id);
-        if (!el) return false;
-        const k = [...el.querySelectorAll('.kval')].slice(0, 4).map((n) => n.textContent.trim()).join('|');
-        const sig = k + '#' + el.querySelectorAll('tbody tr').length + '#' + (el.textContent || '').length;
-        return sig !== args.before;
-      }, { id: viewId, before }, { timeout: 6000 }).catch(() => {});
+    const waitForAgent = async (label) => {
+      const want = String(label || '').split('\u00b7')[0].trim().toLowerCase();
+      if (!want) return;
+      await page.waitForFunction((w) => {
+        const el = document.getElementById('v-agent');
+        const p = el && el.querySelector('.pname');
+        return !!(p && (p.textContent || '').toLowerCase().indexOf(w) >= 0);
+      }, want, { timeout: 5000 }).catch(() => {});
     };
     const options = (sel) => page.evaluate((s) => {
       const el = document.querySelector(s);
@@ -307,16 +299,12 @@ const READ_VIEW = (viewId) => {
     win.project = await settleView('v-project');
     await showTab('AM Level');
     for (const o of await options('#amSelect')) {
-      const sigAm = await viewSig('v-am');
       await pick('#amSelect', o.value);
-      await waitForChange('v-am', sigAm);
       win.am[o.label] = await settleView('v-am');
     }
     await showTab('TL Level');
     for (const o of await options('#tlSelect')) {
-      const sigTl = await viewSig('v-tl');
       await pick('#tlSelect', o.value);
-      await waitForChange('v-tl', sigTl);
       win.tl[o.label] = await settleView('v-tl');
     }
     await showTab('Agent Level');
@@ -324,7 +312,20 @@ const READ_VIEW = (viewId) => {
        looked up by login, which is what the box accepts */
     const agentLogins = (result.org || []).map((a) => String(a.login_id || '')).filter(Boolean);
     if (agentLogins.length) {
-      for (const login of agentLogins) {
+      /* Reading all 169 agents takes forty-odd minutes on its own, which is more
+         than the job is allowed. Read a rotating slice instead, the way the days
+         rotate: every agent is still read, just not in the same run. */
+      const perRun = Number(process.env.RECON_AGENTS || 45);
+      let readList = agentLogins;
+      if (perRun > 0 && agentLogins.length > perRun) {
+        const doy = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 0)) / 86400000);
+        const start = (doy * perRun) % agentLogins.length;
+        readList = [];
+        for (let i = 0; i < perRun; i++) readList.push(agentLogins[(start + i) % agentLogins.length]);
+        readList = [...new Set(readList)];
+        console.log('agents read this run: ' + readList.length + ' of ' + agentLogins.length + ' (rotating)');
+      }
+      for (const login of readList) {
         const label = await pickAgent(login);
         if (label) win.agent[label] = await settleView('v-agent');
       }
@@ -404,9 +405,7 @@ const READ_VIEW = (viewId) => {
         for (const who of wanted) {
           const o = opts.find((x) => x.label === who);
           if (!o) continue;
-          const sig = await viewSig(viewId);
           await pick(sel, o.value);
-          await waitForChange(viewId, sig);
           got[tab][who] = await settleView(viewId);
         }
       }
