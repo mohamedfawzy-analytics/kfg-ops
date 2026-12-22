@@ -1,8 +1,8 @@
 name: kfg-wbr
 
-# Weekly deck pull: KFG_WBR_Data.xlsx -> the deck itself, rebuilt from that same
-# workbook in the same run and published into public.wbr_deck, where only the
-# accounts on its access list can read it.
+# Weekly deck pull: KFG_WBR_Data.xlsx -> his own 25-slide deck, filled from that
+# same workbook and published into public.wbr_deck, where only the accounts on
+# its access list can read it.
 # Separate from kfg-pull on purpose: this job never writes a daily_* table and
 # never touches the dashboard's numbers or its pull.
 on:
@@ -38,19 +38,14 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --quiet openpyxl pg8000 python-pptx
-          # Every slide is measured and laid out in Liberation Sans at 1600x900.
-          # Without the font the text reflows and the deck stops matching the
-          # published file byte for byte, so install it before anything builds.
+          # The deck is his own PowerPoint file, filled and saved, so the only
+          # thing that has to render it is LibreOffice: once to turn the filled
+          # deck into the page the tab shows. Arial and Calibri come from the
+          # two metric-compatible families, so the rendered slides keep his
+          # text where PowerPoint puts it.
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-liberation
-          if command -v google-chrome >/dev/null 2>&1; then
-            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
-          elif command -v chromium >/dev/null 2>&1; then
-            echo "CHROME_BIN=$(command -v chromium)" >> "$GITHUB_ENV"
-          else
-            echo "::warning title=No Chrome::no chrome or chromium on the runner; only the screenshot helper needs it"
-          fi
-          echo "CHROME_BIN=${CHROME_BIN:-none}"
+          sudo apt-get install -y -qq fonts-liberation fonts-crosextra-carlito \
+            poppler-utils libreoffice-impress
 
       - name: Fetch the WBR workbook from Drive
         env:
@@ -68,60 +63,37 @@ jobs:
           echo "::error title=WBR fetch failed::three attempts to fetch KFG_WBR_Data.xlsx failed"
           exit 1
 
-      # ---- the deck itself, from the same downloaded workbook ----
-      - name: Cut the slide blocks out of the workbook
-        run: python wbr/extract.py /tmp/WBR.xlsx /tmp/wbr_slides.json
-
-      # Two builds of the same input must agree, or every run would look like a
-      # change and the deck would churn on its own. Both md5s go in the log.
-      - name: Build the deck twice and compare
-        env:
-          WBR_JSON: /tmp/wbr_slides.json
-        run: |
-          cd wbr
-          python stitch.py /tmp/deck_a.html
-          python stitch.py /tmp/deck_b.html
-          A=$(md5sum /tmp/deck_a.html | cut -d' ' -f1)
-          B=$(md5sum /tmp/deck_b.html | cut -d' ' -f1)
-          echo "build 1 md5 $A"
-          echo "build 2 md5 $B"
-          if [ "$A" != "$B" ]; then
-            echo "::error title=Deck build is not deterministic::$A vs $B"
-            exit 1
-          fi
-          echo "deck_md5=$A" >> "$GITHUB_ENV"
+      # ---- the deck itself, filled into his own template ----
+      # Nothing is redrawn: the build opens wbr/template, writes only values,
+      # labels, status colours and insight text into it, and refuses to publish
+      # if the template, the metric rows, the colours or the slide count disagree.
+      - name: Fill his deck from the workbook
+        run: python wbr/fill.py /tmp/WBR.xlsx wbr/template/*.pptx /tmp/KFG_WBR.pptx
 
       # The deck is published into the database, not into this public repo: the
       # table carries its own access list, so only an account he has given the
       # deck to can read a byte of it.
-      - name: Publish the deck behind the access list
-        env:
-          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
-          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
-          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
-          KFG_XL: /tmp/WBR.xlsx
-        run: python pull/wbr_publish.py /tmp/deck_a.html
-
-      # The same 27 slides as a PowerPoint file, so the Export button on the
-      # deck tab hands back exactly what is on screen. Built from the rendered
-      # slides (wbr/out/sNN.png), never from a second copy of the numbers.
-      - name: Build the deck as PowerPoint
-        env:
-          WBR_JSON: /tmp/wbr_slides.json
-        run: |
-          cd wbr
-          python make_pptx.py /tmp/KFG_WBR.pptx
-          cd ..
-
-      - name: Publish the PowerPoint behind the same access list
+      - name: Publish the PowerPoint behind the access list
         env:
           KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
           KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
           KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
         run: python pull/wbr_publish_pptx.py /tmp/KFG_WBR.pptx
 
-      # The deck is already built and published above. These two only write the
-      # wbr_* blocks and the pull-log row, and neither may gate the deck: the
+      # The tab shows the same 25 slides the Export hands back: they are rendered
+      # from the file that was just built, never drawn a second time.
+      - name: Render the deck for the Weekly Presentation tab
+        run: python wbr/pack_deck.py /tmp/KFG_WBR.pptx /tmp/deck.html
+
+      - name: Publish the deck behind the same access list
+        env:
+          KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+          KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+          KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+        run: python pull/wbr_publish.py /tmp/deck.html
+
+      # The deck is already built and published above. This only writes the
+      # wbr_* blocks and the pull-log row, and it may not gate the deck: the
       # deck's own source is the workbook, not the dashboard's database.
       - name: Deck blocks
         if: always()
