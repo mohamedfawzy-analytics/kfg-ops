@@ -989,6 +989,30 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(a.slice(0, 7) === b.slice(0, 7)) return dnum(a) + '\u2013' + dnum(b) + ' ' + dmon(a);
     return dnum(a) + ' ' + dmon(a) + ' \u2013 ' + dnum(b) + ' ' + dmon(b);
   }
+  /* His WhatsApp definitions, verbatim, and the only place they exist. Do not
+     rewrite these into averages of averages or rebuild the reply count from the
+     seconds: he dictated both, and the pull refuses a workbook that cannot feed
+     them (pull/wa_import.py), so a blank never becomes a 1 here.
+       Avg First Respond       = SUM(Total First Respond) / SUM(Answered)
+       Avg Responded Per Reply = SUM(Total Agent Respond) / SUM(Avg Message Per Chat x Assigned)
+  */
+  function waAvgFirst(rows){
+    var num_ = 0, den = 0;
+    for(var i = 0; i < rows.length; i++){
+      num_ += num(rows[i].first_response_sec_total);
+      den += num(rows[i].answered);
+    }
+    return den ? +(num_ / den).toFixed(2) : null;
+  }
+  function waAvgPerReply(rows){
+    var num_ = 0, den = 0;
+    for(var i = 0; i < rows.length; i++){
+      num_ += num(rows[i].agent_respond_sec_total);
+      den += num((rows[i].extra || {}).avg_messages_per_chat) * num(rows[i].assigned);
+    }
+    return den ? +(num_ / den).toFixed(2) : null;
+  }
+
   function keyFig(name, text){
     var rows = document.querySelectorAll('#keyHigh .erow');
     for(var i = 0; i < rows.length; i++){
@@ -1317,10 +1341,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     d.notready = sum(A, function(r){ return num(r.not_ready_sec); });
     d.wa_answered = sum(W, function(r){ return num(r.answered); });
     d.wa_offered = sum(W, function(r){ return num(r.assigned); });
-    d.wa_first = +(sum(W, function(r){ return num(r.first_response_sec_total); }) / (d.wa_answered || 1)).toFixed(2);
-    var ar = sum(W, function(r){ return num(r.agent_respond_sec_total); });
-    var den = sum(W, function(r){ return num(r.agent_respond_sec_total) / (num((r.extra || {}).avg_responded_per_reply) || 1); });
-    d.wa_per_reply = +(ar / (den || 1)).toFixed(2);
+    d.wa_first = waAvgFirst(W);
+    d.wa_per_reply = waAvgPerReply(W);
     var ds = W.map(function(r){ return r.metric_date; }).sort();
     d.wa_span = ds.length ? (Number(ds[0].slice(8)) + '\u2013' + Number(ds[ds.length - 1].slice(8)) + ' Dec') : '';
     var fq = {};
@@ -1500,7 +1522,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(!fig) continue;
       if(name.indexOf('weakest brand') >= 0) fig.textContent = weakest === null ? '\u2014' : weakest + ' ' + p2(d.gca[weakest]);
       else if(name.indexOf('brands at or above') >= 0) fig.textContent = at + ' of 6';
-      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht);
+      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht) + 's vs target ' + AHT_TARGET + 's \u00b7 ' + Math.abs(d.aht - AHT_TARGET).toFixed(1) + 's ' + (d.aht > AHT_TARGET ? 'over' : 'under');
     }
     /* time on the floor: his definitions */
     var floor = document.querySelectorAll('#timeFloor .brow');
@@ -2468,7 +2490,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
 </script>
 <script>
-/* Weekly Presentation: the real WBR deck, 25 slides.
+/* Weekly Presentation: the real WBR deck, 27 slides.
    The deck is not a file on this site any more. It lives in public.wbr_deck, and
    only an account on the deck's own access list can read it, so the app fetches
    the HTML with the signed-in session and hands the frame a blob of it. The frame
@@ -2482,7 +2504,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var next = document.getElementById('wbrNext');
   var count = document.getElementById('wbrCount');
   var full = document.getElementById('wbrFull');
-  var frame = null, at = 0, total = 25, fitDeck = null, deckSlides = null;
+  var frame = null, at = 0, total = 27, fitDeck = null, deckSlides = null;
   var blobUrl = null, deckMd5 = null;
   /* the deck's own sections, in his order: Overview / Operation Figures / AHT /
      GCA / Conversion / Quality. The ranges are the ones the deck's agenda slide
@@ -2490,10 +2512,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var SECTIONS = [
     {n:'Overview', from:1, to:4},
     {n:'Operation Figures', from:5, to:11},
-    {n:'AHT', from:12, to:16},
-    {n:'GCA', from:17, to:18},
-    {n:'Conversion', from:19, to:20},
-    {n:'Quality', from:21, to:24}
+    {n:'AHT', from:12, to:18},
+    {n:'GCA', from:19, to:22},
+    {n:'Conversion', from:23, to:24},
+    {n:'Quality', from:25, to:27}
   ];
   var tabsEl = document.getElementById('wbrTabs');
   var railEl = document.getElementById('wbrGroups');
@@ -2730,7 +2752,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   if(prev) prev.addEventListener('click', function(e){ e.preventDefault(); go(at - 1); });
   if(next) next.addEventListener('click', function(e){ e.preventDefault(); go(at + 1); });
-  /* Export: the same 25 slides as a PowerPoint file, published next to the deck
+  /* Export: the same 27 slides as a PowerPoint file, published next to the deck
      (row 2 of wbr_deck, behind the same access list). It is built from the same
      rendered slides the deck shows, so the file can never disagree with what is
      on screen. */
@@ -2792,7 +2814,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   });
   window.addEventListener('resize', size);
   document.addEventListener('fullscreenchange', function(){ setTimeout(size, 60); });
-  /* the deck page is a few MB: load it the first time the tab is opened, not on page load */
+  /* the deck is 4 MB: load it the first time the tab is opened, not on page load */
   var btn = document.getElementById('wbrBtn');
   if(btn) btn.addEventListener('click', function(){ ensure(); setTimeout(size, 30); });
   var tabs = document.getElementById('tabs');
@@ -3112,7 +3134,7 @@ function liveWa(kind){
     var a = by[d] || (by[d] = {ans: 0, frt: 0, art: 0, den: 0});
     a.ans += num(W[i].answered); a.frt += num(W[i].first_response_sec_total);
     a.art += num(W[i].agent_respond_sec_total);
-    a.den += num(W[i].agent_respond_sec_total) / (num((W[i].extra || {}).avg_responded_per_reply) || 1);
+    a.den += num((W[i].extra || {}).avg_messages_per_chat) * num(W[i].assigned);
   }
   var sub = kind === "wa_ans" ? "Answered per day, " + span(days) + " &middot; replies handled by the team"
           : (kind === "wa_rp" ? "Seconds per day, " + span(days) + " &middot; target 100s"
