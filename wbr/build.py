@@ -118,6 +118,85 @@ def status_color(value, target):
         return GRAY
     return GREEN if met(value, target, dp=1) else RED
 
+# ---------- direction, and the check that every colour obeys it ----------
+# His rule, in his words: AHT, first response, BB % and the error counts are
+# lower-is-better; GCA, CC, EUC, BC, NC and T2B are higher-is-better; a value
+# equal to its target counts as met. GCA keeps two colours only - at or above
+# 100 green, below 100 red, never amber. A coloured metric whose direction is
+# unknown is not coloured at all: the build refuses rather than guess.
+LOWER_IS_BETTER = ('aht', 'handling', 'first response', 'first respond', 'responded per reply',
+                   'reply', 'bb %', 'bb', 'error', 'mistake', 'short call', 'hold', 'absent',
+                   'occupancy')
+HIGHER_IS_BETTER = ('gca', 'cc', 'euc', 'bc', 'nc', 't2b', 'adherence', 'conformance', 'fte', 'answered')
+
+CLAIMS = []          # every colour this deck decided, so the build can check itself
+BADGES = []          # the badge text beside a colour, checked against the number
+
+
+def direction_of(label):
+    """lower, higher, or None. Matched on the metric's own label, never on a badge."""
+    s = str(label or '').lower()
+    for k in LOWER_IS_BETTER:
+        if k in s:
+            return 'lower'
+    for k in HIGHER_IS_BETTER:
+        if k in s:
+            return 'higher'
+    return None
+
+
+def decide(label, value, target, badge=None):
+    """The colour the rule gives, from the number and its target - never from a
+    badge someone typed. Records the claim so verify_colours can re-derive it."""
+    d = direction_of(label)
+    colour = GRAY
+    if value is not None and target not in (None, 0) and d:
+        v = float(value)
+        t = float(target)
+        met_now = (v <= t) if d == 'lower' else (v >= t)
+        colour = GREEN if met_now else RED
+    CLAIMS.append(dict(label=label, value=value, target=target, direction=d, colour=colour))
+    if badge:
+        BADGES.append(dict(label=label, badge=str(badge), colour=colour))
+    return colour
+
+
+def verify_colours():
+    """Re-derive every colour from the number, the target and the direction,
+    independently of the code that decided it, and refuse the build if any
+    disagree - a deck whose colours contradict its own workbook is not published."""
+    bad = []
+    if not CLAIMS:
+        print('COLOUR REFUSED: no colour was decided, so nothing could be checked; the deck is not published')
+        return False
+    for c in CLAIMS:
+        if c['colour'] == GRAY:
+            continue
+        d = c['direction']
+        if d is None:
+            bad.append('%s has no direction in the rule, so it cannot be coloured' % c['label'])
+            continue
+        v = float(c['value'])
+        t = float(c['target'])
+        want = GREEN if ((v <= t) if d == 'lower' else (v >= t)) else RED
+        if want != c['colour']:
+            bad.append('%s: %s against target %s is %s, but the deck coloured it %s'
+                       % (c['label'], v, t, 'met' if want == GREEN else 'missed', c['colour']))
+    for b in BADGES:
+        said = b['badge'].strip().lower().startswith('achieved')
+        shown = (b['colour'] == GREEN)
+        if b['colour'] != GRAY and said != shown:
+            bad.append('%s: the badge says "%s" but the number is %s against target, so the colour and the words disagree'
+                       % (b['label'], b['badge'], 'met' if shown else 'missed'))
+    if bad:
+        for line in bad:
+            print('COLOUR REFUSED: ' + line)
+        print('COLOUR REFUSED: %d cell(s) disagree with the workbook target and direction; nothing is published'
+              % len(bad))
+        return False
+    print('colours checked: %d cell(s) agree with the workbook target and direction' % len(CLAIMS))
+    return True
+
 # ---------- html helpers ----------
 HEAD = """<!doctype html><html><head><meta charset="utf-8"><style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -233,8 +312,8 @@ def slide_summary(month_tag='Dec-26', page_no='03', month_name='Dec'):
     w2 = [355, 360, 363, 366]
 
     def card(c, x, y, w, h, small=False):
-        met = (not c['nodata']) and c['badge'].strip().lower().startswith('achieved')
-        bar = GRAY if c['nodata'] else (GREEN if met else RED)
+        bar = '#E3E6EA' if c['nodata'] else decide(c['label'], c['value'], c['target'], badge=c['badge'])
+        met = (bar == GREEN)
         val = '—' if c['nodata'] else fmt(c['value'])
         vstyle = 'font-size:32px;color:#6B7280' if c['nodata'] else 'font-size:44px;color:%s' % NAVY
         unit = '' if c['nodata'] else c['unit']
@@ -267,7 +346,7 @@ def slide_summary(month_tag='Dec-26', page_no='03', month_name='Dec'):
     wb = [236.8] * len(BRANDS)
     brands = ''
     for i, b in enumerate(BRANDS):
-        col = status_color(b['value'], b['target'])
+        col = decide('GCA ' + b['name'], b['value'], b['target'])
         brands += f"""
 <div class="abs" style="left:{xb[i]}px;top:700px;width:{wb[i]}px;height:116px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.08)"></div>
 <div class="abs" style="left:{xb[i]}px;top:700px;width:5px;height:116px;background:{col}"></div>
@@ -1670,3 +1749,10 @@ if __name__ == '__main__':
             continue
         write(stem, fn())
         print(shot(stem))
+    # every colour this build decided is re-derived here, and a deck that
+    # disagrees with its own workbook is not left on disk to be published.
+    # Run as a script, this file is __main__ and stitch holds a second copy of
+    # it as "build"; the claims live in that copy, so the check reads it there.
+    import build as _deck
+    if not _deck.verify_colours():
+        sys.exit(2)

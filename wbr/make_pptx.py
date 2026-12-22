@@ -585,6 +585,15 @@ def build(stems=None, out_path='/tmp/KFG_WBR_native.pptx', png_dir=OUT):
     cp.subject = 'Weekly Business Review'
     cp.author = 'Fawzy Workspace'
     cp.comments = 'Editable deck: native text, shapes and tables.'
+    # The same direction check the HTML deck runs: every colour is re-derived
+    # from the number and its target, and a PowerPoint that disagrees with the
+    # workbook is not written at all. The slide functions are called here even
+    # when their HTML already exists, because that is where the colours are
+    # decided and the check needs every one of them.
+    for stem2, fn2 in jobs:
+        fn2()
+    if not B.verify_colours():
+        sys.exit(2)
     prs.save(out_path)
     return out_path, len(prs.slides._sldIdLst)
 
