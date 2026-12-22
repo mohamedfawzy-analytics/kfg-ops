@@ -204,9 +204,13 @@ class Book(object):
             d = dayof(r[1])
             if not self._in(d):
                 continue
-            if str(r[2]) in ahtsrc.EXCLUDE:
-                continue
-            code = AHT_PREFIX.get(str(r[2]).split('_')[0])
+            skill = str(r[2])
+            code = AHT_PREFIX.get(skill.split('_')[0])
+            if skill in ahtsrc.EXCLUDE:
+                # his AHT by brand panel carries CDM as a row of its own. The CDM
+                # skillsets stay out of every brand above, and are counted here so
+                # the panel has something to be compared against.
+                code = 'CDM'
             if not code:
                 continue
             b = self.aht_brand[(d, code)]
