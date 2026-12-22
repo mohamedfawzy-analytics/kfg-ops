@@ -451,7 +451,8 @@ def s18_gca(deck, wb):
                 cell_text(deck, 18, 10, k, c, '—', fill=PLAIN, color=DARK)
             else:
                 f, col = status_pair('GCA ' + brand, v, 100)
-                cell_text(deck, 18, 10, k, c, num2(v), fill=f, color=col)
+                shown = f'{v:.2f}' if c == len(months) else f'{v:.1f}'
+                cell_text(deck, 18, 10, k, c, shown, fill=f, color=col)
 
 
 def s20_conversion(deck, wb):
@@ -602,11 +603,11 @@ def s24_errors(deck, wb):
 
 
 # ---------------------------------------------------------------- charts
-def chart_replace(deck, n, i, cats, cols):
+def chart_replace(deck, n, i, cats, cols, names=None):
     """cols: list of value lists, in the chart's own series order."""
     sh = deck.shape(n, i)
     ch = sh.chart
-    names = [se.name for se in ch.series]
+    names = list(names) if names else [se.name for se in ch.series]
     if len(names) != len(cols):
         raise SystemExit('CHART REFUSED: slide %d chart %d has %d series, the build has %d'
                          % (n, i, len(names), len(cols)))
@@ -721,7 +722,7 @@ def s13_aht_month(deck, wb):
     months = month_cols(rows[1])
     vals = [num(v) for v in rows[2][1:1 + len(months)]]
     tgt = [num(v) for v in rows[3][1:1 + len(months)]]
-    chart_replace(deck, 13, 6, months, [vals, tgt])
+    chart_replace(deck, 13, 6, months, [vals, tgt], names=['AHT', 'Target'])
 
 
 def s14_aht_chart(deck, wb):
@@ -1181,6 +1182,10 @@ def s11_text(deck, wb, ctx):
 
 # ---------------------------------------------------------------- slide 13: AHT by month
 def s13_text(deck, wb, ctx):
+    # he renamed the metric to AHT, so the slide and the chart say AHT, not
+    # "AHT without CDM" - the template's own words are replaced, not kept
+    deck.text(13, 4, 'AHT by month')
+    deck.text(13, 7, 'AHT (seconds) by month')
     rows = wb.rows('AHT', 13, 'SLIDE 13')
     months = month_cols(rows[1])
     vals = [num(v) for v in rows[2][1:1 + len(months)]]
