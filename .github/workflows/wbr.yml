@@ -70,6 +70,12 @@ jobs:
       - name: Fill his deck from the workbook
         run: python wbr/fill.py /tmp/WBR.xlsx wbr/template/*.pptx /tmp/KFG_WBR.pptx
 
+      # Two builds of the same workbook must be the same file, or the publish
+      # step would rewrite an identical deck every half hour just because the
+      # save stamped it with a new time.
+      - name: Make the build byte-identical
+        run: python wbr/stable.py /tmp/KFG_WBR.pptx
+
       # The deck is published into the database, not into this public repo: the
       # table carries its own access list, so only an account he has given the
       # deck to can read a byte of it.
