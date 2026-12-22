@@ -152,6 +152,10 @@ def compare(page, xl, per_day_limit=0):
     book = gate.compute_book(xl, d1, d2)
     daily = book.get('_daily') or {}
     pb = book_person.Book(xl, d1, d2)
+    # What the workbook model actually holds, so a comparison against an empty
+    # model can never look like the page being wrong.
+    print('workbook model: %d brand-day rows, %d brand-aht rows, window %s..%s, notes: %s'
+          % (len(pb.brand_day), len(pb.aht_brand), d1, d2, ('; '.join(pb.notes) or 'none')))
 
     # ---- who is who: the grouping the page uses, names only
     org = page.get('org') or []
