@@ -140,6 +140,15 @@ class Checker(object):
             self.add(metric, fmt(page_v), fmt(book_v), days, tab=tab, who=who)
 
 
+# The page names a brand panel the way he says it ("KB & FF", "PH & WS", "APB &
+# IHOP"); the workbook model keys brands by code. Comparing a panel without this
+# map looks the label up as a code, finds nothing, and reports the page's own
+# figure as a difference against an empty cell.
+PANEL_CODE = {'PH & WS': 'PH', 'KB & FF': 'KB&FF', 'APB & IHOP': 'APB', 'CDM': 'CDM',
+              'PH': 'PH', 'BK': 'BK', 'SW': 'SW', 'TB': 'TB',
+              'KB&FF': 'KB&FF', 'APB': 'APB'}
+
+
 def compare(page, xl, per_day_limit=0):
     ck = Checker()
     seen = [as_day(d) for d in list((page.get('days') or {}).keys()) + list(page.get('daysAvailable') or [])]
@@ -467,10 +476,11 @@ def compare(page, xl, per_day_limit=0):
         ck.eq('Hold %', card_num(proj_d, 'hold %'), scope_d['hold_pct'], [d], kind='hold', tab='project', bucket='days')
         panels_d = proj_d.get('panels') or {}
         for brand, shown in (panels_d.get('gca') or {}).items():
-            ck.eq('GCA by brand %s' % brand, num(shown), (pb.brand_of_day(d).get(brand) or {}).get('pct'), [d],
+            code = PANEL_CODE.get(brand, brand)
+            ck.eq('GCA by brand %s' % brand, num(shown), (pb.brand_of_day(d).get(code) or {}).get('pct'), [d],
                   kind='gca', tab='project', bucket='days')
         for brand, shown in (panels_d.get('ahtbrand') or {}).items():
-            b = pb.aht_brand.get((d, brand))
+            b = pb.aht_brand.get((d, PANEL_CODE.get(brand, brand)))
             want = (b[0] / b[1]) if b and b[1] else None
             ck.eq('AHT by brand %s' % brand, num(shown), want, [d], kind='aht', tab='project', bucket='days')
         # The level tabs' cards are the person's own period figures, not the day's:
