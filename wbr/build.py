@@ -145,6 +145,32 @@ def direction_of(label):
     return None
 
 
+# His deck paints a status cell as a pair, not a fill: a miss is fill FBE3E6 with
+# text 9B1C2E, a met cell is fill DDF3E6 with text 0E6B3A, and the text is bold.
+# A cell with no value keeps the row's plain fill and dark text - never a status
+# colour. Both halves are recorded, so the gate can catch a green number on a red
+# cell, which is the mistake that reached him by hand.
+STATUS_FILL = {'met': '#DDF3E6', 'miss': '#FBE3E6', 'none': '#FFFFFF'}
+STATUS_TEXT = {'met': '#0E6B3A', 'miss': '#9B1C2E', 'none': '#33404F'}
+
+
+def status_pair(label, value, target):
+    """The fill and the text colour together, from the number and its target."""
+    state = 'none'
+    if value is not None and target not in (None, 0):
+        d = direction_of(label)
+        if d:
+            v = float(value)
+            t = float(target)
+            state = 'met' if ((v <= t) if d == 'lower' else (v >= t)) else 'miss'
+        else:
+            print('no direction for "%s": drawn without a status colour' % label)
+    fill, text = STATUS_FILL[state], STATUS_TEXT[state]
+    CLAIMS.append(dict(label=label, value=value, target=target, direction=direction_of(label),
+                       colour=fill, state=state, fill=fill, text=text))
+    return fill, text
+
+
 def decide(label, value, target, badge=None):
     """The colour the rule gives, from the number and its target - never from a
     badge someone typed. Records the claim so verify_colours can re-derive it."""
@@ -174,14 +200,26 @@ def verify_colours():
             continue
         d = c['direction']
         if d is None:
-            bad.append('%s has no direction in the rule, so it cannot be coloured' % c['label'])
+            # uncoloured by design: a metric with no direction in the rule is never
+            # guessed at, and never blocks a row he adds
             continue
         v = float(c['value'])
         t = float(c['target'])
-        want = GREEN if ((v <= t) if d == 'lower' else (v >= t)) else RED
-        if want != c['colour']:
-            bad.append('%s: %s against target %s is %s, but the deck coloured it %s'
-                       % (c['label'], v, t, 'met' if want == GREEN else 'missed', c['colour']))
+        met_now = (v <= t) if d == 'lower' else (v >= t)
+        want_state = 'met' if met_now else 'miss'
+        if 'fill' in c:
+            # a status cell is a pair: the fill and the text have to agree with the
+            # number, and with each other
+            if c['fill'] != STATUS_FILL[want_state] or c['text'] != STATUS_TEXT[want_state]:
+                bad.append('%s: %s against target %s is %s, so the cell should be fill %s with text %s, '
+                           'but the deck drew fill %s with text %s'
+                           % (c['label'], v, t, 'met' if met_now else 'missed',
+                              STATUS_FILL[want_state], STATUS_TEXT[want_state], c['fill'], c['text']))
+        else:
+            want = GREEN if met_now else RED
+            if want != c['colour']:
+                bad.append('%s: %s against target %s is %s, but the deck coloured it %s'
+                           % (c['label'], v, t, 'met' if met_now else 'missed', c['colour']))
     for b in BADGES:
         said = b['badge'].strip().lower().startswith('achieved')
         shown = (b['colour'] == GREEN)
@@ -400,12 +438,60 @@ def insight_panel(lines, left=1110, top=190, width=426, height=520, bullets=Fals
 <div class="abs" style="left:{left + 26}px;top:{top + 62}px;width:{width - 52}px;color:#DCE3EE;font-size:20px;line-height:1.55">{body}</div>
 """
 
+DRAWN = []          # the metric labels this deck actually drew
+
+
+def sheet_metric_labels():
+    """Every metric row the sheet carries, read from the sheet by extract.py and
+    written next to the slides file - so the deck is held against the sheet, not
+    against itself. Falls back to the deck's own block only when that file is
+    missing, and says so."""
+    path = os.environ.get('WBR_JSON', '/downloads/wbr_slides.json') + '.metrics.json'
+    try:
+        with open(path, encoding='utf-8') as fh:
+            got = json.load(fh).get('metrics') or []
+        if got:
+            return got
+    except Exception:
+        pass
+    print('note: %s is missing, so the metric rows were taken from the deck itself' % path)
+    b = block('Overview', 4, 'SLIDE 4 | KFG scorecard')
+    out = []
+    for r in b['rows'][2:]:
+        lab = str(r[0]).strip() if r else ''
+        if lab and lab.lower() != 'metric':
+            out.append(lab)
+    return out
+
+
+def verify_metric_rows():
+    """The guard that would have caught the dropped survey pair: if the deck drew a
+    different set of metric rows than the sheet carries, name the missing labels and
+    refuse to publish."""
+    sheet = sheet_metric_labels()
+    missing = [x for x in sheet if x not in DRAWN]
+    extra = [x for x in DRAWN if x not in sheet]
+    if missing or extra:
+        for m in missing:
+            print('ROW REFUSED: the sheet carries a metric row "%s" that the deck did not draw' % m)
+        for e in extra:
+            print('ROW REFUSED: the deck drew a metric row "%s" the sheet does not carry' % e)
+        print('ROW REFUSED: %d row(s) missing, %d invented; nothing is published' % (len(missing), len(extra)))
+        return False
+    print('metric rows checked: %d drawn, %d in the sheet, none missing' % (len(DRAWN), len(sheet)))
+    return True
+
+
 def cell_style(state):
     return {'met': '#B7E4C7', 'miss': '#F6C2C8', 'none': '#E7E9ED', 'plain': '#FFFFFF'}[state]
 
 
 def slide_scorecard(page_no='04'):
     rows = table('Overview', 4, 'SLIDE 4 | KFG scorecard')
+    del DRAWN[:]
+    for r in rows:
+        if str(r.get('Metric') or '').strip():
+            DRAWN.append(str(r['Metric']).strip())
     all_weeks = ['W1', 'W2', 'W3', 'W4']
     weeks = [w for w in all_weeks if any(num(r[w]) is not None for r in rows)]
     cols = ['Metric', 'Target'] + weeks + ['MTD']
@@ -468,10 +554,9 @@ def slide_scorecard(page_no='04'):
                 st = f'left:{cx}px;width:{w}px;text-align:center;font-size:17px;color:#33404F;background:#FFFFFF'
             else:
                 if raw is None:
-                    bg, fg = '#EDEFF2', '#9AA3AF'
+                    bg, fg = STATUS_FILL['none'], STATUS_TEXT['none']
                 else:
-                    ok = met(raw, tgt, lower_better=not hb, dp=0)
-                    bg, fg = ('#B7E4C7', GREEN) if ok else ('#F6C2C8', RED)
+                    bg, fg = status_pair(name, raw, tgt)
                 st = f'left:{cx}px;width:{w}px;text-align:center;font-size:17px;font-weight:bold;color:{fg};background:{bg}'
             body += f'<div class="abs" style="top:{y}px;height:{rh}px;line-height:{rh}px;{st}">{v}</div>'
             cx += w
@@ -1754,5 +1839,7 @@ if __name__ == '__main__':
     # Run as a script, this file is __main__ and stitch holds a second copy of
     # it as "build"; the claims live in that copy, so the check reads it there.
     import build as _deck
-    if not _deck.verify_colours():
+    ok_rows = _deck.verify_metric_rows()
+    ok_colours = _deck.verify_colours()
+    if not (ok_rows and ok_colours):
         sys.exit(2)

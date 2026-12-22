@@ -57,6 +57,32 @@ def extract(path):
         out[ws.title] = blocks
     return out
 
+def sheet_metrics(path, sheet='Overview'):
+    """The metric rows the sheet itself carries: every non-empty first cell under the
+    row that reads "Metric", to the end of that block. Read here, not from the deck,
+    so the deck can be held against the sheet rather than against itself."""
+    wb = openpyxl.load_workbook(path, data_only=True)
+    if sheet not in wb.sheetnames:
+        return []
+    ws = wb[sheet]
+    rows = list(ws.iter_rows(values_only=True))
+    start = None
+    for i, r in enumerate(rows):
+        if r and str(r[0] or '').strip().lower() == 'metric':
+            start = i + 1
+            break
+    if start is None:
+        return []
+    out = []
+    for r in rows[start:]:
+        first = str((r[0] if r else '') or '').strip()
+        if first.upper().startswith('SLIDE'):
+            break
+        if first:
+            out.append(first)
+    return out
+
+
 if __name__ == '__main__':
     src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('WBR_PATH', 'wbr/latest.xlsx')
     dst = sys.argv[2] if len(sys.argv) > 2 else os.environ.get('WBR_JSON', '/downloads/wbr_slides.json')
@@ -64,5 +90,9 @@ if __name__ == '__main__':
     with open(dst, 'w', encoding='utf-8', newline='') as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
         f.write('\n')
+    metrics = sheet_metrics(src)
+    with open(dst + '.metrics.json', 'w', encoding='utf-8', newline='') as f:
+        json.dump({'sheet': 'Overview', 'metrics': metrics}, f, indent=1, ensure_ascii=False)
+        f.write('\n')
     n = sum(len(v) for v in data.values())
-    print(f'extracted {n} blocks from {src} -> {dst}')
+    print(f'extracted {n} blocks from {src} -> {dst} ({len(metrics)} metric rows in the sheet)')

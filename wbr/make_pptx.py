@@ -592,7 +592,7 @@ def build(stems=None, out_path='/tmp/KFG_WBR_native.pptx', png_dir=OUT):
     # decided and the check needs every one of them.
     for stem2, fn2 in jobs:
         fn2()
-    if not B.verify_colours():
+    if not (B.verify_metric_rows() and B.verify_colours()):
         sys.exit(2)
     prs.save(out_path)
     return out_path, len(prs.slides._sldIdLst)
