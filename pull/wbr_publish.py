@@ -13,13 +13,34 @@ workflow already has.
 Usage: python wbr_publish.py /tmp/deck_a.html [workbook name]
 """
 import hashlib
+import json
 import os
 import sys
 
 import pg8000.native
 
 HTML = sys.argv[1] if len(sys.argv) > 1 else '/tmp/deck_a.html'
-WORKBOOK = sys.argv[2] if len(sys.argv) > 2 else 'KFG_WBR_Data.xlsx'
+
+# What this deck was built from: the real Drive name and the time that file was
+# last changed, taken from the record the fetch writes next to the workbook.
+XL = os.environ.get('KFG_XL', '/tmp/WBR.xlsx')
+SRC = {}
+try:
+    with open(XL + '.json', encoding='utf-8') as _fh:
+        SRC = json.load(_fh)
+except Exception:
+    SRC = {}
+
+
+def workbook_label():
+    if len(sys.argv) > 2 and sys.argv[2].strip():
+        return sys.argv[2].strip()
+    if SRC.get('name'):
+        return '%s | modified %s' % (SRC['name'], SRC.get('modified') or 'unknown')
+    return 'unknown (the fetch left no record next to %s)' % XL
+
+
+WORKBOOK = workbook_label()
 
 raw = open(HTML, 'rb').read()
 html = raw.decode('utf-8')
@@ -43,3 +64,4 @@ else:
                 bytes = excluded.bytes, workbook = excluded.workbook, built_at = now()""",
            h=html, m=md5, b=len(raw), w=WORKBOOK)
     print('published %d bytes, md5 %s' % (len(raw), md5))
+print('workbook recorded: %s' % WORKBOOK)

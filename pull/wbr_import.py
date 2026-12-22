@@ -39,11 +39,15 @@ for i, sl in enumerate(slides, start=1):
               do update set payload = excluded.payload, slide_no = excluded.slide_no, pulled_at = now()""",
            k='slide.%d' % i, n=i, pf=PERIOD_FROM, pt=PERIOD_TO, p=json.dumps(sl, ensure_ascii=False))
 
-db.run("""insert into public.wbr_meta (id, workbook_file_name, period_from, period_to, slide_count, pulled_at, ok, note)
-          values (1, :f, :pf, :pt, :n, now(), true, :note)
+db.run("""insert into public.wbr_meta (id, workbook_file_name, workbook_modified, period_from, period_to,
+            slide_count, pulled_at, ok, note)
+          values (1, :f, :m, :pf, :pt, :n, now(), true, :note)
           on conflict (id) do update set workbook_file_name = excluded.workbook_file_name,
+            workbook_modified = excluded.workbook_modified,
             period_from = excluded.period_from, period_to = excluded.period_to,
             slide_count = excluded.slide_count, pulled_at = now(), ok = true, note = excluded.note""",
-       f=META.get('name') or os.path.basename(XL), pf=PERIOD_FROM, pt=PERIOD_TO, n=len(slides),
+       f=META.get('name') or os.path.basename(XL), m=META.get('modified'),
+       pf=PERIOD_FROM, pt=PERIOD_TO, n=len(slides),
        note='deck blocks' + ((' | modified ' + META['modified']) if META.get('modified') else ''))
+print('workbook recorded: %s | modified %s' % (META.get('name') or os.path.basename(XL), META.get('modified') or 'unknown'))
 print('wrote %d slides' % len(slides))
