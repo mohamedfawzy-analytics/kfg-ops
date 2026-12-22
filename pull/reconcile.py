@@ -469,8 +469,12 @@ def compare(page, xl, per_day_limit=0):
             b = pb.aht_brand.get((d, brand))
             want = (b[0] / b[1]) if b and b[1] else None
             ck.eq('AHT by brand %s' % brand, num(shown), want, [d], kind='aht', tab='project', bucket='days')
-        # the level tabs, for the person the reader opened
-        for tab, fn in (('am', logins_for_am), ('tl', logins_for_tl), ('agent', None)):
+        # The level tabs' cards are the person's own period figures, not the day's:
+        # a day filter moves the table under them, not the cards (his absence count
+        # for one day would be meaningless). They are compared once, in the window
+        # pass above, and comparing them again here against a single day is what
+        # produced a month's absence count beside a day's zero.
+        for tab, fn in ():
             for label, view in (got.get(tab) or {}).items():
                 if tab == 'agent':
                     logins = logins_for_agent(label, None)
