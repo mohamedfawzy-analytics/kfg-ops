@@ -66,14 +66,21 @@ def num(text):
 
 
 def chips(cell):
-    """{brand: value} from a cell or card that drew GCA chips."""
+    """{brand code: value} from a cell or card that drew GCA chips.
+
+    The page writes the brand the way he says it - "KB & FF 94.17%", with the
+    spaces - and the workbook keys the same brand by its code, "KB&FF". The
+    label is split off at the number and then mapped through PANEL_CODE, so a
+    chip can never be looked up as a code it does not carry.
+    """
     out = {}
     if not isinstance(cell, dict):
         return out
     for c in cell.get('chips') or []:
-        m = re.match(r'^(\S+)\s+(-?\d+(?:\.\d+)?)\s*%?$', str(c).strip())
+        m = re.match(r'^(.*?)\s+(-?\d+(?:\.\d+)?)\s*%?$', str(c).strip())
         if m:
-            out[m.group(1)] = float(m.group(2))
+            label = m.group(1).strip()
+            out[PANEL_CODE.get(label, label)] = float(m.group(2))
     return out
 
 
@@ -130,6 +137,10 @@ class Checker(object):
     def eq(self, metric, page_v, book_v, days, kind=None, tab=None, who=None, bucket='window'):
         self.checked[bucket] += 1
         if page_v is None and book_v is None:
+            return
+        # A person with no calls has no hold row in the workbook at all, and the
+        # page prints 0.0% there. Nothing against nothing is not a difference.
+        if kind == 'hold' and book_v is None and page_v == 0:
             return
         ok = (page_v is not None and book_v is not None and
               (abs(float(page_v) - float(book_v)) <= TOL.get(kind, 0.05) if kind
@@ -300,7 +311,8 @@ def compare(page, xl, per_day_limit=0):
         total = sum(brand_orders.values())
         ck.eq('Activity log total orders', num(act.get('total')), total, wd, tab='project')
         for row in act.get('brands') or []:
-            code = str(row.get('name') or '').strip()
+            label = str(row.get('name') or '').strip()
+            code = PANEL_CODE.get(label, label)
             ck.eq('Activity log orders %s' % code, num(row.get('orders')), brand_orders.get(code, 0), wd, tab='project')
             share = (100.0 * brand_orders.get(code, 0) / total) if total else None
             ck.eq('Activity log share %s' % code, num(row.get('share')), share, wd, kind='share', tab='project')
@@ -346,9 +358,11 @@ def compare(page, xl, per_day_limit=0):
 
     # the two brand charts, all days
     for brand, shown in (panels.get('gca') or {}).items():
-        ck.eq('GCA by brand %s' % brand, num(shown), gca_chart.get(brand), wd, kind='gca', tab='project')
+        code = PANEL_CODE.get(brand, brand)
+        ck.eq('GCA by brand %s' % brand, num(shown), gca_chart.get(code), wd, kind='gca', tab='project')
     for brand, shown in (panels.get('ahtbrand') or {}).items():
-        ck.eq('AHT by brand %s' % brand, num(shown), (book.get('ahtbrand') or {}).get(brand), wd, kind='aht',
+        code = PANEL_CODE.get(brand, brand)
+        ck.eq('AHT by brand %s' % brand, num(shown), (book.get('ahtbrand') or {}).get(code), wd, kind='aht',
               tab='project')
 
     # the Operators card: his four rows
@@ -518,7 +532,13 @@ def compare(page, xl, per_day_limit=0):
         rec = win if x['scope'] == 'window' else ((page.get('days') or {}).get(x['scope']) or {})
         x['settled'] = rec.get('_settled')
         x['race'] = (x['settled'] is False)
-    return ck.diffs, ck, {'days': [str(d) for d in days_read], 'tabs': sorted(ck.tabs)}
+    return ck.diffs, ck, {'days': [str(d) for d in days_read], 'tabs': sorted(ck.tabs),
+                          'model': {'window': [d1.isoformat(), d2.isoformat()],
+                                    'brandDayRows': len(pb.brand_day),
+                                    'brandAhtRows': len(pb.aht_brand),
+                                    'notes': list(pb.notes or []),
+                                    'daysAvailable': len(page.get('daysAvailable') or []),
+                                    'pullAtRead': page.get('pullAtRead')}}
 
 
 def main():
@@ -553,14 +573,23 @@ def main():
     # fits the job's time limit (reading the page takes about half an hour), so the
     # rows are dropped here and named in the log rather than reported as differences.
     kept = [d for d in diffs if not d.get('race')]
-    if len(kept) != len(diffs):
-        print('dropped %d difference(s) that were read while an import was landing' % (len(diffs) - len(kept)))
+    dropped = len(diffs) - len(kept)
+    if dropped:
+        print('dropped %d difference(s) that were read while an import was landing' % dropped)
     diffs = kept
     out['differences'] = diffs
+    out['droppedRaces'] = dropped
     out['ok'] = not diffs
     with open(a.out, 'w') as f:
         json.dump(out, f, indent=2)
 
+    if not diffs and dropped:
+        # Every difference was read while an import was landing, so nothing was
+        # really compared. Saying "every one matches" here is the same lie as a
+        # false alarm: the page was never seen settled. Ask for the re-read.
+        print('the read overlapped an import: %d figure(s) could not be compared, none of them is a finding'
+              % dropped)
+        return 2
     if not diffs:
         print('reconciled %d window figures, %d day figures, %d people and %d table cells: every one matches'
               % (ck.checked['window'], ck.checked['days'], ck.checked['people'], ck.checked['cells']))
