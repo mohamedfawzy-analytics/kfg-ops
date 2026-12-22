@@ -47,5 +47,5 @@ Replace `template/KFG WBR Dec 2026.pptx` with the new file, then update
 or moves a value, add it to the matching `sNN_*` function in `fill.py`; the
 guards will say which slot no longer lines up.
 
-The old HTML deck builder (`build.py`, `stitch.py`, `make_pptx.py`,
-`gen_deck.py`) is no longer used by the workflow and is kept only for history.
+The older HTML builder was removed. `gen_deck.py` remains because the final
+Deck blocks step still calls it to write `wbr_blocks` and `wbr_meta`.

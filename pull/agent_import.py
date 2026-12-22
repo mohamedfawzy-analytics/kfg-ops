@@ -1,10 +1,10 @@
-import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
-import openpyxl, datetime, json, collections, pg8000.native as pg
-import sys; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
-import gate, ahtsrc
-XL=__import__('os').environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
+import collections, datetime, json, os
+import openpyxl
+import ahtsrc, gate, targets
+XL=os.environ.get('KFG_XL','/downloads/KFG-Raw Data-Dec 26 (1).xlsx')
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
 D1, D2 = gate.window(wb)
+TARGETS = targets.read(wb)
 def secs(v):
     if v is None: return 0.0
     if isinstance(v,(int,float)): return float(v)
@@ -90,9 +90,13 @@ gate.batched(con, 'daily_agent_metrics',
              upd_rows, idcast='bigint')
 print('agent table: inserted', ins, 'updated', upd, 'unmatched logins', miss)
 print(con.run("select min(metric_date), max(metric_date), count(*) from daily_agent_metrics"))
-print(con.run("select sum(calls_offered), sum(calls_answered), round(sum(aht_talk_sec)/nullif(sum(aht_calls),0),1) from daily_agent_metrics where metric_date between '2026-12-01' and '2026-12-15'"))
 note,bad=gate.finish(con,XL,D1,D2,'daily_agent_metrics','metric_date',['id','metric_date','agent_id','calls_offered','calls_answered','talk_time_sec','hold_time_sec','logged_in_sec','dn_talk_sec','not_ready_sec','idle_sec','aht_talk_sec','aht_calls','extra'],['offered','answered','aht','short_calls','hold_pct','daily_aht_*'],'perf',SNAP)
 if bad: raise SystemExit(1)
+try:
+    targets.publish(con, TARGETS, D2)
+except Exception:
+    gate.log(con, False, 'could not verify dashboard targets', 'perf', through=D2)
+    raise
 
 # --- reconciliation gate (agent table cards) ---
 con.close()
