@@ -12,10 +12,10 @@ name: kfg-reconcile
 # Schedule and manual dispatch only: no pull-request trigger, so a fork can
 # never reach the repository secrets.
 on:
-  schedule:
-    # One run a day, after the overnight pulls have settled and before the day
-    # starts. 04:43 UTC is 06:43 in Cairo.
-    - cron: '43 4 * * *'
+  # Started by the pull, not by a cron here: GitHub's scheduler ran this cron
+  # 58 minutes late on 21 Dec 2026 and 48 minutes late on 22 Dec, both of which
+  # landed after he had started work. The pull's own job starts this workflow in
+  # the 04:40-04:59 UTC window, from a tick GitHub does not throttle.
   workflow_dispatch:
     inputs:
       rotate:
