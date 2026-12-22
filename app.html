@@ -1522,7 +1522,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(!fig) continue;
       if(name.indexOf('weakest brand') >= 0) fig.textContent = weakest === null ? '\u2014' : weakest + ' ' + p2(d.gca[weakest]);
       else if(name.indexOf('brands at or above') >= 0) fig.textContent = at + ' of 6';
-      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht) + 's vs target ' + AHT_TARGET + 's \u00b7 ' + Math.abs(d.aht - AHT_TARGET).toFixed(1) + 's ' + (d.aht > AHT_TARGET ? 'over' : 'under');
+      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht) + ' vs target ' + AHT_TARGET + 's \u00b7 ' + Math.abs(d.aht - AHT_TARGET).toFixed(1) + 's ' + (d.aht > AHT_TARGET ? 'over' : 'under');
     }
     /* time on the floor: his definitions */
     var floor = document.querySelectorAll('#timeFloor .brow');
