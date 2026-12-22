@@ -67,7 +67,15 @@ def main(xl):
                             'aht': {'value': want['aht']},
                             'gca': {'chips': ['%s %s%%' % (LABELS.get(c, c), round(v, 2))
                                               for c, v in (want.get('gca') or {}).items()]},
-                            'adherence': {'value': want['adherence']}}}
+                            'adherence': {'value': want['adherence']}},
+                  # The Agent tab carries absence count and conformance as columns of
+                  # the "This agent" table, not as cards. One column is set wrong on
+                  # purpose: the check has to find it in the table.
+                  'tables': [{'heads': ['Agent', 'Calls answered', 'AHT', 'GCA by brand', 'Absence count',
+                                        'Adherence', 'Conformance'],
+                              'rows': [['One Agent · %s' % login, want['answered'], want['aht'], '',
+                                        want['absence'], want['adherence'],
+                                        (want['conformance'] or 0) + 5]]}]}
     page2 = {'daysAvailable': [d.isoformat()], 'days': {},
              'window': {'project': {'cards': cards, 'panels': panels}, 'am': {}, 'tl': {},
                         'agent': {'One Agent · %s' % login: agent_view}},
@@ -80,8 +88,9 @@ def main(xl):
         bad.append('a chip labelled "KB & FF 94.17%" was not read as the brand KB&FF')
     if chips.get('APB') != 122.71:
         bad.append('a chip labelled "APB & IHOP 122.71%" was not read as the brand APB')
-    if diffs2:
-        bad.append('%d figure(s) were reported for cards the Agent tab does not draw: %s'
+    wrong = [x for x in diffs2 if x['metric'] == 'Conformance']
+    if len(diffs2) != 1 or not wrong:
+        bad.append('the Agent tab table was not read as the page draws it: %d difference(s) - %s'
                    % (len(diffs2), '; '.join('%s page %s workbook %s' % (x['metric'], x['page'], x['workbook'])
                                              for x in diffs2[:6])))
     if diffs:
