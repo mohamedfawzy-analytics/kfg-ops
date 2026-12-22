@@ -379,15 +379,27 @@ def compare(page, xl, per_day_limit=0):
             return
         want = pb.scope(logins)
         ck.checked['people'] += 1
-        ck.eq('AHT', card_num(view, 'aht'), want['aht'], wd, kind='aht', tab=tab, who=label)
-        if has_calls_answered:
+        # Each tab draws its own set of cards. The Agent tab carries calls
+        # answered, GCA and adherence, and carries no absence count and no
+        # conformance at all; the AM and TL tabs do. A card a tab does not draw
+        # is not a wrong figure and must not be reported as one, while a card it
+        # does draw is always compared, empty or not.
+        drawn = set((view.get('cards') or {}).keys())
+        if 'aht' in drawn:
+            ck.eq('AHT', card_num(view, 'aht'), want['aht'], wd, kind='aht', tab=tab, who=label)
+        if has_calls_answered and 'calls answered' in drawn:
             ck.eq('Calls answered', card_num(view, 'calls answered'), want['answered'], wd, tab=tab, who=label)
-        ck.eq('Absence count', card_num(view, 'absence count'), want['absence'], wd, tab=tab, who=label)
-        ck.eq('Adherence', card_num(view, 'adherence'), want['adherence'], wd, kind='pct', tab=tab, who=label)
-        ck.eq('Conformance', card_num(view, 'conformance'), want['conformance'], wd, kind='pct', tab=tab, who=label)
-        shown = card_chips(view, 'gca')
-        for brand in sorted(set(shown) | set(want['gca'])):
-            ck.eq('GCA %s' % brand, shown.get(brand), want['gca'].get(brand), wd, kind='gca', tab=tab, who=label)
+        if 'absence count' in drawn:
+            ck.eq('Absence count', card_num(view, 'absence count'), want['absence'], wd, tab=tab, who=label)
+        if 'adherence' in drawn:
+            ck.eq('Adherence', card_num(view, 'adherence'), want['adherence'], wd, kind='pct', tab=tab, who=label)
+        if 'conformance' in drawn:
+            ck.eq('Conformance', card_num(view, 'conformance'), want['conformance'], wd, kind='pct', tab=tab,
+                  who=label)
+        if 'gca' in drawn:
+            shown = card_chips(view, 'gca')
+            for brand in sorted(set(shown) | set(want['gca'])):
+                ck.eq('GCA %s' % brand, shown.get(brand), want['gca'].get(brand), wd, kind='gca', tab=tab, who=label)
 
     def compare_rows(tab, rows, expected_for, rows_heads):
         for cells in rows:

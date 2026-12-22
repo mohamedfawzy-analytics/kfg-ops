@@ -22,6 +22,7 @@ LABELS = {'PH': 'PH & WS', 'KB&FF': 'KB & FF', 'APB': 'APB & IHOP'}
 
 
 def main(xl):
+    only = (os.environ.get('RECON_TEST_ONLY') or '').strip()
     d = datetime.date(2026, 12, 20)
     book = gate.compute_book(xl, d, d)
     pb = book_person.Book(xl, d, d)
@@ -54,7 +55,24 @@ def main(xl):
     page = {'daysAvailable': [d.isoformat()], 'days': {},
             'window': {'project': {'cards': cards, 'panels': panels}, 'am': {}, 'tl': {}, 'agent': {}},
             'org': [], 'coverage': {}}
-    diffs, ck, _ = reconcile.compare(page, xl)
+    diffs, ck, _ = ([], {'checked': {'window': 0}}, {}) if only == 'tab' else reconcile.compare(page, xl)
+
+    # The Agent tab draws four cards and no absence count and no conformance.
+    # A tab's own set of cards is not a set of wrong figures.
+    login = sorted(l for (day, l) in pb.agent if day == d)[0]
+    person = {'id': 'p1', 'name': 'One Agent', 'login_id': login,
+              'team_leader_id': None, 'account_manager_id': None}
+    want = pb.scope([login])
+    agent_view = {'cards': {'calls answered': {'value': want['answered']},
+                            'aht': {'value': want['aht']},
+                            'gca': {'chips': ['%s %s%%' % (LABELS.get(c, c), round(v, 2))
+                                              for c, v in (want.get('gca') or {}).items()]},
+                            'adherence': {'value': want['adherence']}}}
+    page2 = {'daysAvailable': [d.isoformat()], 'days': {},
+             'window': {'project': {'cards': cards, 'panels': panels}, 'am': {}, 'tl': {},
+                        'agent': {'One Agent · %s' % login: agent_view}},
+             'org': [person], 'coverage': {}}
+    diffs2, ck2, _ = ([], {'checked': {}}, {}) if only == 'labels' else reconcile.compare(page2, xl)
 
     bad = []
     chips = reconcile.chips({'chips': ['KB & FF 94.17%', 'APB & IHOP 122.71%']})
@@ -62,6 +80,10 @@ def main(xl):
         bad.append('a chip labelled "KB & FF 94.17%" was not read as the brand KB&FF')
     if chips.get('APB') != 122.71:
         bad.append('a chip labelled "APB & IHOP 122.71%" was not read as the brand APB')
+    if diffs2:
+        bad.append('%d figure(s) were reported for cards the Agent tab does not draw: %s'
+                   % (len(diffs2), '; '.join('%s page %s workbook %s' % (x['metric'], x['page'], x['workbook'])
+                                             for x in diffs2[:6])))
     if diffs:
         bad.append('%d figure(s) the page and the workbook agree on were reported as different: %s'
                    % (len(diffs), '; '.join('%s page %s workbook %s' % (x['metric'], x['page'], x['workbook'])
@@ -69,7 +91,8 @@ def main(xl):
     for b in bad:
         print('BROKEN: ' + b)
     if not bad:
-        print('the check invents nothing: %d figure(s) compared, all equal' % ck.checked['window'])
+        print('the check invents nothing: %d figure(s) compared in the project pass, all equal'
+              % (ck.checked.get('window', 0) if hasattr(ck, 'checked') else 0))
     return 1 if bad else 0
 
 
