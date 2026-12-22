@@ -56,7 +56,12 @@ except Exception as exc:                                   # noqa: BLE001
     sys.exit('public.wbr_deck is not there yet (%s) - run db/wbr_deck.sql once' % exc)
 
 if have and have[0][0] == md5:
-    print('the published deck is already this build (%s) - nothing written' % md5)
+    # Same deck, but the record of what it was built from still has to be right:
+    # a stale workbook name is what misled us before, so it is corrected even
+    # when the deck itself does not change.
+    db.run("""update public.wbr_deck set workbook = :w where id = 1 and workbook is distinct from :w""",
+           w=WORKBOOK)
+    print('the published deck is already this build (%s) - the workbook record was set to %s' % (md5, WORKBOOK))
 else:
     db.run("""insert into public.wbr_deck (id, html, md5, bytes, workbook, built_at)
               values (1, :h, :m, :b, :w, now())
