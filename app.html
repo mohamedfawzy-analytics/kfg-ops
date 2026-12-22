@@ -2468,7 +2468,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
 </script>
 <script>
-/* Weekly Presentation: the real WBR deck, 27 slides.
+/* Weekly Presentation: the real WBR deck, 25 slides.
    The deck is not a file on this site any more. It lives in public.wbr_deck, and
    only an account on the deck's own access list can read it, so the app fetches
    the HTML with the signed-in session and hands the frame a blob of it. The frame
@@ -2482,7 +2482,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var next = document.getElementById('wbrNext');
   var count = document.getElementById('wbrCount');
   var full = document.getElementById('wbrFull');
-  var frame = null, at = 0, total = 27, fitDeck = null, deckSlides = null;
+  var frame = null, at = 0, total = 25, fitDeck = null, deckSlides = null;
   var blobUrl = null, deckMd5 = null;
   /* the deck's own sections, in his order: Overview / Operation Figures / AHT /
      GCA / Conversion / Quality. The ranges are the ones the deck's agenda slide
@@ -2490,10 +2490,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var SECTIONS = [
     {n:'Overview', from:1, to:4},
     {n:'Operation Figures', from:5, to:11},
-    {n:'AHT', from:12, to:18},
-    {n:'GCA', from:19, to:22},
-    {n:'Conversion', from:23, to:24},
-    {n:'Quality', from:25, to:27}
+    {n:'AHT', from:12, to:16},
+    {n:'GCA', from:17, to:18},
+    {n:'Conversion', from:19, to:20},
+    {n:'Quality', from:21, to:24}
   ];
   var tabsEl = document.getElementById('wbrTabs');
   var railEl = document.getElementById('wbrGroups');
@@ -2730,7 +2730,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   if(prev) prev.addEventListener('click', function(e){ e.preventDefault(); go(at - 1); });
   if(next) next.addEventListener('click', function(e){ e.preventDefault(); go(at + 1); });
-  /* Export: the same 27 slides as a PowerPoint file, published next to the deck
+  /* Export: the same 25 slides as a PowerPoint file, published next to the deck
      (row 2 of wbr_deck, behind the same access list). It is built from the same
      rendered slides the deck shows, so the file can never disagree with what is
      on screen. */
@@ -2792,7 +2792,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   });
   window.addEventListener('resize', size);
   document.addEventListener('fullscreenchange', function(){ setTimeout(size, 60); });
-  /* the deck is 4 MB: load it the first time the tab is opened, not on page load */
+  /* the deck page is a few MB: load it the first time the tab is opened, not on page load */
   var btn = document.getElementById('wbrBtn');
   if(btn) btn.addEventListener('click', function(){ ensure(); setTimeout(size, 30); });
   var tabs = document.getElementById('tabs');
