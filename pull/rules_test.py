@@ -25,6 +25,7 @@ Exit: 0 every rule holds, 1 at least one rule broke.
 import collections
 import datetime
 import os
+import re
 import sys
 
 import openpyxl
@@ -470,6 +471,15 @@ def check_fte(ctx):
     if not want:
         r.fail('the workbook has no FTE tab, so FTE cannot be checked')
         return
+    app = ctx['app']
+    if app is None:
+        r.fail('app.html was not found, so the per-queue FTE target cannot be checked')
+    else:
+        defaults = re.search(r'var DEFAULT_TARGETS = Object\.freeze\(\{([^}]*)\}\)', app)
+        if not defaults or not re.search(r'(?:^|,)\s*fte\s*:\s*99\s*(?:,|$)', defaults[1]):
+            r.fail('the page no longer defaults FTE to 99% when no Target tab is supplied')
+        if 'thresholds = end.targets;' not in app or "'Target ' + thresholds.fte + '% each" not in app:
+            r.fail('the FTE card must show the verified target separately for each queue')
     expected = [q for q, _, _ in FTE_QUEUES]
     con = ctx['con']
     if con is None:
@@ -493,14 +503,6 @@ def check_fte(ctx):
             continue
         if abs(float(got[q]) - float(want[q])) > 0.05:
             r.fail('queue %s: 1 - L.H/(Required x 8) gives %.2f%%, the page shows %.2f%%' % (q, want[q], float(got[q])))
-    app = ctx['app']
-    if app is None:
-        r.fail('app.html was not found, so the 99%% target cannot be checked')
-    else:
-        if 'FTE_TARGET = 99' not in app:
-            r.fail('the page no longer sets the FTE target to 99%')
-        if 'Target ' + str(TARGETS['fte']) in app and 'each' not in app:
-            r.fail('the FTE card lost the "each" wording, which is what keeps it per queue')
     r.note('%d queues' % len(want))
 
 
@@ -601,12 +603,12 @@ def check_direction(ctx):
         r.fail('app.html was not found, so the direction of each metric cannot be checked')
         return
     checks = [
-        ('AHT', 'd.aht > 150 ? BAD : OK', 'AHT above 150 is a miss, and 150 itself is met'),
-        ('AHT by brand', 'ok = a <= 150', 'AHT by brand above 150 is a miss'),
-        ('GCA', 'good = g >= 100', 'GCA below 100 is a miss'),
-        ('FTE', 'met = v >= FTE_TARGET', 'FTE below the target is a miss'),
-        ('Avg first respond', 'd.wa_first > 30 ? BAD : OK', 'first respond above 30 s is a miss, 30 itself is met'),
-        ('Avg responded per reply', 'd.wa_per_reply > 100 ? BAD : OK', 'per reply above 100 s is a miss'),
+        ('AHT', 'd.aht > thresholds.aht ? BAD : OK', 'AHT above 150 is a miss, and 150 itself is met'),
+        ('AHT by brand', 'ok = a <= thresholds.aht', 'AHT by brand above 150 is a miss'),
+        ('GCA', 'good = g >= thresholds.gca', 'GCA below 100 is a miss'),
+        ('FTE', 'met = v >= thresholds.fte', 'FTE below the target is a miss'),
+        ('Avg first respond', 'd.wa_first > thresholds.wa_first ? BAD : OK', 'first respond above 30 s is a miss, 30 itself is met'),
+        ('Avg responded per reply', 'd.wa_per_reply > thresholds.wa_reply ? BAD : OK', 'per reply above 100 s is a miss'),
         ('Absenteeism', 'i === 2 ? v <= tgt : v >= tgt', 'absenteeism is the one where lower is better'),
     ]
     for name, needle, text in checks:
