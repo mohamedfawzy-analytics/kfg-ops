@@ -705,6 +705,16 @@ def main():
             return 1
     app_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app.html')
     app = open(app_path, encoding='utf-8').read() if os.path.exists(app_path) else None
+    # An absent target tab keeps the approved thresholds; an invalid present tab
+    # fails before any importer runs, rather than silently retaining old values.
+    try:
+        import targets
+        targets.read(wb)
+    except ValueError as exc:
+        if con is not None:
+            gate.log(con, False, 'invalid dashboard targets: ' + str(exc), 'rules')
+        print('RULES FAILED: ' + str(exc))
+        return 1
     window = gate.window(wb)
     ctx = {'wb': wb, 'con': con, 'app': app, 'window': window}
     print('Checking his rules against %s' % os.path.basename(xl))

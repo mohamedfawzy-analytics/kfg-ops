@@ -374,7 +374,6 @@ html[data-theme="dark"] .card,
 html[data-theme="dark"] .card.kpi,
 html[data-theme="dark"] #pkpis .card,
 html[data-theme="dark"] #wakpis .card,
-html[data-theme="dark"] .wbrstrip,
 html[data-theme="dark"] .qcell,
 html[data-theme="dark"] .pillbox,
 html[data-theme="dark"] .userchip,
@@ -468,84 +467,68 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   <div class="acctmsg" id="acctMsg"></div>
 </div>
 <div class="wrap">
-  <div class="banner" id="banner" style="display:none"><span class="dotb"></span><div id="bannerText"></div></div>
+  <div class="banner" id="banner" role="status" style="display:none"><span class="dotb"></span><div id="bannerText"></div></div>
 
   <!-- PROJECT -->
   <section id="v-project" class="view">
     <div class="grid2">
       
       <div class="col"><div class="topgrid"><div class="toprail"><section class="card">
-          <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.6 10.8V16H8.4v-2.2A6 6 0 0 1 12 3z"/></svg></span><h3>Key highlights</h3><span class="hint" data-span="all">1–15 Dec</span></div>
+          <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 1 3.6 10.8V16H8.4v-2.2A6 6 0 0 1 12 3z"/></svg></span><h3>Key highlights</h3><span class="hint" data-span="all"></span></div>
           <div class="eik" id="keyHigh"><div class="erow"><div class="eleft"><div class="eipill crit">Critical</div><div class="ename">Weakest brand GCA</div><div class="efig">—</div></div><div class="eic2"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 4l8 15H4z" fill="#d64535"/><path d="M12 10v4.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1" fill="#fff"/></svg></div></div><div class="erow"><div class="eleft"><div class="eipill attn">Attention</div><div class="ename">Brands at or above 100%</div><div class="efig">—</div></div><div class="eic2"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="#e39a2a"/><path d="M12 7.4V12l3.2 2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></div></div><div class="erow"><div class="eleft"><div class="eipill attn">Attention</div><div class="ename">AHT against target</div><div class="efig">—</div></div><div class="eic2"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 4l8 15H4z" fill="#d64535"/><path d="M12 10v4.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1" fill="#fff"/></svg></div></div><div class="erow"><div class="eleft"><div class="eipill crit">Critical</div><div class="ename">Conformance below target</div><div class="efig">—</div></div><div class="eic2"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 4l8 15H4z" fill="#d64535"/><path d="M12 10v4.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1" fill="#fff"/></svg></div></div><div class="erow"><div class="eleft"><div class="eipill ctx">Context</div><div class="ename">Volume concentration</div><div class="efig">—</div></div><div class="eic2"><svg width="30" height="30" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="#a99c88"/><path d="M9 15.6V12.6M12 15.6V9.2M15 15.6V13.8" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg></div></div><svg class="eiwave" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C 48 14, 96 42, 150 28 C 206 14, 252 36, 300 22 L300 46 L0 46 Z" fill="#f2e2b6"/><path d="M0 36 C 62 24, 118 44, 178 33 C 232 24, 266 38, 300 32 L300 46 L0 46 Z" fill="#e6cb8a" opacity=".85"/></svg></div>
         </section></div><div class="topmain">
         <div class="kpis" id="pkpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></span>Offered calls<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval">47,277</div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z"/></svg></span>Offered calls<span class="krng" data-span="agent"></span></div>
+        <div class="kval">—</div>
         <div class="kfoot"></div>
         
       </div>
-      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="3.0,23.9 8.7,3.0 14.4,15.0 20.1,12.2 25.9,28.6 31.6,34.7 37.3,35.0 43.0,29.1 48.7,23.1 54.4,11.4 60.1,17.1 65.9,25.8 71.6,32.7 77.3,33.7 83.0,32.1 83,35 3,35" style="fill:var(--spark-fill)"></polygon><polyline points="3.0,23.9 8.7,3.0 14.4,15.0 20.1,12.2 25.9,28.6 31.6,34.7 37.3,35.0 43.0,29.1 48.7,23.1 54.4,11.4 60.1,17.1 65.9,25.8 71.6,32.7 77.3,33.7 83.0,32.1" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
+      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="" style="fill:var(--spark-fill)"></polygon><polyline points="" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1.02 1.02 0 0 0-1.02.24l-2.2 2.2a15.05 15.05 0 0 1-6.59-6.59l2.2-2.2a1 1 0 0 0 .25-1.02A11.36 11.36 0 0 1 8.5 4c0-.55-.45-1-1-1H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1zM19 12h2a9 9 0 0 0-9-9v2c3.87 0 7 3.13 7 7zm-4 0h2a5 5 0 0 0-5-5v2a3 3 0 0 1 3 3z"/></svg></span>Answered (ACD)<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval">45,948</div>
-        <div class="kfoot">97.2% of offered</div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1.02 1.02 0 0 0-1.02.24l-2.2 2.2a15.05 15.05 0 0 1-6.59-6.59l2.2-2.2a1 1 0 0 0 .25-1.02A11.36 11.36 0 0 1 8.5 4c0-.55-.45-1-1-1H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1zM19 12h2a9 9 0 0 0-9-9v2c3.87 0 7 3.13 7 7zm-4 0h2a5 5 0 0 0-5-5v2a3 3 0 0 1 3 3z"/></svg></span>Answered (ACD)<span class="krng" data-span="agent"></span></div>
+        <div class="kval">—</div>
+        <div class="kfoot"></div>
         
       </div>
-      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="3.0,20.0 8.7,27.0 14.4,7.9 20.1,4.1 25.9,26.2 31.6,34.6 37.3,35.0 43.0,27.0 48.7,18.9 54.4,3.0 60.1,10.7 65.9,22.5 71.6,31.9 77.3,33.3 83.0,31.1 83,35 3,35" style="fill:var(--spark-fill)"></polygon><polyline points="3.0,20.0 8.7,27.0 14.4,7.9 20.1,4.1 25.9,26.2 31.6,34.6 37.3,35.0 43.0,27.0 48.7,18.9 54.4,3.0 60.1,10.7 65.9,22.5 71.6,31.9 77.3,33.3 83.0,31.1" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
+      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="" style="fill:var(--spark-fill)"></polygon><polyline points="" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval"><span style="color:var(--bad);font-weight:600">167.4s</span></div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent"></span></div>
+        <div class="kval">—</div>
         <div class="kfoot">Target 150s</div>
         
       </div>
-      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="3.0,35.0 8.7,31.6 14.4,27.1 20.1,31.4 25.9,28.0 31.6,24.0 37.3,19.5 43.0,23.0 48.7,20.2 54.4,20.7 60.1,25.3 65.9,27.0 71.6,10.2 77.3,8.3 83.0,3.0 83,35 3,35" style="fill:var(--spark-fill)"></polygon><polyline points="3.0,35.0 8.7,31.6 14.4,27.1 20.1,31.4 25.9,28.0 31.6,24.0 37.3,19.5 43.0,23.0 48.7,20.2 54.4,20.7 60.1,25.3 65.9,27.0 71.6,10.2 77.3,8.3 83.0,3.0" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
+      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="" style="fill:var(--spark-fill)"></polygon><polyline points="" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg></span>Short calls<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval">534</div>
-        <div class="kfoot">1.16% of answered</div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg></span>Short calls<span class="krng" data-span="agent"></span></div>
+        <div class="kval">—</div>
+        <div class="kfoot"></div>
         
       </div>
-      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="3.0,19.5 8.7,10.8 14.4,21.4 20.1,3.0 25.9,19.5 31.6,23.4 37.3,31.1 43.0,28.2 48.7,26.3 54.4,12.7 60.1,23.4 65.9,35.0 71.6,13.7 77.3,27.2 83.0,32.1 83,35 3,35" style="fill:var(--spark-fill)"></polygon><polyline points="3.0,19.5 8.7,10.8 14.4,21.4 20.1,3.0 25.9,19.5 31.6,23.4 37.3,31.1 43.0,28.2 48.7,26.3 54.4,12.7 60.1,23.4 65.9,35.0 71.6,13.7 77.3,27.2 83.0,32.1" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
+      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="" style="fill:var(--spark-fill)"></polygon><polyline points="" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></span>Hold %<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval">0.13%</div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></span>Hold %<span class="krng" data-span="agent"></span></div>
+        <div class="kval">—</div>
         <div class="kfoot">Target 3%</div>
         
       </div>
-      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="3.0,23.1 8.7,26.4 14.4,27.6 20.1,3.0 25.9,27.0 31.6,22.7 37.3,29.4 43.0,31.3 48.7,22.8 54.4,10.3 60.1,17.1 65.9,21.1 71.6,35.0 77.3,24.0 83.0,10.7 83,35 3,35" style="fill:var(--spark-fill)"></polygon><polyline points="3.0,23.1 8.7,26.4 14.4,27.6 20.1,3.0 25.9,27.0 31.6,22.7 37.3,29.4 43.0,31.3 48.7,22.8 54.4,10.3 60.1,17.1 65.9,21.1 71.6,35.0 77.3,24.0 83.0,10.7" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
+      <svg class="kspark" viewBox="0 0 86 38" preserveAspectRatio="none"><polygon points="" style="fill:var(--spark-fill)"></polygon><polyline points="" fill="none" style="stroke:var(--spark-line)" stroke-width="1.6"></polyline></svg>
     </section></div>
-        <style>
-.wbrstrip{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px 15px 14px;margin-top:11px}
-.wbrtop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:10px}
-.wbrk{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;gap:8px}
-.wbrk i{display:inline-block;width:3px;height:13px;border-radius:2px;background:var(--or1)}
-.wbrsub{font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:4px}
-.wbrgo{flex:0 0 auto;background:var(--or1);color:#fff;border:0;border-radius:999px;padding:9px 18px;font-size:11.5px;font-weight:800;letter-spacing:.03em;cursor:pointer;box-shadow:0 2px 8px rgba(232,121,47,.28);font-family:inherit}
-.wbrgo:hover{background:var(--or2)}
-.wbrrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.wbrcell{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:8px 12px 9px}
-.wbrlab{font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
-.wbrval{display:flex;align-items:baseline;gap:9px;margin-top:1px}
-.wbrval b{font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
-.wbrd{font-size:11px;font-weight:800}
-.wbrfoot{font-size:9.5px;font-weight:700;color:var(--ink3);margin-top:3px}
-</style>
         <div class="kpis" id="wakpis" style="margin-top:13px;grid-template-columns:repeat(3,minmax(0,1fr))">
     <section class="card kpi">
       <div class="kmain">
         <div class="khead"><span class="ico" style="display:none"></span>WhatsApp Answered<button class="db" type="button" data-c="wa_ans">Daily detail</button></div><div class="waico wa"><svg width="60" height="54" viewBox="0 0 78 70" style="display:block"><defs><linearGradient id="wb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#80e8bb"/><stop offset="100%" stop-color="#239c6d"/></linearGradient><linearGradient id="wb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6faff"/><stop offset="100%" stop-color="#c9d8e8"/></linearGradient></defs><ellipse cx="39" cy="65" rx="27" ry="3.6" fill="#0b1b33" opacity=".10"/><rect x="4" y="26" width="44" height="26" rx="10" fill="url(#wb2)"/><path d="M15 52l-2 8 10-6z" fill="#d3e0ee"/><circle cx="16" cy="39" r="2.6" fill="#8aa0b8"/><circle cx="26" cy="39" r="2.6" fill="#8aa0b8"/><circle cx="36" cy="39" r="2.6" fill="#8aa0b8"/><rect x="34" y="6" width="34" height="23" rx="9" fill="url(#wb1)"/><path d="M60 29l6 7 1-9z" fill="#27a673"/><path d="M44 16.5l2.8 2.8 5.4-5.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="58" y="38" width="13" height="21" rx="3.4" fill="#239c6d" opacity=".92"/><rect x="59.8" y="41.4" width="8.4" height="13" rx="1.6" fill="#eefbf2"/><circle cx="64" cy="56" r="1.2" fill="#147855"/></svg></div>
-        <div class="kval">3,621</div>
-        <div class="kfoot">of 3,926 offered · 1–14 Dec</div>
+        <div class="kval">—</div>
+        <div class="kfoot"></div>
         
       </div>
       
@@ -553,7 +536,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <section class="card kpi">
       <div class="kmain">
         <div class="khead"><span class="ico" style="display:none"></span>Avg Responded Per Reply (Sec)<button class="db" type="button" data-c="wa_rp">Daily detail</button></div><div class="waico rr"><svg width="60" height="54" viewBox="0 0 78 70" style="display:block"><defs><linearGradient id="rc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#80e8bb"/><stop offset="100%" stop-color="#239c6d"/></linearGradient><linearGradient id="rc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6faff"/><stop offset="100%" stop-color="#c9d8e8"/></linearGradient></defs><ellipse cx="39" cy="65" rx="27" ry="3.6" fill="#0b1b33" opacity=".10"/><rect x="2" y="33" width="40" height="25" rx="9.5" fill="url(#rc2)"/><path d="M13 57l-3 8 10-6z" fill="#d3e0ee"/><circle cx="13" cy="45.5" r="2.6" fill="#8aa0b8"/><circle cx="23" cy="45.5" r="2.6" fill="#8aa0b8"/><circle cx="33" cy="45.5" r="2.6" fill="#8aa0b8"/><rect x="34" y="6" width="42" height="24" rx="9.5" fill="url(#rc1)"/><path d="M66 29l6 7 1-9z" fill="#27a673"/><path d="M65 18H50" fill="none" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/><path d="M55.5 12.4L49.4 18l6.1 5.6" fill="none" stroke="#fff" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <div class="kval"><span style="color:var(--ok);font-weight:800">38.67s</span></div>
+        <div class="kval">—</div>
         <div class="kfoot">Target 100s</div>
         
       </div>
@@ -562,43 +545,43 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <section class="card kpi">
       <div class="kmain">
         <div class="khead"><span class="ico" style="display:none"></span>Avg First Respond (Sec)<button class="db" type="button" data-c="wa_fr">Daily detail</button></div><div class="waico fr"><svg width="60" height="54" viewBox="0 0 78 70" style="display:block"><defs><linearGradient id="sc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#80e8bb"/><stop offset="100%" stop-color="#239c6d"/></linearGradient><linearGradient id="sc2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="100%" stop-color="#dde8f3"/></linearGradient></defs><ellipse cx="39" cy="65" rx="22" ry="3.4" fill="#0b1b33" opacity=".10"/><rect x="32.6" y="3.4" width="12.8" height="7.2" rx="2.8" fill="#239c6d"/><rect x="36.2" y="8.4" width="5.6" height="7.2" rx="1.8" fill="#27a673"/><circle cx="39" cy="40" r="22" fill="url(#sc2)"/><circle cx="39" cy="40" r="22" fill="none" stroke="url(#sc1)" stroke-width="5"/><circle cx="39" cy="40" r="4" fill="#239c6d"/><path d="M39 40V27.5" fill="none" stroke="#239c6d" stroke-width="3.2" stroke-linecap="round"/><path d="M39 40l9.6 5.6" fill="none" stroke="#9ab0c6" stroke-width="2.6" stroke-linecap="round"/></svg></div>
-        <div class="kval"><span style="color:var(--ok);font-weight:800">25.70s</span></div>
+        <div class="kval">—</div>
         <div class="kfoot">Target 30s</div>
         
       </div>
       
     </section></div>
         <section class="card">
-          <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M12 20V8M19 20V11"/></svg></span><h3>FTE % by queue</h3><span class="hint" data-span="fte">Target 99% each · 1–15 Dec</span></div>
-          <div class="qrow" id="fte"><div class="qcell"><b>AR</b><div class="qline"><div class="qv" style="color:var(--ok)">99.44%</div><span class="fmet">MET</span></div><div class="frail"><i style="width:88.8%"></i></div></div><div class="qcell"><b>CDM</b><div class="qline"><div class="qv" style="color:var(--ok)">100.00%</div><span class="fmet">MET</span></div><div class="frail"><i style="width:100.0%"></i></div></div><div class="qcell"><b>EN</b><div class="qline"><div class="qv" style="color:var(--ok)">99.67%</div><span class="fmet">MET</span></div><div class="frail"><i style="width:93.4%"></i></div></div><div class="qcell"><b>OBS</b><div class="qline"><div class="qv" style="color:var(--ok)">99.29%</div><span class="fmet">MET</span></div><div class="frail"><i style="width:85.8%"></i></div></div><div class="qcell"><b>SU</b><div class="qline"><div class="qv" style="color:var(--ok)">99.85%</div><span class="fmet">MET</span></div><div class="frail"><i style="width:97.0%"></i></div></div><div class="qcell"><b>WA</b><div class="qline"><div class="qv" style="color:var(--ok)">99.74%</div><span class="fmet">MET</span></div><div class="frail"><i style="width:94.8%"></i></div></div></div>
+          <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V13M12 20V8M19 20V11"/></svg></span><h3>FTE % by queue</h3><span class="hint" data-span="fte">Target 99% each</span></div>
+          <div class="qrow" id="fte"><div class="qcell"><b>AR</b><div class="qline"><div class="qv" style="color:var(--ok)">—</div><span class="fmet">—</span></div><div class="frail"><i style="width:0%"></i></div></div><div class="qcell"><b>CDM</b><div class="qline"><div class="qv" style="color:var(--ok)">—</div><span class="fmet">—</span></div><div class="frail"><i style="width:0%"></i></div></div><div class="qcell"><b>EN</b><div class="qline"><div class="qv" style="color:var(--ok)">—</div><span class="fmet">—</span></div><div class="frail"><i style="width:0%"></i></div></div><div class="qcell"><b>OBS</b><div class="qline"><div class="qv" style="color:var(--ok)">—</div><span class="fmet">—</span></div><div class="frail"><i style="width:0%"></i></div></div><div class="qcell"><b>SU</b><div class="qline"><div class="qv" style="color:var(--ok)">—</div><span class="fmet">—</span></div><div class="frail"><i style="width:0%"></i></div></div><div class="qcell"><b>WA</b><div class="qline"><div class="qv" style="color:var(--ok)">—</div><span class="fmet">—</span></div><div class="frail"><i style="width:0%"></i></div></div></div>
           
         </section></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px">
           <section class="card" style="margin:0">
-            <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><h3>GCA by brand</h3><button class="db" type="button" data-c="gca">Daily detail</button><span class="hint" data-span="brand">Target 100% each · 1–15 Dec</span></div>
-            <div id="gca"><div class="gplot"><div class="gcol"><span class="gval" style="bottom:106.8px;color:#a8321f">97.35%</span><i style="height:100.8px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:128.0px;color:#1f6b45">105.17%</span><i style="height:122.0px;background:#3f8f5b"></i></div><div class="gcol"><span class="gval" style="bottom:97.4px;color:#a8321f">93.87%</span><i style="height:91.4px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:61.4px;color:#a8321f">80.52%</span><i style="height:55.4px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:109.5px;color:#a8321f">98.33%</span><i style="height:103.5px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:199.3px;color:#1f6b45">131.61%</span><i style="height:193.3px;background:#3f8f5b"></i></div></div><div class="gaxis"><span data-b="PH">PH</span><span data-b="BK">BK</span><span data-b="KB&FF">KB &amp; FF</span><span data-b="TB">TB</span><span data-b="SW">SW</span><span data-b="APB">APB &amp; IHOP</span></div><div class="gsrc">Source: KFG-Raw Data-Dec 26.xlsx · brand tabs (AOV vs GCA Target)</div></div></section>
+            <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><h3>GCA by brand</h3><button class="db" type="button" data-c="gca">Daily detail</button><span class="hint" data-span="brand">Target 100% each</span></div>
+            <div id="gca"><div class="gplot"><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#1f6b45">—</span><i style="height:0px;background:#3f8f5b"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#1f6b45">—</span><i style="height:0px;background:#3f8f5b"></i></div></div><div class="gaxis"><span data-b="PH">PH</span><span data-b="BK">BK</span><span data-b="KB&FF">KB &amp; FF</span><span data-b="TB">TB</span><span data-b="SW">SW</span><span data-b="APB">APB &amp; IHOP</span></div><div class="gsrc">Source: KFG-Raw Data-Dec 26.xlsx · brand tabs (AOV vs GCA Target)</div></div></section>
           <section class="card" style="margin:0">
-            <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>AHT by brand</h3><button class="db" type="button" data-c="aht">Daily detail</button><span class="hint" data-span="abrand" id="ahtBrandHint">Target 150s · 1–15 Dec</span></div>
+            <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>AHT by brand</h3><button class="db" type="button" data-c="aht">Daily detail</button><span class="hint" data-span="abrand" id="ahtBrandHint">Target 150s</span></div>
             <div id="ahtBrand"><div class="brow" data-b="PH"><span class="bname">PH &amp; WS</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="BK"><span class="bname">BK</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="KB&FF"><span class="bname">KB &amp; FF</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="TB"><span class="bname">TB</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="SW"><span class="bname">SW</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="APB"><span class="bname">APB &amp; IHOP</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="SB"><span class="bname">SB</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="CDM"><span class="bname">CDM</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div></div>
           </section>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:13px;align-items:start">
           <div class="col" style="gap:13px">
             <section class="card eqcard" style="margin:0">
-              <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/></svg></span><h3>AHT Breakdown</h3><button class="db" type="button" data-c="perf">Daily detail</button><span class="hint" data-span="agent">1–15 Dec</span></div>
-              <div id="trend" style="padding:0"><div><div class="khead" style="margin-bottom:4px">AHT · seconds, lower is better</div><div class="twrap"><div class="tleft"><div class="tlegend"><span class="tl-a"><i></i>AHT</span><span class="tl-t"><i></i>Target (150s)</span></div><svg viewBox="0 0 400 150" style="width:100%;height:150px"><line x1="34.0" y1="12.0" x2="396.0" y2="12.0" stroke="#efe7d7" stroke-width="1"/><line x1="34.0" y1="130.0" x2="396.0" y2="130.0" stroke="#efe7d7" stroke-width="1"/><line x1="34.0" y1="71.0" x2="396.0" y2="71.0" stroke="#b9a06a" stroke-width="1.4" stroke-dasharray="6 4"/><polygon points="34.0,59.8 59.9,57.2 85.7,53.7 111.6,57.0 137.4,54.4 163.3,51.3 189.1,47.9 215.0,50.6 240.9,48.5 266.7,48.9 292.6,52.4 318.4,53.7 344.3,40.8 370.1,39.3 396.0,35.2 396.0,130.0 34.0,130.0" style="fill:var(--acc)" opacity=".10"></polygon><polyline points="34.0,59.8 59.9,57.2 85.7,53.7 111.6,57.0 137.4,54.4 163.3,51.3 189.1,47.9 215.0,50.6 240.9,48.5 266.7,48.9 292.6,52.4 318.4,53.7 344.3,40.8 370.1,39.3 396.0,35.2" fill="none" style="stroke:var(--acc)" stroke-width="2"></polyline><circle cx="34.0" cy="59.8" r="2.6" style="fill:var(--acc)"></circle><circle cx="59.9" cy="57.2" r="2.6" style="fill:var(--acc)"></circle><circle cx="85.7" cy="53.7" r="2.6" style="fill:var(--acc)"></circle><circle cx="111.6" cy="57.0" r="2.6" style="fill:var(--acc)"></circle><circle cx="137.4" cy="54.4" r="2.6" style="fill:var(--acc)"></circle><circle cx="163.3" cy="51.3" r="2.6" style="fill:var(--acc)"></circle><circle cx="189.1" cy="47.9" r="2.6" style="fill:var(--acc)"></circle><circle cx="215.0" cy="50.6" r="2.6" style="fill:var(--acc)"></circle><circle cx="240.9" cy="48.5" r="2.6" style="fill:var(--acc)"></circle><circle cx="266.7" cy="48.9" r="2.6" style="fill:var(--acc)"></circle><circle cx="292.6" cy="52.4" r="2.6" style="fill:var(--acc)"></circle><circle cx="318.4" cy="53.7" r="2.6" style="fill:var(--acc)"></circle><circle cx="344.3" cy="40.8" r="2.6" style="fill:var(--acc)"></circle><circle cx="370.1" cy="39.3" r="2.6" style="fill:var(--acc)"></circle><circle cx="396.0" cy="35.2" r="2.6" style="fill:var(--acc)"></circle><text x="28.0" y="15.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">200</text><text x="28.0" y="74.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">150</text><text x="28.0" y="133.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">100</text><text x="34.0" y="145" font-size="10" style="fill:var(--chart-axis)">12-01</text><text x="396.0" y="145" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">12-15</text></svg></div><div class="tstats"><div class="tstat"><span class="tstat-l">Max AHT</span><b style="color:var(--bad)">—</b><span class="tstat-d">—</span></div><div class="tstat"><span class="tstat-l">Min AHT</span><b style="color:var(--ok)">—</b><span class="tstat-d">—</span></div></div></div></section>
+              <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/></svg></span><h3>AHT Breakdown</h3><button class="db" type="button" data-c="perf">Daily detail</button><span class="hint" data-span="agent"></span></div>
+              <div id="trend" style="padding:0"><div><div class="khead" style="margin-bottom:4px">AHT · seconds, lower is better</div><div class="twrap"><div class="tleft"><div class="tlegend"><span class="tl-a"><i></i>AHT</span><span class="tl-t"><i></i>Target (150s)</span></div><svg viewBox="0 0 400 150" style="width:100%;height:150px"></svg></div><div class="tstats"><div class="tstat"><span class="tstat-l">Max AHT</span><b style="color:var(--bad)">—</b><span class="tstat-d">—</span></div><div class="tstat"><span class="tstat-l">Min AHT</span><b style="color:var(--ok)">—</b><span class="tstat-d">—</span></div></div></div></section>
             
           </div>
           <section class="card eqcard" style="margin:0">
-            <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5V12h7.5"/></svg></span><h3>Activity log</h3><button class="db" type="button" data-c="act">Daily detail</button><span class="hint" data-span="brand">1–15 Dec</span></div>
-            <div id="activityLog"><div class="dwrap"><div class="dsvg"><svg width="196" height="196" viewBox="0 0 180 180"><path d="M 94.43 15.13 A 75.00 75.00 0 1 1 83.75 164.74 Q 81.26 164.49 81.55 162.01 L 84.00 141.15 Q 84.29 138.67 86.78 138.89 A 49.00 49.00 0 1 0 93.76 41.14 Q 91.26 41.02 91.33 38.52 L 91.87 17.52 Q 91.94 15.02 94.43 15.13 Z" fill="#3b7ddd"/><path d="M 74.97 163.48 A 75.00 75.00 0 0 1 52.02 25.33 Q 54.20 24.10 55.39 26.29 L 65.41 44.75 Q 66.61 46.94 64.44 48.19 A 49.00 49.00 0 0 0 79.33 137.82 Q 81.79 138.31 81.37 140.77 L 77.85 161.47 Q 77.43 163.94 74.97 163.48 Z" fill="#d3ae37"/><path d="M 57.64 22.34 A 75.00 75.00 0 0 1 63.27 19.93 L 71.64 41.88 A 49.00 49.00 0 0 0 68.86 45.79 L 58.72 24.59 Z" fill="#8a6ad4"/><path d="M 65.95 18.96 A 75.00 75.00 0 0 1 67.07 18.59 L 74.25 40.97 A 49.00 49.00 0 0 0 74.29 43.59 L 66.75 21.33 Z" fill="#159c96"/><path d="M 72.22 17.14 A 75.00 75.00 0 0 1 85.47 15.14 Q 87.97 15.03 88.04 17.53 L 88.61 38.52 Q 88.67 41.02 86.18 41.15 A 49.00 49.00 0 0 0 79.23 42.20 Q 76.81 42.81 76.13 40.40 L 70.48 20.18 Q 69.80 17.77 72.22 17.14 Z" fill="#28aa76"/><path d="M 89.36 15.00 A 75.00 75.00 0 0 1 90.54 15.00 L 90.37 38.50 A 49.00 49.00 0 0 0 89.58 41.00 L 89.39 17.50 Z" fill="#dcbd5b"/><text x="90" y="86" text-anchor="middle" font-size="21" font-weight="800" fill="#241c12">—</text><text x="90" y="102" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8a7f6d" letter-spacing=".08em">TOTAL ORDERS</text></svg></div><div class="dlegend"><div class="dlrow"><span class="dldot" style="background:#3b7ddd"></span><span class="dlname" data-b="PH">PH</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#d3ae37"></span><span class="dlname" data-b="BK">BK</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#8a6ad4"></span><span class="dlname" data-b="KB&FF">KB &amp; FF</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#159c96"></span><span class="dlname" data-b="TB">TB</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#28aa76"></span><span class="dlname" data-b="SW">SW</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#dcbd5b"></span><span class="dlname" data-b="APB">APB &amp; IHOP</span><span class="dlnum">—</span><span class="dlshare">—</span></div></div></div></div>
+            <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5V12h7.5"/></svg></span><h3>Activity log</h3><button class="db" type="button" data-c="act">Daily detail</button><span class="hint" data-span="brand"></span></div>
+            <div id="activityLog"><div class="dwrap"><div class="dsvg"><svg width="196" height="196" viewBox="0 0 180 180"></svg></div><div class="dlegend"><div class="dlrow"><span class="dldot" style="background:#3b7ddd"></span><span class="dlname" data-b="PH">PH</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#d3ae37"></span><span class="dlname" data-b="BK">BK</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#8a6ad4"></span><span class="dlname" data-b="KB&FF">KB &amp; FF</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#159c96"></span><span class="dlname" data-b="TB">TB</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#28aa76"></span><span class="dlname" data-b="SW">SW</span><span class="dlnum">—</span><span class="dlshare">—</span></div><div class="dlrow"><span class="dldot" style="background:#dcbd5b"></span><span class="dlname" data-b="APB">APB &amp; IHOP</span><span class="dlnum">—</span><span class="dlshare">—</span></div></div></div></div>
           </section>
         </div>
         <div class="row3"><section class="card" style="margin:0">
-                <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 12l3-3"/></svg></span><h3>Time on the floor</h3><span class="hint" data-span="agent">1–15 Dec</span></div>
-                <div id="timeFloor"><div class="brow"><span class="bname">Occupancy</span><div class="btrack"><div class="bfill" style="width:34.28%;background:var(--or1)"></div></div><span class="bval">34.28%</span></div>
-       <div class="brow"><span class="bname">Utilization</span><div class="btrack"><div class="bfill" style="width:85.98%;background:var(--or1)"></div></div><span class="bval">85.98%</span></div></div>
-              </section><section class="card" style="margin:0 0 13px"><div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 7.5a3 3 0 0 1 0 5.6M17.5 19c0-2-.7-3.6-2-4.6"/></svg></span><h3>Workforce</h3><span class="hint" data-span="wf">1–15 Dec</span><button class="db" type="button" data-c="wf">Daily trend</button></div><div class="wf4"><div class="g4cell"><svg class="g4svg" viewBox="0 0 120 80" aria-hidden="true"><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#efe7d7" stroke-width="10" stroke-linecap="round"/><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#2f8f5b" stroke-width="10" stroke-linecap="round" stroke-dasharray="51.30 100"/><text x="60" y="53" text-anchor="middle" font-size="15.5" font-weight="800" fill="#2f8f5b">95.13%</text><text x="16" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">90</text><text x="104" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">100</text></svg><div class="g4name">Adherence</div><div class="g4tgt">Target 95%</div></div><div class="g4cell"><svg class="g4svg" viewBox="0 0 120 80" aria-hidden="true"><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#efe7d7" stroke-width="10" stroke-linecap="round"/><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#c0492e" stroke-width="10" stroke-linecap="round" stroke-dasharray="78.50 100"/><text x="60" y="53" text-anchor="middle" font-size="15.5" font-weight="800" fill="#c0492e">98.71%</text><text x="16" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">94</text><text x="104" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">100</text></svg><div class="g4name">Conformance</div><div class="g4tgt">Target 99%</div></div><div class="g4cell"><svg class="g4svg" viewBox="0 0 120 80" aria-hidden="true"><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#efe7d7" stroke-width="10" stroke-linecap="round"/><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#2f8f5b" stroke-width="10" stroke-linecap="round" stroke-dasharray="49.80 100"/><text x="60" y="53" text-anchor="middle" font-size="15.5" font-weight="800" fill="#2f8f5b">4.98%</text><text x="16" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">0</text><text x="104" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">10</text></svg><div class="g4name">Absenteeism</div><div class="g4tgt">Target 5%</div></div></div></section><div class="kpis" id="opkpis" style="grid-template-columns:minmax(0,1fr);margin:0"><section class="card kpi opcard" style="display:block"><div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5v-2.2a8 8 0 0 1 16 0v2.2"/><path d="M4 14.5h2.4a1 1 0 0 1 1 1v3.2a1 1 0 0 1-1 1H5.2A1.2 1.2 0 0 1 4 18.5z"/><path d="M20 14.5h-2.4a1 1 0 0 0-1 1v3.2a1 1 0 0 0 1 1h1.2a1.2 1.2 0 0 0 1.2-1.2z"/></svg></span><h3>Operators</h3><span class="hint">—</span></div><div class="opB"><div class="opBrow"><span class="opBname">OP Mistakes All</span><div class="opBbar"><div class="opBfill" style="width:100.0%;background:#c0492e"></div></div><b class="opBval">28</b></div><div class="opBrow"><span class="opBname">OP Mistakes</span><div class="opBbar"><div class="opBfill" style="width:75.0%;background:#3b7ddd"></div></div><b class="opBval">21</b><span class="opBpct">75%</span></div><div class="opBrow"><span class="opBname">OP Mistakes Indirect</span><div class="opBbar"><div class="opBfill" style="width:25.0%;background:#d3ae37"></div></div><b class="opBval">7</b><span class="opBpct">25%</span></div><div class="opBcost"><span>Cost</span><b>93.25 <i>KWD</i></b></div></div></section></div></div></div>
+                <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 12l3-3"/></svg></span><h3>Time on the floor</h3><span class="hint" data-span="agent"></span></div>
+                <div id="timeFloor"><div class="brow"><span class="bname">Occupancy</span><div class="btrack"><div class="bfill" style="width:0%;background:var(--or1)"></div></div><span class="bval">—</span></div>
+       <div class="brow"><span class="bname">Utilization</span><div class="btrack"><div class="bfill" style="width:0%;background:var(--or1)"></div></div><span class="bval">—</span></div></div>
+              </section><section class="card" style="margin:0 0 13px"><div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 7.5a3 3 0 0 1 0 5.6M17.5 19c0-2-.7-3.6-2-4.6"/></svg></span><h3>Workforce</h3><span class="hint" data-span="wf"></span><button class="db" type="button" data-c="wf">Daily trend</button></div><div class="wf4"><div class="g4cell"><svg class="g4svg" viewBox="0 0 120 80" aria-hidden="true"><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#efe7d7" stroke-width="10" stroke-linecap="round"/><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#2f8f5b" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 100"/><text x="60" y="53" text-anchor="middle" font-size="15.5" font-weight="800" fill="#2f8f5b">—</text><text x="16" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">90</text><text x="104" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">100</text></svg><div class="g4name">Adherence</div><div class="g4tgt">Target 95%</div></div><div class="g4cell"><svg class="g4svg" viewBox="0 0 120 80" aria-hidden="true"><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#efe7d7" stroke-width="10" stroke-linecap="round"/><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#c0492e" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 100"/><text x="60" y="53" text-anchor="middle" font-size="15.5" font-weight="800" fill="#c0492e">—</text><text x="16" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">94</text><text x="104" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">100</text></svg><div class="g4name">Conformance</div><div class="g4tgt">Target 99%</div></div><div class="g4cell"><svg class="g4svg" viewBox="0 0 120 80" aria-hidden="true"><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#efe7d7" stroke-width="10" stroke-linecap="round"/><path d="M16.0,62.0 A44.0,44.0 0 0 1 104.0,62.0" pathLength="100" fill="none" stroke="#2f8f5b" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 100"/><text x="60" y="53" text-anchor="middle" font-size="15.5" font-weight="800" fill="#2f8f5b">—</text><text x="16" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">0</text><text x="104" y="78" text-anchor="middle" font-size="8" font-weight="700" fill="#a99c88">10</text></svg><div class="g4name">Absenteeism</div><div class="g4tgt">Target 5%</div></div></div></section><div class="kpis" id="opkpis" style="grid-template-columns:minmax(0,1fr);margin:0"><section class="card kpi opcard" style="display:block"><div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5v-2.2a8 8 0 0 1 16 0v2.2"/><path d="M4 14.5h2.4a1 1 0 0 1 1 1v3.2a1 1 0 0 1-1 1H5.2A1.2 1.2 0 0 1 4 18.5z"/><path d="M20 14.5h-2.4a1 1 0 0 0-1 1v3.2a1 1 0 0 0 1 1h1.2a1.2 1.2 0 0 0 1.2-1.2z"/></svg></span><h3>Operators</h3><span class="hint">—</span></div><div class="opB"><div class="opBrow"><span class="opBname">OP Mistakes All</span><div class="opBbar"><div class="opBfill" style="width:0%;background:#c0492e"></div></div><b class="opBval">—</b></div><div class="opBrow"><span class="opBname">OP Mistakes</span><div class="opBbar"><div class="opBfill" style="width:0%;background:#3b7ddd"></div></div><b class="opBval">—</b><span class="opBpct">—</span></div><div class="opBrow"><span class="opBname">OP Mistakes Indirect</span><div class="opBbar"><div class="opBfill" style="width:0%;background:#d3ae37"></div></div><b class="opBval">—</b><span class="opBpct">—</span></div><div class="opBcost"><span>Cost</span><b>— <i>KWD</i></b></div></div></section></div></div></div>
       </div>
     </div>
     
@@ -614,16 +597,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="kpis" id="akpis" style="grid-template-columns: repeat(5, minmax(0px, 1fr));">
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval"><span style="color:var(--bad);font-weight:600">174.3s</span></div>
-        <div class="kfoot">84 agents · pooled · 29,942 calls</div>
-        
-      </div>
-      
-    </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -632,7 +606,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>Absence count<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -641,7 +615,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>Absence count<span class="krng" data-span="wf"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -650,7 +624,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>Conformance<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf"></span></div>
+        <div class="kval">—</div>
+        <div class="kfoot"></div>
+        
+      </div>
+      
+    </section>
+    <section class="card kpi">
+      <div class="kmain">
+        <div class="khead"><span class="ico"></span>Conformance<span class="krng" data-span="wf"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -674,16 +657,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="kpis" id="tkpis" style="grid-template-columns: repeat(5, minmax(0px, 1fr));">
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent">1–15 Dec</span></div>
-        <div class="kval"><span style="color:var(--bad);font-weight:600">161.8s</span></div>
-        <div class="kfoot">16 agents · pooled · 9,188 calls</div>
-        
-      </div>
-      
-    </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>Absence count<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -692,14 +666,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet">1–15 Dec</span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-      </div>
-    </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>Absence count<span class="krng" data-span="wf"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -708,7 +675,23 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>Conformance<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet"></span></div>
+        <div class="kval">—</div>
+        <div class="kfoot"></div>
+      </div>
+    </section>
+    <section class="card kpi">
+      <div class="kmain">
+        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf"></span></div>
+        <div class="kval">—</div>
+        <div class="kfoot"></div>
+        
+      </div>
+      
+    </section>
+    <section class="card kpi">
+      <div class="kmain">
+        <div class="khead"><span class="ico"></span>Conformance<span class="krng" data-span="wf"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -733,7 +716,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="kpis" id="gkpis">
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>Calls answered<span class="krng" data-span="agent">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>Calls answered<span class="krng" data-span="agent"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -742,7 +725,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent"></span></div>
         <div class="kval">—</div>
         <div class="kfoot">Target 150s</div>
         
@@ -751,14 +734,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
       </div>
     </section>
     <section class="card kpi">
       <div class="kmain">
-        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf">1–15 Dec</span></div>
+        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf"></span></div>
         <div class="kval">—</div>
         <div class="kfoot"></div>
         
@@ -807,7 +790,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 </div>
 
 
-<!-- the Refresh button reads his workbook in the page and writes in one transaction -->
+<!-- Refresh requests a workbook pull, then reads the database. -->
 
 
 
@@ -833,31 +816,12 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 })();
 </script>
 <script>
-/* live data layer: the numbers come from Supabase; the baked snapshot stays as
-   the fallback. If anything here fails the page is left exactly as built. */
+/* Live dashboard figures are drawn only from verified Supabase reads. */
 (function(){
   var U = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
   var K = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
-  /* the window follows the pull: the month of the newest row written */
-  var D1 = null, D2 = null, WIN = null;
-  function windowQS(){
-    if(WIN) return Promise.resolve(WIN);
-    return fetch(U + '/rest/v1/daily_agent_metrics?select=metric_date&order=metric_date.desc&limit=1',
-                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(j){
-        var max = '';
-        for(var i = 0; i < j.length; i++){ var d = j[i] && j[i].metric_date; if(d && d > max) max = d; }
-        if(!max) max = '2026-12-15';
-        D1 = max.slice(0, 8) + '01'; D2 = max;
-        WIN = '?select=*&metric_date=gte.' + D1 + '&metric_date=lte.' + D2 + '&order=id';
-        return WIN;
-      })
-      .catch(function(){ D1 = '2026-12-01'; D2 = '2026-12-15';
-                         WIN = '?select=*&metric_date=gte.' + D1 + '&metric_date=lte.' + D2 + '&order=id'; return WIN; });
-  }
   var http = location.protocol === 'http:' || location.protocol === 'https:';
-  if(!http) return;                                  /* offline file: keep the snapshot */
+  if(!http){ document.getElementById('banner').style.display = ''; document.getElementById('bannerText').textContent = 'Dashboard not live. Open the signed-in website for current figures.'; document.getElementById('kfgBoot').className = 'gone'; return; }
   var S = null;
   try{ S = JSON.parse(localStorage.getItem('kfg_session') || 'null'); }catch(e){ S = null; }
   /* A session outlives its 60-minute access token. The stored refresh token is
@@ -891,6 +855,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   window.__kfgRefresh = refreshSess;
   window.__kfgToken = function(){ return S ? S.access_token : null; };
+  if(!S || !S.access_token){ location.replace('index.html'); return; }
   var boot = (S && S.access_token && S.refresh_token && expMs(S) && expMs(S) - Date.now() < 120000)
     ? refreshSess() : Promise.resolve(true);
 
@@ -911,7 +876,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var em = (S.user && S.user.email) || '';
     if(!em) return;
     fetch(U + '/rest/v1/app_users?select=display_name,role&email=eq.' + encodeURIComponent(em) + '&limit=1',
-          { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+          { cache: 'no-store', headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(rows){
         var p = rows && rows[0];
@@ -922,8 +887,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
 
   /* A read that never answers is a failure, not a wait: without a deadline the
-     page sits on "Reading the tables" and the baked snapshot passes for current
-     numbers. 25 seconds is far longer than a healthy read and short enough that
+     page can sit on "Reading the tables" indefinitely. 25 seconds is far longer than a healthy read and short enough that
      a stuck one is reported instead of shown. */
   var READ_TIMEOUT = 25000;
   function fetchT(url, opts){
@@ -940,15 +904,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     function call(){
       var h = { apikey: K, Authorization: 'Bearer ' + S.access_token };
       if(off) h.Range = off + '-' + (off + 999);
-      return fetchT(U + path, { headers: h });
+      return fetchT(U + path, { headers: h, cache: 'no-store' });
     }
     return call().then(function(r){
       if(r.status !== 401) return r;
       return refreshSess().then(function(ok){ return ok ? call() : r; });
     });
   }
-  async function get(table){
-    var rows = [], off = 0, qs = await windowQS();
+  async function get(table, qs){
+    var rows = [], off = 0;
     for(var i = 0; i < 40; i++){
       var r = await api('/rest/v1/' + table + qs, off);
       if(r.status === 401){ location.replace('index.html'); throw new Error('401'); }
@@ -972,9 +936,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   /* =====================================================================
      One number, one array. Every figure this block writes is computed from
      the rows that draw the element; nothing here is typed by hand.
-     Targets are fixed application constants (agreed values, not read from any file).
+     Thresholds come from the workbook target tab when present.
      ===================================================================== */
-  var FTE_TARGET = 99, AHT_TARGET = 150, GCA_TARGET = 100, CONF_TARGET = 99, HOLD_TARGET = 3;
+  var DEFAULT_TARGETS = Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
+  var thresholds = DEFAULT_TARGETS;
+  window.KFG_TARGET = function(key){ return thresholds[key]; };
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
 
@@ -1036,15 +1002,20 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var o = by[order[j]];
       if(o.c > 0) pts.push({d: order[j], v: o.t / o.c});
     }
-    if(!pts.length) return;
-    var X0 = 34, X1 = 396, Y0 = 130, Y1 = 12, LO = 100, HI = 200;
+    if(!pts.length){
+      var empty = document.querySelector('#trend .tleft svg');
+      if(empty) empty.innerHTML = '';
+      document.querySelectorAll('#trend .tstat b,#trend .tstat-d').forEach(function(e){ e.textContent = '\u2014'; });
+      return;
+    }
+    var X0 = 34, X1 = 396, Y0 = 130, Y1 = 12, LO = Math.min(100, thresholds.aht), HI = Math.max(200, thresholds.aht);
     var X = function(i){ return X0 + (X1 - X0) * i / Math.max(1, pts.length - 1); };
     var Y = function(v){ return Y0 - (Y0 - Y1) * (v - LO) / (HI - LO); };
     var svg = document.querySelector('#trend .tleft svg');
     if(svg){
       var s = '<line x1="' + X0 + '" y1="' + Y1 + '" x2="' + X1 + '" y2="' + Y1 + '" stroke="#efe7d7" stroke-width="1"/>'
             + '<line x1="' + X0 + '" y1="' + Y0 + '" x2="' + X1 + '" y2="' + Y0 + '" stroke="#efe7d7" stroke-width="1"/>'
-            + '<line x1="' + X0 + '" y1="' + Y(AHT_TARGET).toFixed(1) + '" x2="' + X1 + '" y2="' + Y(AHT_TARGET).toFixed(1)
+            + '<line x1="' + X0 + '" y1="' + Y(thresholds.aht).toFixed(1) + '" x2="' + X1 + '" y2="' + Y(thresholds.aht).toFixed(1)
             + '" stroke="#b9a06a" stroke-width="1.4" stroke-dasharray="6 4"/>';
       var pl = [];
       for(var m = 0; m < pts.length; m++) pl.push(X(m).toFixed(1) + ',' + Y(pts[m].v).toFixed(1));
@@ -1066,7 +1037,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         }
       }
       s += '<text x="28" y="15.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + HI + '</text>'
-         + '<text x="28" y="' + (Y(AHT_TARGET) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + AHT_TARGET + '</text>'
+         + '<text x="28" y="' + (Y(thresholds.aht) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + thresholds.aht + '</text>'
          + '<text x="28" y="133.5" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + LO + '</text>'
          + '<text x="' + X0 + '" y="145" font-size="10" style="fill:var(--chart-axis)">' + dshort(pts[0].d) + '</text>'
          + '<text x="' + X1 + '" y="145" text-anchor="end" font-size="10" style="fill:var(--chart-axis)">' + dshort(pts[pts.length - 1].d) + '</text>';
@@ -1111,7 +1082,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     var total = 0;
     for(var j = 0; j < order.length; j++) total += agg[order[j]];
-    if(!total) return;
+
     var rows = document.querySelectorAll('#activityLog .dlrow');
     var color = {}, name = {};
     for(var k = 0; k < rows.length; k++){
@@ -1122,14 +1093,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var svg = document.querySelector('#activityLog .dsvg svg');
     if(svg){
       var cx = 90, cy = 90, r1 = 75, r2 = 49, a = -Math.PI / 2, out = '';
-      for(var m = 0; m < ranked.length; m++){
+      for(var m = 0; total && m < ranked.length; m++){
         var frac = agg[ranked[m]] / total;
         var a1 = a + frac * Math.PI * 2;
         var gap = Math.min(0.014, frac * Math.PI * 0.3);
         out += '<path d="' + arcPath(cx, cy, r1, r2, a + gap, a1 - gap) + '" fill="' + (color[ranked[m]] || '#9a9a9a') + '"/>';
         a = a1;
       }
-      out += '<text x="90" y="86" text-anchor="middle" font-size="21" font-weight="800" fill="#241c12">' + int(total) + '</text>'
+      if(total) out += '<text x="90" y="86" text-anchor="middle" font-size="21" font-weight="800" fill="#241c12">' + int(total) + '</text>'
            + '<text x="90" y="102" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8a7f6d" letter-spacing=".08em">TOTAL ORDERS</text>';
       svg.innerHTML = out;
     }
@@ -1140,7 +1111,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
          rename can never blank a brand's count or its slice */
       var key = nmEl.getAttribute('data-b') || nmEl.textContent.replace(/\s+/g, '');
       var v = agg[key];
-      if(v === undefined){
+      if(!total || v === undefined){
         if(numEl) numEl.textContent = '\u2014';
         if(shEl) shEl.textContent = '\u2014';
         continue;
@@ -1148,10 +1119,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(numEl) numEl.textContent = int(v);
       if(shEl) shEl.textContent = (v / total * 100).toFixed(2) + '%';
     }
-    if(ranked.length >= 2){
+    if(total && ranked.length >= 2){
       var share = (agg[ranked[0]] + agg[ranked[1]]) / total * 100;
       keyFig('volume concentration', ranked[0] + ' + ' + ranked[1] + ' ' + share.toFixed(2) + '%');
-    }
+    } else { keyFig('volume concentration', '\u2014'); }
   }
 
   /* ---- operators: the range it covers, read from its own rows ---- */
@@ -1174,7 +1145,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     for(var j = 0; j < cells.length; j++){
       var card = cells[j].closest ? cells[j].closest('.card') : null;
       var hint = card ? card.querySelector('.hint') : null;
-      if(hint) hint.textContent = 'Target ' + FTE_TARGET + '% each \u00b7 ' + spanOf(ds);
+      if(hint) hint.textContent = 'Target ' + thresholds.fte + '% each \u00b7 ' + spanOf(ds);
     }
   }
 
@@ -1211,15 +1182,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return sp;
   }
   function fillSpans(sp){
-    window.KFG_SPANS = sp;
     var els = document.querySelectorAll('[data-span]');
     var RX = /\d{1,2}\s*[\u2013-]\s*\d{1,2}\s+[A-Za-z]{3}(\s+\d{4})?/;
     for(var i = 0; i < els.length; i++){
       var v = sp[els[i].getAttribute('data-span')];
       if(!v) continue;
-      if(!els[i].getAttribute('data-tpl')) els[i].setAttribute('data-tpl', els[i].textContent);
-      var t = els[i].getAttribute('data-tpl');   /* always start from the original label, never from an already-stripped one */
-      els[i].textContent = RX.test(t) ? t.replace(RX, v) : v;
+      if(!els[i].hasAttribute('data-tpl')) els[i].setAttribute('data-tpl', els[i].textContent);
+      var t = els[i].getAttribute('data-tpl');   /* keep any non-date wording, such as Target ... */
+      if(els[i].classList.contains('hint') && /^(fte|brand|abrand)$/.test(els[i].getAttribute('data-span')) && /^Target /.test(els[i].textContent)) continue;
+      els[i].textContent = RX.test(t) ? t.replace(RX, v) : (t.trim() || v);
     }
     /* no card carries a date label: drop the range, keep whatever else the label said */
     var RX2 = /\s*[\u00b7|]\s*\d{1,2}\s*[\u2013-]\s*\d{1,2}\s+[A-Za-z]{3}(\s+\d{4})?/;
@@ -1227,7 +1198,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     for(var k = 0; k < els.length; k++){
       var raw = els[k].textContent;
       var t2 = raw.replace(RX2, '').replace(/^[\s\u00b7|-]+|[\s\u00b7|-]+$/g, '');
-      if(!t2 || ONLYDATE.test(raw)){ els[k].style.display = 'none'; }
+      if(!t2 || ONLYDATE.test(raw) || raw === '\u2014'){ els[k].style.display = 'none'; }
       else { els[k].textContent = t2; }
     }
   }
@@ -1291,9 +1262,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     renderOps(res[6] || []);
     renderFteSpan(res[2] || []);
     fillSpans(spansOf(res));
-    if(d && d.wf && d.wf.conformance !== null && d.wf.conformance !== undefined){
-      keyFig('conformance', p2(d.wf.conformance) + ' vs target ' + CONF_TARGET + '%');
-    }
+    keyFig('conformance', d && d.wf && d.wf.conformance != null ? p2(d.wf.conformance) + ' vs target ' + thresholds.conformance + '%' : '\u2014');
   }
 
   function kpiCard(txt){
@@ -1411,65 +1380,72 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return { mistakes: mis, direct: dir, indirect: mis - dir, cost: +cost.toFixed(2) };
   }
   function applyWorkforce(wf){
-    if(!wf) return;
+    wf = wf || {};
     var cells = document.querySelectorAll('.wf4 .g4cell');
     var vals = [wf.adherence, wf.conformance, wf.absenteeism];
     var axis = [[90, 100], [94, 100], [0, 10]];   /* each axis is the pair of numbers printed under that gauge */
     for(var i = 0; i < cells.length && i < vals.length; i++){
-      var v = vals[i]; if(v === null || v === undefined) continue;
+      var v = vals[i];
       var t = cells[i].querySelector('text');
-      var tgt = [95, 99, 5][i];                       /* the target printed under each gauge */
+      var tgt = [thresholds.adherence, thresholds.conformance, thresholds.absenteeism][i];
+      var targetLabel = cells[i].querySelector('.g4tgt');
+      if(targetLabel) targetLabel.textContent = 'Target ' + tgt + '%';                       /* the target printed under each gauge */
       var met = i === 2 ? v <= tgt : v >= tgt;        /* absenteeism: lower is better */
-      if(t){ t.textContent = v.toFixed(2) + '%'; t.setAttribute('fill', met ? '#2f8f5b' : '#c0492e'); }
+      if(t){ t.textContent = v == null ? '\u2014' : v.toFixed(2) + '%'; t.setAttribute('fill', met ? '#2f8f5b' : '#c0492e'); }
       var arcs = cells[i].querySelectorAll('path');
       if(arcs.length > 1){
         var lo = axis[i][0], hi = axis[i][1];
-        var frac = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+        var frac = v == null ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
         arcs[1].setAttribute('stroke-dasharray', (frac * 100).toFixed(2) + ' 100');
       }
     }
   }
   function applyOps(o){
-    if(!o) return;
+    o = o || {};
     var rows = document.querySelectorAll('.opB .opBrow');
     var data = [[o.mistakes, null], [o.direct, o.mistakes ? Math.round(100 * o.direct / o.mistakes) : null],
                 [o.indirect, o.mistakes ? Math.round(100 * o.indirect / o.mistakes) : null]];
     for(var i = 0; i < rows.length && i < data.length; i++){
       var b = rows[i].querySelector('.opBval');
-      if(b) b.textContent = String(data[i][0]);
+      if(b) b.textContent = data[i][0] == null ? '\u2014' : String(data[i][0]);
       var f = rows[i].querySelector('.opBfill');
-      if(f) f.style.width = (i === 0 ? 100 : (data[i][1] || 0)) + '%';
+      if(f) f.style.width = (i === 0 && o.mistakes ? 100 : (data[i][1] || 0)) + '%';
       var p = rows[i].querySelector('.opBpct');
-      if(p && data[i][1] !== null) p.textContent = data[i][1] + '%';
+      if(p) p.textContent = data[i][1] == null ? '\u2014' : data[i][1] + '%';
     }
     var cost = document.querySelector('.opBcost b');
-    if(cost) cost.innerHTML = o.cost.toFixed(2) + ' <i>KWD</i>';
+    if(cost) cost.innerHTML = (o.cost == null ? '\u2014' : o.cost.toFixed(2)) + ' <i>KWD</i>';
   }
   function apply(d){
     put(kpiCard('offered calls'), int(d.offered));
     put(kpiCard('answered'), int(d.answered), d.offered ? (d.answered / d.offered * 100).toFixed(1) + '% of offered' : '');
-    put(kpiCard('aht'), big(s1(d.aht), d.aht > 150 ? BAD : OK));
+    put(kpiCard('aht'), big(s1(d.aht), d.aht > thresholds.aht ? BAD : OK), 'Target ' + thresholds.aht + 's');
     put(kpiCard('short calls'), int(d.short), d.answered ? (d.short / d.answered * 100).toFixed(2) + '% of answered' : '');
-    put(kpiCard('hold'), big(p2(d.hold_pct), d.hold_pct > HOLD_TARGET ? BAD : OK), 'Target ' + HOLD_TARGET + '%');
+    put(kpiCard('hold'), big(p2(d.hold_pct), d.hold_pct > thresholds.hold ? BAD : OK), 'Target ' + thresholds.hold + '%');
 
     put(waCard('whatsapp answered'), int(d.wa_answered), 'of ' + int(d.wa_offered) + ' offered');
-    put(waCard('avg responded per reply'), big(s2(d.wa_per_reply), d.wa_per_reply > 100 ? BAD : OK, 800));
-    put(waCard('avg first respond'), big(s2(d.wa_first), d.wa_first > 30 ? BAD : OK, 800));
+    put(waCard('avg responded per reply'), big(s2(d.wa_per_reply), d.wa_per_reply > thresholds.wa_reply ? BAD : OK, 800), 'Target ' + thresholds.wa_reply + 's');
+    put(waCard('avg first respond'), big(s2(d.wa_first), d.wa_first > thresholds.wa_first ? BAD : OK, 800), 'Target ' + thresholds.wa_first + 's');
 
     var qs = document.querySelectorAll('#fte .qcell');
     for(var i = 0; i < qs.length; i++){
       var q = (qs[i].querySelector('b') || {}).textContent;
       var v = d.fte[q];
-      if(v === undefined) continue;
-      var met = v >= FTE_TARGET;
+      var met = v >= thresholds.fte;
       var qv = qs[i].querySelector('.qv');
-      if(qv){ qv.textContent = p2(v); qv.style.color = met ? OK : BAD; }
+      if(qv){ qv.textContent = v == null ? '\u2014' : p2(v); qv.style.color = met ? OK : BAD; }
       var ch = qs[i].querySelector('.fmet');
-      if(ch){ ch.textContent = met ? 'MET' : 'MISS'; ch.className = 'fmet' + (met ? '' : ' miss'); }
+      if(ch){ ch.textContent = v == null ? '\u2014' : (met ? 'MET' : 'MISS'); ch.className = 'fmet' + (met ? '' : ' miss'); }
       var rl = qs[i].querySelector('.frail i');
-      if(rl) rl.style.width = Math.max(0, Math.min(100, 100 - 20 * (100 - v))).toFixed(1) + '%';
+      if(rl) rl.style.width = v == null ? '0%' : Math.max(0, Math.min(100, 100 - 20 * (100 - v))).toFixed(1) + '%';
     }
 
+    var gcaHint = document.querySelector('[data-span=brand].hint');
+    if(gcaHint) gcaHint.textContent = 'Target ' + thresholds.gca + '% each';
+    var ahtHint = document.querySelector('[data-span=abrand].hint');
+    if(ahtHint) ahtHint.textContent = 'Target ' + thresholds.aht + 's';
+    var gplot = document.querySelector('#gca .gplot');
+    if(gplot) gplot.style.setProperty('--gca-line', thresholds.gca === 100 ? '50%' : Math.max(0, Math.min(216, 2.699 * thresholds.gca - 161.9)) + 'px');
     var glEls = document.querySelectorAll('#gca .gaxis span'), gl = axis('#gca .gaxis span'), gcols = document.querySelectorAll('#gca .gcol');
     for(var j = 0; j < gcols.length && j < gl.length; j++){
       /* his label is APB & IHOP, the data key is APB: the bar is looked up by the
@@ -1481,7 +1457,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(bar1){ bar1.style.height = '0px'; bar1.style.background = 'transparent'; }
         continue;
       }
-      var good = g >= 100, h = Math.max(4, 2.699 * g - 161.9);
+      var good = g >= thresholds.gca, h = Math.max(4, 2.699 * g - 161.9);
       var gv = gcols[j].querySelector('.gval');
       if(gv){ gv.textContent = p2(g); gv.style.bottom = (h + 6).toFixed(1) + 'px'; gv.style.color = good ? '#1f6b45' : '#a8321f'; }
       var bar = gcols[j].querySelector('i');
@@ -1500,7 +1476,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(fill0){ fill0.style.width = '0%'; fill0.style.background = 'transparent'; }
         continue;
       }
-      var ok = a <= 150;
+      var ok = a <= thresholds.aht;
+      var marker = arows[k].querySelector('.bmark');
+      if(marker) marker.style.left = Math.min(100, thresholds.aht / 3) + '%';
       var fill = fill0;
       if(fill){ fill.style.width = (a / 300 * 100).toFixed(2) + '%'; fill.style.background = ok ? 'var(--bar-ok)' : 'var(--bar-bad)'; }
       var bv = bv0;
@@ -1514,15 +1492,18 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var v3 = d.gca[b3];
       if(v3 === null || v3 === undefined || !isFinite(v3)) continue;
       if(weakest === null || v3 < d.gca[weakest]) weakest = b3;
-      if(v3 >= 100) at++;
+      if(v3 >= thresholds.gca) at++;
     }
     var erows = document.querySelectorAll('#keyHigh .erow');
     for(var m = 0; m < erows.length; m++){
       var name = label(erows[m].querySelector('.ename')), fig = erows[m].querySelector('.efig');
       if(!fig) continue;
       if(name.indexOf('weakest brand') >= 0) fig.textContent = weakest === null ? '\u2014' : weakest + ' ' + p2(d.gca[weakest]);
-      else if(name.indexOf('brands at or above') >= 0) fig.textContent = at + ' of 6';
-      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht) + ' vs target ' + AHT_TARGET + 's \u00b7 ' + Math.abs(d.aht - AHT_TARGET).toFixed(1) + 's ' + (d.aht > AHT_TARGET ? 'over' : 'under');
+      else if(name.indexOf('brands at or above') >= 0){
+        erows[m].querySelector('.ename').textContent = 'Brands at or above ' + thresholds.gca + '%';
+        fig.textContent = at + ' of 6';
+      }
+      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht) + ' vs target ' + thresholds.aht + 's \u00b7 ' + Math.abs(d.aht - thresholds.aht).toFixed(1) + 's ' + (d.aht > thresholds.aht ? 'over' : 'under');
     }
     /* time on the floor: his definitions */
     var floor = document.querySelectorAll('#timeFloor .brow');
@@ -1531,18 +1512,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     for(var f2 = 0; f2 < floor.length; f2++){
       var nm = label(floor[f2].querySelector('.bname'));
       var vv = nm.indexOf('occupancy') >= 0 ? occ : (nm.indexOf('utilization') >= 0 ? uti : null);
-      if(vv === null) continue;
       var bv2 = floor[f2].querySelector('.bval');
-      if(bv2) bv2.textContent = vv.toFixed(2) + '%';
+      if(bv2) bv2.textContent = vv == null ? '\u2014' : vv.toFixed(2) + '%';
       var bf = floor[f2].querySelector('.bfill');
-      if(bf) bf.style.width = vv.toFixed(2) + '%';
+      if(bf) bf.style.width = vv == null ? '0%' : vv.toFixed(2) + '%';
     }
     applyWorkforce(d.wf);
     applyOps(d.ops);
   }
 
   var LOADGEN = 0;
-  var READ_ON = false, READ_DONE = false;   /* a slow read is not a failed read */
   /* ---- no card shows a date anywhere: strip date text from every card, on every tab ---- */
   function scrubDates(){
     var RX = /\s*[\u00b7|]?\s*\d{1,2}\s*[\u2013-]\s*\d{1,2}\s+[A-Za-z]{3}(\s+\d{4})?/;
@@ -1567,31 +1546,56 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   document.addEventListener('click', function(){ setTimeout(function(){ try{ scrubDates(); }catch(e){} }, 400); });
 
-  function load(){
-    var gen = ++LOADGEN; READ_ON = true;
-    /* One table at a time. Firing seven at once against the pooler made every
-       request wait for the others, and a table that failed was replaced by an
-       empty list, which drew a partial page that looked like a full one. Now a
-       table that cannot be read fails the whole load, and the banner says so. */
-    var p = (async function(){
-      var res = [];
-      res.push(await get('daily_agent_metrics'));
-      res.push(await get('daily_whatsapp_metrics'));
-      res.push(await get('daily_queue_fte'));
-      res.push(await get('daily_brand_metrics'));
-      res.push(await get('daily_agent_brand_metrics'));
-      res.push(await get('daily_agent_workforce'));
-      res.push(await get('daily_op_metrics'));
-      return res;
-    })().then(function(res){
-      if(gen !== LOADGEN) return null;             /* a newer load already started: drop this one, it is not a failure */
-      if(!res[0].length) return false;
-      /* the whole month as it arrived, kept so a change of day repaints from
-         rows already in hand instead of reading the tables again */
-      window.__KFGRES = res.map(function(a){ return (a || []).slice(); });
-      return paintRes(res);
+  var RF_TABLES = ['workforce','action','operators','fte','perf','whatsapp','brand-aht'];
+  async function verifiedStatus(){
+    var r = await api('/rest/v1/kfg_pull_status?select=source,ran_at,ok,workbook_through,note&order=source');
+    if(!r.ok) throw new Error('Could not verify the latest workbook pull.');
+    var status = Object.create(null);
+    (await r.json()).forEach(function(row){ status[row.source] = row; });
+    ['rules','roster'].concat(RF_TABLES).forEach(function(source){
+      if(!status[source] || status[source].ok !== true) throw new Error('The latest workbook pull did not pass: ' + source + '.');
     });
-    return p.then(function(r){ READ_DONE = true; return r; }, function(e){ READ_DONE = true; throw e; });
+    var to = status.perf.workbook_through;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(to || '')) throw new Error('No verified period in the latest workbook pull.');
+    var values = DEFAULT_TARGETS, row = status.targets;
+    if(row){
+      if(row.ok !== true || row.workbook_through !== to) throw new Error('The dashboard targets have not been verified for this period.');
+      values = JSON.parse(row.note) || DEFAULT_TARGETS;
+      Object.keys(DEFAULT_TARGETS).forEach(function(key){
+        if(!Number.isFinite(values[key])) throw new Error('A dashboard target is missing: ' + key + '.');
+      });
+    }
+    return {to:to, ranAt:status.action.ran_at, status:status, targets:values};
+  }
+  async function load(){
+    var gen = ++LOADGEN;
+    if(window.__closeDaily) window.__closeDaily();
+    try{
+      // One verified period for all seven tables; no remembered dates and no calendar fallback.
+      var start = await verifiedStatus(), to = start.to;
+      var qs = '?select=*&metric_date=gte.' + to.slice(0, 8) + '01&metric_date=lte.' + to + '&order=id';
+      var tables = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
+                    'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
+      var res = [];
+      for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], qs));
+      if(!res[0].length) throw new Error('No agent rows returned for the verified period.');
+      var end = await verifiedStatus();
+      if(JSON.stringify(start.status) !== JSON.stringify(end.status)) throw new Error('The workbook pull changed while the dashboard was reading it.');
+      if(gen !== LOADGEN) return null;
+      PULL_AT = end.ranAt;
+      thresholds = end.targets;
+      window.__KFG_DATA_TO = to;
+      document.documentElement.removeAttribute('data-level-live');
+      window.__KFGRES = res.map(function(a){ return a.slice(); });
+      var painted = paintRes(res);
+      if(window.__levelReload) window.__levelReload(window.__KFGRES);
+      return painted;
+    }catch(e){
+      if(gen !== LOADGEN) return null;
+      window.__LOADERR = String(e);
+      dataUnavailable();
+      return false;
+    }
   }
   /* One paint of every project panel from rows in hand. load() passes fresh
      rows; the day picker passes the copy kept from the last read, which is why
@@ -1625,31 +1629,25 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var d = compute(res[0], res[1], res[2], res[3], res[4]);
       d.wf = computeWorkforce(res[5] || []);
       d.ops = computeOps(res[6] || []);
-      if(window.__stopCount) window.__stopCount();
       apply(d);
       renderDerived(d, res);
       window.__liveOk = true;
       try{ var bk = document.getElementById('kfgBoot'); if(bk) bk.className = 'gone'; }catch(e){}
       window.__kfgData = d;
+      window.KFG_ROWS = res;            /* every panel reads these same rows */
       try{ document.dispatchEvent(new Event('kfg-data')); }catch(e){}
       window.__liveAt = new Date().toISOString();
       document.documentElement.setAttribute('data-live', 'on');
       clearWarn();
-      try{ freshness(res); }catch(e){}
-      LAST_ROWS = res;
-      window.KFG_ROWS = res;            /* the same rows every panel and spark draws from */
       stampData();
       try{ scrubDates(); }catch(e){}
       return true;
   }
   window.__repaint = function(){
+    if(document.documentElement.getAttribute('data-live') !== 'on') return false;
     var base = window.__KFGRES || [];
     return paintRes(base.map(function(a){ return (a || []).slice(); }));
   };
-  function clock(iso){
-    var d = new Date(iso);
-    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-  }
   /* same clock, but it names the day when the time is not from today, so a label can
      never read as a future time */
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1681,23 +1679,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     b.style.opacity = on ? '.55' : '';
     b.textContent = on ? '\u21bb Updating\u2026' : '\u21bb Refresh';
   }
-  /* the stamp follows the data itself: the newest created_at across the rows this page
-     actually loaded (every table is read with select=*), never a separate log row.
-     If the rows carry no such column the caller falls back to the read time. */
-  var LAST_ROWS = null;
-  /* the pull log is the only record that a pull ran. Read its newest row once, keep
-     it, and let the header say "pull last ran" from that row alone. */
-  var PULL_AT = null, PULL_ASKED = false;
-  function pullRan(cb){
-    if(PULL_ASKED){ if(cb) cb(); return; }
-    PULL_ASKED = true;
-    fetch(U + '/rest/v1/kfg_pull_log?select=ran_at,ok&source=eq.action&order=id.desc&limit=1',
-          { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(j){ if(j && j[0]) PULL_AT = j[0].ran_at; })
-      .catch(function(){ /* the header then says it could not be read */ })
-      .then(function(){ if(cb) cb(); });
-  }
+  var PULL_AT = null;
   function stampData(){
     /* the header carries two facts: when the pull last ran, and the newest day the
        figures themselves cover, so nobody reads stale numbers as current. */
@@ -1714,9 +1696,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     rfBusy = true;
     busy(true);
     stamp('Reading the latest numbers\u2026');
-    return load().then(function(){ stampData(); })
-      .catch(function(){ stamp('Could not read the numbers', 'bad'); warnSnapshot(); })
-      .then(function(){ rfBusy = false; busy(false); rfLabel(); });
+    return load().then(function(){ rfBusy = false; busy(false); rfLabel(); });
   }
   function rfLabel(){
     var b = document.getElementById('refresh');
@@ -1741,28 +1721,26 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      order every run. So the pull is over when every table has reported since the
      press: waiting on one source (the agent table, which now runs second) cleared
      the button while four tables were still writing. */
-  var RF_TABLES = ['workforce','action','operators','fte','perf','whatsapp','brand-aht'];
   function newestLog(){
     return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note,source&order=id.desc&limit=1',
-                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+                 { cache: 'no-store', headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
       .then(function(r){ return r.ok ? r.json() : []; })
       .then(function(j){ return (j && j[0]) ? j[0] : null; })
       .catch(function(){ return null; });
   }
   function pullRows(base){
     return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok,note,source&id=gt.' + Number(base) + '&order=id.desc&limit=40',
-                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+                 { cache: 'no-store', headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
       .then(function(r){ return r.ok ? r.json() : []; })
       .catch(function(){ return []; });
   }
   function rfDone(row, bad){
     var ok = !bad;
-    if(row && row.ran_at){ PULL_AT = row.ran_at; PULL_ASKED = true; }
     rfEnd();
     stamp('Pull finished \u00b7 ' + (ok ? 'every table written' : 'a table failed its gate') + ' ' +
           whenLabel(row && row.ran_at ? row.ran_at : new Date().toISOString()),
           ok ? '' : 'bad');
-    reread();
+    if(ok) reread(); else dataUnavailable();
   }
   function rfPoll(base){
     var deadline = Date.now() + RF_WAIT;
@@ -1782,6 +1760,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(Date.now() > deadline){
           clearInterval(rfTimer);
           rfEnd();
+          dataUnavailable();
           stamp('Pull started but ' + missing.length + ' of ' + RF_TABLES.length +
                 ' tables never reported (' + missing.join(', ') + ') \u00b7 check the run', 'warn');
           return;
@@ -1809,6 +1788,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           rfPoll(base);
         } else {
           rfEnd();
+          if(!j || j.reason !== 'cooldown') dataUnavailable();
           stamp(j && j.reason === 'cooldown'
                 ? 'A pull ran less than a minute ago \u00b7 nothing started'
                 : 'Could not start the pull \u00b7 nothing was fetched', 'warn');
@@ -1816,6 +1796,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       });
     }).catch(function(){
       rfEnd();
+      dataUnavailable();
       stamp('Could not reach the database to start the pull', 'bad');
     });
   }
@@ -1824,92 +1805,31 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   setInterval(rfLabel, 1000);
   rfLabel();
   window.KFG_REREAD = reread;
-  /* ---- if the tables cannot be read, say so instead of letting the baked
-          snapshot pass for the current pull ---- */
-  function bootDone(){ try{ var bk = document.getElementById('kfgBoot'); if(bk) bk.className = 'gone'; }catch(e){} }
-  setTimeout(bootDone, 90000);   /* never leave the mask up if a read hangs */
-  function warnSnapshot(){
+  function bootDone(){ document.getElementById('kfgBoot').className = 'gone'; }
+  setTimeout(function(){ if(!window.__liveOk) dataUnavailable(); }, 90000);
+  function dataUnavailable(){
+    var root = document.documentElement;
+    root.removeAttribute('data-live');
+    root.removeAttribute('data-level-live');
+    window.__liveOk = false;
+    window.__levelOk = false;
+    window.KFG_ROWS = window.__KFGRES = window.__KFG_FULLMETRICS = window.__kfgData = null;
+    window.__KFG_DATA_TO = null;
+    window.__KFG_DAYS_AVAIL = [];
+    if(window.__closeDaily) window.__closeDaily();
     bootDone();
     var b = document.getElementById('banner'), t = document.getElementById('bannerText');
-    if(!b || !t) return;
-    t.textContent = 'Could not read the live tables. What is on this page is the saved snapshot, not the current pull.';
+    t.textContent = 'Dashboard not live. The latest workbook pull could not be verified. Figures are hidden until it can be verified.';
     b.style.display = '';
-    stamp('Not read from the tables', 'bad');
+    stamp('Not live', 'bad');
   }
-  function clearWarn(){
-    var b = document.getElementById('banner');
-    if(b) b.style.display = 'none';
-  }
-  /* ---- how current these figures are. The pull publishes, per table, when it last
-          ran, whether it passed its own gate, and the newest day the workbook itself
-          carries. A page that is behind the workbook says so; a pull that failed is
-          named on the page, not left in a log. ---- */
+  function clearWarn(){ document.getElementById('banner').style.display = 'none'; }
   function dayLabel(iso){
-    if(!iso) return '';
     var p = String(iso).slice(0, 10).split('-');
-    if(p.length < 3) return String(iso);
     return Number(p[2]) + ' ' + MON[Number(p[1]) - 1];
   }
-  function freshness(res){
-    var rows = res || [], pageMax = '';
-    for(var i = 0; i < rows.length; i++){
-      var rr = rows[i] || [];
-      for(var j = 0; j < rr.length; j++){
-        var dd = rr[j] && (rr[j].metric_date || rr[j].day_date);
-        if(dd && String(dd) > pageMax) pageMax = String(dd).slice(0, 10);
-      }
-    }
-    window.__KFG_DATA_TO = pageMax || null;
-    stampData();
-    return fetch(U + '/rest/v1/kfg_pull_status?select=source,ran_at,ok,workbook_through,note',
-                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(st){
-        if(!st || !st.length) return;
-        var through = '', lastOk = null, lastFail = null, failRow = null;
-        for(var i = 0; i < st.length; i++){
-          var s = st[i];
-          if(s.workbook_through && String(s.workbook_through) > through) through = String(s.workbook_through).slice(0, 10);
-          if(s.ok === true && (!lastOk || s.ran_at > lastOk)) lastOk = s.ran_at;
-          if(s.ok === false && (!lastFail || s.ran_at > lastFail)){ lastFail = s.ran_at; failRow = s; }
-        }
-        var b = document.getElementById('banner'), t = document.getElementById('bannerText');
-        if(!b || !t) return;
-        /* a day filter narrows what the page shows; it is not a data gap, so it
-           must never be reported as one, and the newest day the page holds only
-           ever moves forward as pulls land */
-        var filtered = !!(window.KFG_DAYS && window.KFG_DAYS.size);
-        var prevTo = window.__KFG_DATA_TO;
-        if(prevTo && String(prevTo) > pageMax) pageMax = String(prevTo);
-        if(through && pageMax && pageMax < through && !filtered){
-          t.textContent = 'The workbook carries data to ' + dayLabel(through) + '; these figures stop at ' +
-                          dayLabel(pageMax) + '. The last pull did not write the newer days.';
-          b.style.display = '';
-          stamp('Behind the workbook \u00b7 figures to ' + dayLabel(pageMax), 'bad');
-        } else if(!filtered && lastFail && (!lastOk || lastFail > lastOk)){
-          t.textContent = 'The last pull failed' + (failRow && failRow.note ? ': ' + failRow.note : '') +
-                          '. These figures are from ' + (lastOk ? whenLabel(lastOk) : 'an earlier pull') + '.';
-          b.style.display = '';
-          stamp('Last pull failed \u00b7 figures from ' + (lastOk ? whenLabel(lastOk) : 'earlier'), 'bad');
-        }
-      })
-      .catch(function(){});
-  }
-
-  pullRan(stampData);
-  boot.then(function(){
-    if(!S || !S.access_token){ location.replace('index.html'); return; }
-    load().then(function(read){ if(read === false) warnSnapshot(); })
-        .catch(function(e){ window.__LOADERR = (e && (e.stack || e.message)) || String(e); warnSnapshot(); });
-  });
-  /* On a phone the seven tables can take twenty seconds or more. A read still in
-     flight is not a failure: only a read that has finished without live numbers, or
-     one that never started, may put the failure state on the page. */
-  setTimeout(function(){
-    if(window.__liveOk === true) return;
-    if(READ_ON && !READ_DONE){ stamp('Reading the tables\u2026'); return; }
-    if(!READ_ON) warnSnapshot();
-  }, 20000);
+  window.addEventListener('offline', dataUnavailable);
+  boot.then(load);
   /* ---- the page follows the pull by itself: a new row in the pull log means the
      tables were just written, so read the numbers again and move the header.
      One tiny read a minute; no click, no reload of the page. ---- */
@@ -1917,7 +1837,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var lastId = null, timer = null;
     function newest(){
       return fetch(U + '/rest/v1/kfg_pull_log?select=id,ran_at,ok&order=id.desc&limit=1',
-                   { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
+                   { cache: 'no-store', headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
         .then(function(r){ return r.ok ? r.json() : []; })
         .then(function(j){ return (j && j[0]) ? j[0] : null; })
         .catch(function(){ return null; });
@@ -1926,18 +1846,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(timer) return;                       /* one reload per burst of import rows */
       timer = setTimeout(function(){
         timer = null;
-        load().then(function(){ PULL_ASKED = false; pullRan(stampData); })
-            .catch(function(){ warnSnapshot(); });
-        if(window.__levelReload) window.__levelReload();
+        if(!rfBusy) load();
       }, 15000);                              /* let the run finish writing its tables */
     }
     newest().then(function(row){ if(row) lastId = Number(row.id); });
     setInterval(function(){
       newest().then(function(row){
-        if(!row) return;
+        if(!row){ if(window.__liveOk) dataUnavailable(); return; }
         var id = Number(row.id);
         if(lastId === null){ lastId = id; return; }
-        if(id > lastId){ lastId = id; again(); }
+        if(id > lastId || !window.__liveOk){ lastId = id; again(); }
       });
     }, 60000);
   })();
@@ -1950,24 +1868,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 (function(){
   var U = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
   var K = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
-  /* the window follows the pull: the month of the newest row written */
-  var D1 = null, D2 = null, WIN = null;
-  function windowQS(){
-    if(WIN) return Promise.resolve(WIN);
-    return fetch(U + '/rest/v1/daily_agent_metrics?select=metric_date&order=metric_date.desc&limit=1',
-                 { headers: { apikey: K, Authorization: 'Bearer ' + S.access_token } })
-      .then(function(r){ return r.ok ? r.json() : []; })
-      .then(function(j){
-        var max = '';
-        for(var i = 0; i < j.length; i++){ var d = j[i] && j[i].metric_date; if(d && d > max) max = d; }
-        if(!max) max = '2026-12-15';
-        D1 = max.slice(0, 8) + '01'; D2 = max;
-        WIN = '?select=*&metric_date=gte.' + D1 + '&metric_date=lte.' + D2 + '&order=id';
-        return WIN;
-      })
-      .catch(function(){ D1 = '2026-12-01'; D2 = '2026-12-15';
-                         WIN = '?select=*&metric_date=gte.' + D1 + '&metric_date=lte.' + D2 + '&order=id'; return WIN; });
-  }
   var http = location.protocol === 'http:' || location.protocol === 'https:';
   if(!http) return;
   var S = null;
@@ -1979,7 +1879,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var h = { apikey: K, Authorization: 'Bearer ' + (window.__kfgToken ? window.__kfgToken() : S.access_token) };
       if(off) h.Range = off + '-' + (off + 999);
       var f = window.KFG_FETCHT || fetch;
-      return f(U + path, { headers: h });
+      return f(U + path, { headers: h, cache: 'no-store' });
     }
     return call().then(function(r){
       if(r.status !== 401 || !window.__kfgRefresh) return r;
@@ -1988,7 +1888,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   async function get(table, qs){
     var rows = [], off = 0;
-    if(qs === undefined) qs = await windowQS();
     for(var i = 0; i < 40; i++){
       var r = await api('/rest/v1/' + table + qs, off);
       if(!r.ok) throw new Error(table + ' ' + r.status);
@@ -2008,7 +1907,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   /* ---- the tree, straight from the database ---- */
   var agents = [], byId = {}, kids = {}, ams = [], tls = [];
-  var metrics = [], workforce = [], brandAht = [], gcaRows = [], amRows = [], ops = [];
+  var metrics = [], workforce = [], brandAht = [], amRows = [], ops = [];
 
   function buildTree(){
     byId = {};
@@ -2146,7 +2045,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   /* one brand chip, the same in the card and in the table: green at or above
      the 100% target, red below it */
   function gcaChip(k, v){
-    var ok = v >= 100;
+    var ok = v >= window.KFG_TARGET('gca');
     return '<span class="gchip" style="border:1px solid ' + (ok ? '#bfe8d2' : '#f6cfc7')
       + ';background:' + (ok ? '#e6f7ee' : '#fdecea') + ';color:' + (ok ? '#137a4f' : '#a8321f') + '">'
       + brandName(k) + ' ' + p2(v) + '</span>';
@@ -2164,8 +2063,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(f) f.textContent = d.people + (d.people === 1 ? ' agent' : ' agents');
       } else if(lab.indexOf('aht') >= 0){
         v.innerHTML = d.aht === null ? '\u2014'
-          : '<span style="color:' + (d.aht > 150 ? 'var(--bad)' : 'var(--ok)') + ';font-weight:600">' + s1(d.aht) + '</span>';
-        if(f) f.textContent = 'Target 150s';
+          : '<span style="color:' + (d.aht > window.KFG_TARGET('aht') ? 'var(--bad)' : 'var(--ok)') + ';font-weight:600">' + s1(d.aht) + '</span>';
+        if(f) f.textContent = 'Target ' + window.KFG_TARGET('aht') + 's';
       } else if(lab.indexOf('adherence') >= 0){
         v.textContent = d.adherence === null ? '\u2014' : p2(d.adherence);
       } else if(lab.indexOf('conformance') >= 0){
@@ -2178,7 +2077,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
             + gk.map(function(k){ return gcaChip(k, gb[k]); }).join('') + '</span>'
           : '<span class="naText">not attributed</span>';
         v.innerHTML = chips;
-        if(f) f.textContent = gk.length ? 'Target 100% per brand' : 'no agent column for these orders';
+        if(f) f.textContent = gk.length ? 'Target ' + window.KFG_TARGET('gca') + '% per brand' : 'no agent column for these orders';
       } else if(lab.indexOf('absence') >= 0){
         v.textContent = String(d.absence);
       }
@@ -2203,7 +2102,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(!keys.length) return '<span class="chip na">\u2014</span>';
     return keys.map(function(k){
       var v = obj[k];
-      return '<span class="chip ' + (v <= 150 ? 'ok' : 'bad') + '">' + k + ' ' + v.toFixed(1) + 's</span>';
+      return '<span class="chip ' + (v <= window.KFG_TARGET('aht') ? 'ok' : 'bad') + '">' + k + ' ' + v.toFixed(1) + 's</span>';
     }).join(' ');
   }
 
@@ -2259,7 +2158,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(!keys.length) return '<span class="chip na">not attributed</span>';
     return keys.map(function(k){
       var v = obj[k];
-      return '<span class="chip ' + (v >= 100 ? 'ok' : 'bad') + '">' + brandName(k) + ' ' + v.toFixed(2) + '%</span>';
+      return '<span class="chip ' + (v >= window.KFG_TARGET('gca') ? 'ok' : 'bad') + '">' + brandName(k) + ' ' + v.toFixed(2) + '%</span>';
     }).join(' ');
   }
   function gcaPanel(elId, ids){
@@ -2457,35 +2356,35 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     paintTl();
     if(agentPick && agentPick.value) paintAgent(agentPick.value);
   }
-  function reloadLevels(){
+  var levelGen = 0;
+  function reloadLevels(rows){
+    var gen = ++levelGen;
     return (async function(){
-      var res = [];
-      res.push(await get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500'));
-      res.push(await get('daily_agent_metrics'));
-      res.push(await get('daily_agent_workforce'));
-      res.push(await get('daily_agent_brand_metrics'));
-      res.push(await get('agent_gca', '?select=login_id,brand,orders,gca_pct&limit=2000'));
-      res.push(await get('account_managers', '?select=id,name,code&limit=200'));
-      res.push(await get('daily_op_metrics'));
-      return res;
-    })().then(function(res){
-      agents = res[0];
-      ALL.metrics = res[1]; ALL.workforce = res[2]; ALL.brandAht = res[3] || [];
-      gcaRows = res[4] || [];
-      amRows = res[5] || [];
-      ALL.ops = res[6] || [];
+      var people = await get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500');
+      var managers = await get('account_managers', '?select=id,name,code&limit=200');
+      if(gen !== levelGen || rows !== window.__KFGRES) return false;
+      agents = people;
+      amRows = managers;
+      ALL.metrics = rows[0]; ALL.workforce = rows[5]; ALL.brandAht = rows[4]; ALL.ops = rows[6];
       applyDays();
       buildTree();
       if(!wired){ wire(); wired = true; }   /* bind the pickers once; a reload must not double-bind them */
-      window.__levelOk = true;
       paintLevels();
+      window.__levelOk = true;
+      document.documentElement.setAttribute('data-level-live', 'on');
       return true;
-    }).catch(function(e){ window.__levelErr = String(e); return false; });
+    })().catch(function(e){
+      if(gen === levelGen){
+        window.__levelErr = String(e);
+        window.__levelOk = false;
+        document.documentElement.removeAttribute('data-level-live');
+      }
+      return false;
+    });
   }
   window.__levelReload = reloadLevels;
   /* the day filter narrows these tabs from the rows already in hand */
   window.__levelRedraw = function(){ applyDays(); paintLevels(); };
-  reloadLevels();
 })();
 
 </script>
@@ -2579,7 +2478,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     function call(){
       var s2 = sess() || s;
       var cut = null, ctl = null;
-      var opts = { headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } };
+      var opts = { cache: 'no-store', headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } };
       if(window.AbortController){
         ctl = new AbortController();
         opts.signal = ctl.signal;
@@ -2767,7 +2666,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     function ask(){
       var s2 = sess() || s;
       return fetch(RU + '/rest/v1/wbr_deck?select=html,md5,built_at&id=eq.2',
-                   { headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } });
+                   { cache: 'no-store', headers: { apikey: RK, Authorization: 'Bearer ' + s2.access_token } });
     }
     ask().then(function(r){
       if(r.status !== 401 || !window.__kfgRefresh) return r;
@@ -2931,14 +2830,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 .dapb{margin-top:14px;padding:10px 12px;border-radius:10px;background:#f7f9fd;border:1px solid #e7edf6;font-size:11px;font-weight:700;color:#5a6a80;line-height:1.6}
 .dapb b{color:#16233a}
 </style><style>.dt td.dord{color:#243b55}</style>
-<style>.card.kpi{position:relative}.khead .ico svg{display:block}.waico{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.95}.qcell .qline{display:flex;align-items:center;justify-content:center;gap:6px}.fmet{font-size:8px;font-weight:800;letter-spacing:.07em;color:#137a4f;background:#e6f7ee;border:1px solid #bfe8d2;border-radius:999px;padding:2px 6px}.fmet.miss{color:#a8321f;background:#fdecea;border-color:#f6cfc7}.frail{height:5px;border-radius:3px;background:#efe7d7;margin:6px 0 2px;overflow:hidden}.frail i{display:block;height:100%;border-radius:3px;background:#2f8f5b}.db{margin-left:8px;border:1px solid #e6dcc6;background:#fffdf7;color:#7a6a4c;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:7px;cursor:pointer;vertical-align:2px}.db:hover{background:#f6efdf;color:#4a3f2c}.dwrap{display:flex;align-items:center;gap:18px;padding:6px 0 2px}.dsvg{flex:0 0 196px}.dlegend{flex:1;min-width:0}.dlrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#4a4034;font-weight:600;padding:5px 0}.dldot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}.dlname{flex:1}.dlnum{color:#8a7f6d;font-weight:700;margin-right:10px}.dlshare{font-weight:800;color:#241c12}.eik{position:relative;overflow:hidden;background:transparent;border:none;border-radius:12px;padding:2px 0 6px}.erow{position:relative;z-index:2;display:grid;grid-template-columns:1fr 34px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #f0e7d5}.erow:last-of-type{border-bottom:none}.eipill{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:999px}.eipill.crit{background:#fdecea;color:#c0331f;border:1px solid #f6cfc7}.eipill.attn{background:#fdf3e3;color:#b8720e;border:1px solid #f3ddb8}.ename{font-size:11px;font-weight:800;color:#4a4034;margin-top:4px}.efig{font-size:23px;font-weight:800;color:#241c12;margin-top:2px;letter-spacing:-.02em}.erow:nth-of-type(1) .efig{color:#c0331f}.erow:nth-of-type(2) .efig,.erow:nth-of-type(3) .efig{color:#b8720e}.eiwave{position:absolute;left:0;bottom:0;width:100%;height:40px;z-index:1;pointer-events:none;display:block}section.card,.card{border-radius:14px !important;border:1px solid #efe7d7 !important;background:#fff !important;box-shadow:0 1px 2px #3a2f1410 !important;padding:14px 16px !important}section.card>.hd,.card>.hd{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 12px !important;padding:0 !important;border:0 !important;text-align:left}.cih2{flex:0 0 15px;width:15px;height:15px;display:flex;align-items:center;justify-content:center}.cih2 svg{width:15px;height:15px;fill:none;stroke:#b08a2e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}section.card>.hd h3,.card>.hd h3{font-size:12.5px !important;font-weight:800 !important;letter-spacing:.02em;margin:0 !important;line-height:1.2;text-align:left}.wrow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #f2ead9}.wrow:last-child{border-bottom:none}.wname{font-size:11.5px;font-weight:800;color:#4a4034}.wval{font-size:17px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wtar{font-size:10px;font-weight:700;color:#a99c88;min-width:58px;text-align:right}.kval,.qv,.bval,.efig,.kn{font-variant-numeric:tabular-nums}.hd .db{margin-left:auto}[style*="align-items:start"]{align-items:stretch !important}[style*="grid-template-columns:1fr 1fr"]>section.card,[style*="minmax(0,1fr) minmax(0,1fr)"]>section.card,[style*="repeat(3,minmax(0,1fr))"]>section.card{height:100%;box-sizing:border-box}[style*="repeat(3,minmax(0,1fr))"] .wname{font-size:10.5px}[style*="repeat(3,minmax(0,1fr))"] .wval{font-size:15px}[style*="repeat(3,minmax(0,1fr))"] .wtar{min-width:0;white-space:nowrap}[style*="repeat(3,minmax(0,1fr))"] .bname{font-size:11px}[style*="repeat(3,minmax(0,1fr))"] .opline span{font-size:11px}section.card.eqcard{align-self:start;min-height:244px;box-sizing:border-box}.grid2{grid-template-columns:264px minmax(0,1fr) !important;align-items:stretch !important}.grid2>.col{display:flex;flex-direction:column}.grid2>.col:first-child{justify-content:space-between;gap:0 !important}.grid2>.col:first-child>*{margin:0 !important;flex:0 0 auto !important}section.card:has(#ahtBrand){display:flex;flex-direction:column}section.card:has(#gca){display:flex;flex-direction:column}#gca{margin-top:18px;flex:1 1 auto;min-height:0}#gca .gplot{position:relative;flex:0 0 auto;height:216px;display:flex;align-items:flex-end;justify-content:space-around;border-bottom:1px solid #e6dcc6}#gca .gplot::before{content:"";position:absolute;left:0;right:0;bottom:50%;border-top:1.4px dashed #b9a06a}#gca .gcol{position:relative;flex:0 0 40px;height:216px;display:flex;align-items:flex-end;justify-content:center}#gca .gcol i{display:block;width:40px;border-radius:3px}#gca .gval{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}#gca .gaxis{display:flex;justify-content:space-around;padding-top:6px}#gca .gaxis span{flex:0 0 40px;text-align:center;font-size:11px;font-weight:800;color:#4a4034;line-height:16px;white-space:nowrap}#ahtBrand{padding-bottom:22px}#trend .twrap{display:flex;gap:12px;align-items:stretch}#trend .tleft{flex:1 1 auto;min-width:0}#trend .tstats{flex:0 0 118px;display:flex;flex-direction:column;justify-content:center;gap:8px}#trend .tstat{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff}#trend .tstat-l{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700}#trend .tstat b{display:block;font-size:16px;margin-top:2px;letter-spacing:-.2px}#trend .tstat-d{display:block;font-size:9.5px;color:var(--ink3);margin-top:1px}#trend .tlegend{display:flex;gap:12px;justify-content:flex-end;font-size:9.5px;color:var(--ink2);margin-bottom:1px}#trend .tlegend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}#trend .tlegend .tl-a i{background:var(--acc)}#trend .tlegend .tl-t i{width:15px;height:0;border-radius:0;border-top:1.5px dashed #b9a06a}.brandlogos{display:flex;align-items:center;gap:14px}.lgplate{display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;height:auto;box-sizing:border-box;flex:0 0 auto}.lgplate img{display:block;height:22px;width:auto;max-width:none;object-fit:contain}.branddiv{width:1px;height:22px;background:var(--line);margin:0 2px}#ahtBrand{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:0}#ahtBrand .brow{padding:0;height:36px;grid-template-columns:88px 1fr 66px}#ahtBrand .btrack{height:18px;border-radius:6px}#ahtBrand .bfill{border-radius:6px;z-index:1}#ahtBrand .bname{font-size:12.5px;white-space:nowrap}#ahtBrand .bval{font-size:14px}#ahtBrand{position:relative;margin-top:18px}#ahtBrand .bmark{display:none}#ahtBrand::before{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(88px + 10px + (100% - 174px)/2);width:0;border-left:1.4px dashed #b9a06a;z-index:0}.grid2>.col:first-child>section.card{flex:1 1 auto;display:flex;flex-direction:column}.grid2>.col:first-child .eik{flex:0 0 auto}.dlegend .dlrow{padding:3px 0}.eipill.good{background:#e6f7ee;color:#137a4f;border:1px solid #bfe8d2}.eipill.ctx{background:#f3eee2;color:#7a6a4c;border:1px solid #e6dcc6}.dsvg{flex:0 0 176px}.dsvg svg{width:176px;height:176px}.grid2{grid-template-columns:minmax(0,1fr) !important}#ahtBrand{height:216px !important;padding-top:21px !important;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}#ahtBrand .brow{height:18px !important;padding:0 !important}.topgrid{display:grid;grid-template-columns:264px minmax(0,1fr);gap:13px;align-items:stretch;margin-bottom:13px}.toprail{display:flex;flex-direction:column;min-width:0}.toprail>section.card{height:100%;box-sizing:border-box;display:flex;flex-direction:column}.toprail #keyHigh{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 34px !important}.topmain{min-width:0;display:flex;flex-direction:column;justify-content:space-between}.topmain>*{margin-top:0 !important}.toprail #keyHigh .erow{padding:3px 0}.toprail #keyHigh .efig{font-size:17.5px}.toprail #keyHigh .ename{font-size:10px;margin-top:1px}.toprail #keyHigh .eipill{font-size:7.5px;padding:1px 6px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.wf1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 4px}.wf1cell{display:flex;flex-direction:column;gap:3px;min-width:0}.wf1name{font-size:10.5px;font-weight:800;color:#4a4034;letter-spacing:.01em}.wf1val{font-size:19px;font-weight:800;color:#241c12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wf1tgt{align-self:flex-start;font-size:8.5px;font-weight:800;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:1px 6px}.wf1 .wspark{width:100%;height:30px;margin-top:3px}.wf2{display:flex;flex-direction:column;padding:4px 0 0}.wf2row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px dashed #f2ead9}.wf2row:last-child{border-bottom:0}.wf2l{display:flex;align-items:baseline;gap:9px;min-width:0}.wf2name{font-size:11px;font-weight:800;color:#4a4034}.wf2l b{font-size:15px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wf2tgt{font-size:9px;font-weight:700;color:#a99c88;white-space:nowrap}.wf2 .wspark{width:150px;height:26px}.wf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 2px;justify-items:center}.wf3cell{display:flex;flex-direction:column;align-items:center;gap:2px}.wf3name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px}.wf3tgt{font-size:9px;font-weight:700;color:#a99c88}.opA{display:flex;align-items:center;gap:14px;padding:2px 0 0}.opAdonut{flex:0 0 128px}.opAlegend{flex:1 1 auto;min-width:0}.opArow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:11.5px;color:#4a4034;font-weight:700}.opArow .opAname{flex:1 1 auto;font-weight:800}.opArow b{font-size:13px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opArow .opApct{font-size:10.5px;color:#8a7f6d;font-weight:800;min-width:38px;text-align:right}.opAline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0 0;border-top:1px dashed #f0e7d5;margin-top:5px;font-size:11px;color:#4a4034;font-weight:700}.opAline b{font-size:13.5px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opAline b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.opB{display:flex;flex-direction:column;gap:9px;padding:6px 0 2px}.opBrow{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:10px}.opBname{font-size:11.5px;font-weight:800;color:#4a4034}.opBbar{height:10px;border-radius:5px;background:#f2ead9;overflow:hidden}.opBfill{height:100%;border-radius:5px}.opBval{font-size:13.5px;font-weight:800;color:#241c12;text-align:right;font-variant-numeric:tabular-nums}.opBcost{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed #f0e7d5;padding-top:8px;margin-top:2px;font-size:11.5px;font-weight:800;color:#4a4034}.opBcost b{font-size:14px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opBcost b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.row3 .wrow{display:grid;grid-template-columns:1fr 96px auto auto auto;align-items:center;gap:10px;padding:9px 0}.row3 .wspark{width:96px;height:26px;display:block}.row3 .wrow .wval{text-align:right}.row3 .wrow .wtar{min-width:0;text-align:right;white-space:nowrap}.row3>section.card,.row3>div.kpis>section.card{height:100%;box-sizing:border-box}.row3 section.card:has(#timeFloor){display:flex;flex-direction:column}.row3 #timeFloor{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}.row3>#opkpis{display:contents}.row3 #opkpis>*{grid-column:auto !important}.eqcard{align-self:stretch !important;width:100%}.card.kpi .khead{display:flex;align-items:center;gap:6px}.card.kpi .khead .db{margin-left:auto;font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0}.dpan table.dt2{width:100%}.tbl.tblwide th,.tbl.tblwide td{white-space:nowrap;padding:6px 7px !important}.tbl.tblwide thead th{text-align:center !important;font-weight:800 !important;color:#241c12 !important;font-size:10px !important;letter-spacing:.03em;vertical-align:middle;white-space:normal !important;line-height:1.15;border-bottom:1.5px solid #ddd0b4 !important}.gchip{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;margin:1px 3px 1px 0;white-space:nowrap;line-height:1.35}#akpis .khead,#tkpis .khead,#gkpis .khead{font-size:10.5px !important;font-weight:800 !important;color:#3f3220 !important;letter-spacing:.05em}.tbl.tblwide tbody td{text-align:right !important;font-size:11.5px}.tbl.tblwide tbody td.pname{text-align:left !important;font-weight:700;color:#241c12}.tbl.tblwide tbody td.gcell{text-align:left !important;font-size:9.5px;line-height:1.5;white-space:normal !important}.tbl.tblwide .gchip{font-size:9px;padding:1px 4px;margin:1px 2px 1px 0}.tbl.tblwide td.gcell .gb i{font-style:normal;color:#8a7f6d;font-weight:800;font-size:8.5px;margin-right:2px}.tbl.tblwide td.gcell .gna{color:#a99c88}.tbl.tblwide th:nth-child(2),.tbl.tblwide td:nth-child(2){min-width:62px !important}.tbl.tblwide td.gcell{white-space:normal;min-width:330px}.tbl.tblwide .chip{display:inline-block;margin:1px 2px}.tbl.tblwide td.pname{font-weight:700;color:#241c12}.tbl.tblwide td.r{font-variant-numeric:tabular-nums}</style><style>.row3 section.card:has(.wf4){display:flex;flex-direction:column;min-height:191px}.wf4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 auto;align-items:center;justify-items:center;padding:0}.g4cell{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}.g4svg{width:100%;max-width:132px;height:auto;display:block}.g4name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px;text-align:center}.g4tgt{font-size:8.5px;font-weight:800;color:#a99c88;margin-top:1px}</style><style>.opBrow{grid-template-columns:150px 1fr 34px 34px !important}.opBpct{font-size:10.5px;font-weight:800;color:#8a7f6d;text-align:right;font-variant-numeric:tabular-nums}</style><style>.erow:nth-of-type(3) .efig,.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.row3 .hd .db{font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0;min-width:72px;text-align:center}</style>
+<style>.card.kpi{position:relative}.khead .ico svg{display:block}.waico{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.95}.qcell .qline{display:flex;align-items:center;justify-content:center;gap:6px}.fmet{font-size:8px;font-weight:800;letter-spacing:.07em;color:#137a4f;background:#e6f7ee;border:1px solid #bfe8d2;border-radius:999px;padding:2px 6px}.fmet.miss{color:#a8321f;background:#fdecea;border-color:#f6cfc7}.frail{height:5px;border-radius:3px;background:#efe7d7;margin:6px 0 2px;overflow:hidden}.frail i{display:block;height:100%;border-radius:3px;background:#2f8f5b}.db{margin-left:8px;border:1px solid #e6dcc6;background:#fffdf7;color:#7a6a4c;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:7px;cursor:pointer;vertical-align:2px}.db:hover{background:#f6efdf;color:#4a3f2c}.dwrap{display:flex;align-items:center;gap:18px;padding:6px 0 2px}.dsvg{flex:0 0 196px}.dlegend{flex:1;min-width:0}.dlrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#4a4034;font-weight:600;padding:5px 0}.dldot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}.dlname{flex:1}.dlnum{color:#8a7f6d;font-weight:700;margin-right:10px}.dlshare{font-weight:800;color:#241c12}.eik{position:relative;overflow:hidden;background:transparent;border:none;border-radius:12px;padding:2px 0 6px}.erow{position:relative;z-index:2;display:grid;grid-template-columns:1fr 34px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #f0e7d5}.erow:last-of-type{border-bottom:none}.eipill{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:999px}.eipill.crit{background:#fdecea;color:#c0331f;border:1px solid #f6cfc7}.eipill.attn{background:#fdf3e3;color:#b8720e;border:1px solid #f3ddb8}.ename{font-size:11px;font-weight:800;color:#4a4034;margin-top:4px}.efig{font-size:23px;font-weight:800;color:#241c12;margin-top:2px;letter-spacing:-.02em}.erow:nth-of-type(1) .efig{color:#c0331f}.erow:nth-of-type(2) .efig,.erow:nth-of-type(3) .efig{color:#b8720e}.eiwave{position:absolute;left:0;bottom:0;width:100%;height:40px;z-index:1;pointer-events:none;display:block}section.card,.card{border-radius:14px !important;border:1px solid #efe7d7 !important;background:#fff !important;box-shadow:0 1px 2px #3a2f1410 !important;padding:14px 16px !important}section.card>.hd,.card>.hd{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 12px !important;padding:0 !important;border:0 !important;text-align:left}.cih2{flex:0 0 15px;width:15px;height:15px;display:flex;align-items:center;justify-content:center}.cih2 svg{width:15px;height:15px;fill:none;stroke:#b08a2e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}section.card>.hd h3,.card>.hd h3{font-size:12.5px !important;font-weight:800 !important;letter-spacing:.02em;margin:0 !important;line-height:1.2;text-align:left}.wrow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #f2ead9}.wrow:last-child{border-bottom:none}.wname{font-size:11.5px;font-weight:800;color:#4a4034}.wval{font-size:17px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wtar{font-size:10px;font-weight:700;color:#a99c88;min-width:58px;text-align:right}.kval,.qv,.bval,.efig,.kn{font-variant-numeric:tabular-nums}.hd .db{margin-left:auto}[style*="align-items:start"]{align-items:stretch !important}[style*="grid-template-columns:1fr 1fr"]>section.card,[style*="minmax(0,1fr) minmax(0,1fr)"]>section.card,[style*="repeat(3,minmax(0,1fr))"]>section.card{height:100%;box-sizing:border-box}[style*="repeat(3,minmax(0,1fr))"] .wname{font-size:10.5px}[style*="repeat(3,minmax(0,1fr))"] .wval{font-size:15px}[style*="repeat(3,minmax(0,1fr))"] .wtar{min-width:0;white-space:nowrap}[style*="repeat(3,minmax(0,1fr))"] .bname{font-size:11px}[style*="repeat(3,minmax(0,1fr))"] .opline span{font-size:11px}section.card.eqcard{align-self:start;min-height:244px;box-sizing:border-box}.grid2{grid-template-columns:264px minmax(0,1fr) !important;align-items:stretch !important}.grid2>.col{display:flex;flex-direction:column}.grid2>.col:first-child{justify-content:space-between;gap:0 !important}.grid2>.col:first-child>*{margin:0 !important;flex:0 0 auto !important}section.card:has(#ahtBrand){display:flex;flex-direction:column}section.card:has(#gca){display:flex;flex-direction:column}#gca{margin-top:18px;flex:1 1 auto;min-height:0}#gca .gplot{position:relative;flex:0 0 auto;height:216px;display:flex;align-items:flex-end;justify-content:space-around;border-bottom:1px solid #e6dcc6}#gca .gplot::before{content:"";position:absolute;left:0;right:0;bottom:var(--gca-line,50%);border-top:1.4px dashed #b9a06a}#gca .gcol{position:relative;flex:0 0 40px;height:216px;display:flex;align-items:flex-end;justify-content:center}#gca .gcol i{display:block;width:40px;border-radius:3px}#gca .gval{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}#gca .gaxis{display:flex;justify-content:space-around;padding-top:6px}#gca .gaxis span{flex:0 0 40px;text-align:center;font-size:11px;font-weight:800;color:#4a4034;line-height:16px;white-space:nowrap}#ahtBrand{padding-bottom:22px}#trend .twrap{display:flex;gap:12px;align-items:stretch}#trend .tleft{flex:1 1 auto;min-width:0}#trend .tstats{flex:0 0 118px;display:flex;flex-direction:column;justify-content:center;gap:8px}#trend .tstat{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff}#trend .tstat-l{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700}#trend .tstat b{display:block;font-size:16px;margin-top:2px;letter-spacing:-.2px}#trend .tstat-d{display:block;font-size:9.5px;color:var(--ink3);margin-top:1px}#trend .tlegend{display:flex;gap:12px;justify-content:flex-end;font-size:9.5px;color:var(--ink2);margin-bottom:1px}#trend .tlegend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}#trend .tlegend .tl-a i{background:var(--acc)}#trend .tlegend .tl-t i{width:15px;height:0;border-radius:0;border-top:1.5px dashed #b9a06a}.brandlogos{display:flex;align-items:center;gap:14px}.lgplate{display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;height:auto;box-sizing:border-box;flex:0 0 auto}.lgplate img{display:block;height:22px;width:auto;max-width:none;object-fit:contain}.branddiv{width:1px;height:22px;background:var(--line);margin:0 2px}#ahtBrand{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:0}#ahtBrand .brow{padding:0;height:36px;grid-template-columns:88px 1fr 66px}#ahtBrand .btrack{height:18px;border-radius:6px}#ahtBrand .bfill{border-radius:6px;z-index:1}#ahtBrand .bname{font-size:12.5px;white-space:nowrap}#ahtBrand .bval{font-size:14px}#ahtBrand{position:relative;margin-top:18px}#ahtBrand .bmark{display:none}#ahtBrand::before{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(88px + 10px + (100% - 174px)/2);width:0;border-left:1.4px dashed #b9a06a;z-index:0}.grid2>.col:first-child>section.card{flex:1 1 auto;display:flex;flex-direction:column}.grid2>.col:first-child .eik{flex:0 0 auto}.dlegend .dlrow{padding:3px 0}.eipill.good{background:#e6f7ee;color:#137a4f;border:1px solid #bfe8d2}.eipill.ctx{background:#f3eee2;color:#7a6a4c;border:1px solid #e6dcc6}.dsvg{flex:0 0 176px}.dsvg svg{width:176px;height:176px}.grid2{grid-template-columns:minmax(0,1fr) !important}#ahtBrand{height:216px !important;padding-top:21px !important;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}#ahtBrand .brow{height:18px !important;padding:0 !important}.topgrid{display:grid;grid-template-columns:264px minmax(0,1fr);gap:13px;align-items:stretch;margin-bottom:13px}.toprail{display:flex;flex-direction:column;min-width:0}.toprail>section.card{height:100%;box-sizing:border-box;display:flex;flex-direction:column}.toprail #keyHigh{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 34px !important}.topmain{min-width:0;display:flex;flex-direction:column;justify-content:space-between}.topmain>*{margin-top:0 !important}.toprail #keyHigh .erow{padding:3px 0}.toprail #keyHigh .efig{font-size:17.5px}.toprail #keyHigh .ename{font-size:10px;margin-top:1px}.toprail #keyHigh .eipill{font-size:7.5px;padding:1px 6px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.wf1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 4px}.wf1cell{display:flex;flex-direction:column;gap:3px;min-width:0}.wf1name{font-size:10.5px;font-weight:800;color:#4a4034;letter-spacing:.01em}.wf1val{font-size:19px;font-weight:800;color:#241c12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wf1tgt{align-self:flex-start;font-size:8.5px;font-weight:800;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:1px 6px}.wf1 .wspark{width:100%;height:30px;margin-top:3px}.wf2{display:flex;flex-direction:column;padding:4px 0 0}.wf2row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px dashed #f2ead9}.wf2row:last-child{border-bottom:0}.wf2l{display:flex;align-items:baseline;gap:9px;min-width:0}.wf2name{font-size:11px;font-weight:800;color:#4a4034}.wf2l b{font-size:15px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wf2tgt{font-size:9px;font-weight:700;color:#a99c88;white-space:nowrap}.wf2 .wspark{width:150px;height:26px}.wf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 2px;justify-items:center}.wf3cell{display:flex;flex-direction:column;align-items:center;gap:2px}.wf3name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px}.wf3tgt{font-size:9px;font-weight:700;color:#a99c88}.opA{display:flex;align-items:center;gap:14px;padding:2px 0 0}.opAdonut{flex:0 0 128px}.opAlegend{flex:1 1 auto;min-width:0}.opArow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:11.5px;color:#4a4034;font-weight:700}.opArow .opAname{flex:1 1 auto;font-weight:800}.opArow b{font-size:13px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opArow .opApct{font-size:10.5px;color:#8a7f6d;font-weight:800;min-width:38px;text-align:right}.opAline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0 0;border-top:1px dashed #f0e7d5;margin-top:5px;font-size:11px;color:#4a4034;font-weight:700}.opAline b{font-size:13.5px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opAline b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.opB{display:flex;flex-direction:column;gap:9px;padding:6px 0 2px}.opBrow{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:10px}.opBname{font-size:11.5px;font-weight:800;color:#4a4034}.opBbar{height:10px;border-radius:5px;background:#f2ead9;overflow:hidden}.opBfill{height:100%;border-radius:5px}.opBval{font-size:13.5px;font-weight:800;color:#241c12;text-align:right;font-variant-numeric:tabular-nums}.opBcost{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed #f0e7d5;padding-top:8px;margin-top:2px;font-size:11.5px;font-weight:800;color:#4a4034}.opBcost b{font-size:14px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opBcost b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.row3 .wrow{display:grid;grid-template-columns:1fr 96px auto auto auto;align-items:center;gap:10px;padding:9px 0}.row3 .wspark{width:96px;height:26px;display:block}.row3 .wrow .wval{text-align:right}.row3 .wrow .wtar{min-width:0;text-align:right;white-space:nowrap}.row3>section.card,.row3>div.kpis>section.card{height:100%;box-sizing:border-box}.row3 section.card:has(#timeFloor){display:flex;flex-direction:column}.row3 #timeFloor{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}.row3>#opkpis{display:contents}.row3 #opkpis>*{grid-column:auto !important}.eqcard{align-self:stretch !important;width:100%}.card.kpi .khead{display:flex;align-items:center;gap:6px}.card.kpi .khead .db{margin-left:auto;font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0}.dpan table.dt2{width:100%}.tbl.tblwide th,.tbl.tblwide td{white-space:nowrap;padding:6px 7px !important}.tbl.tblwide thead th{text-align:center !important;font-weight:800 !important;color:#241c12 !important;font-size:10px !important;letter-spacing:.03em;vertical-align:middle;white-space:normal !important;line-height:1.15;border-bottom:1.5px solid #ddd0b4 !important}.gchip{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;margin:1px 3px 1px 0;white-space:nowrap;line-height:1.35}#akpis .khead,#tkpis .khead,#gkpis .khead{font-size:10.5px !important;font-weight:800 !important;color:#3f3220 !important;letter-spacing:.05em}.tbl.tblwide tbody td{text-align:right !important;font-size:11.5px}.tbl.tblwide tbody td.pname{text-align:left !important;font-weight:700;color:#241c12}.tbl.tblwide tbody td.gcell{text-align:left !important;font-size:9.5px;line-height:1.5;white-space:normal !important}.tbl.tblwide .gchip{font-size:9px;padding:1px 4px;margin:1px 2px 1px 0}.tbl.tblwide td.gcell .gb i{font-style:normal;color:#8a7f6d;font-weight:800;font-size:8.5px;margin-right:2px}.tbl.tblwide td.gcell .gna{color:#a99c88}.tbl.tblwide th:nth-child(2),.tbl.tblwide td:nth-child(2){min-width:62px !important}.tbl.tblwide td.gcell{white-space:normal;min-width:330px}.tbl.tblwide .chip{display:inline-block;margin:1px 2px}.tbl.tblwide td.pname{font-weight:700;color:#241c12}.tbl.tblwide td.r{font-variant-numeric:tabular-nums}</style><style>.row3 section.card:has(.wf4){display:flex;flex-direction:column;min-height:191px}.wf4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 auto;align-items:center;justify-items:center;padding:0}.g4cell{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}.g4svg{width:100%;max-width:132px;height:auto;display:block}.g4name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px;text-align:center}.g4tgt{font-size:8.5px;font-weight:800;color:#a99c88;margin-top:1px}</style><style>.opBrow{grid-template-columns:150px 1fr 34px 34px !important}.opBpct{font-size:10.5px;font-weight:800;color:#8a7f6d;text-align:right;font-variant-numeric:tabular-nums}</style><style>.erow:nth-of-type(3) .efig,.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.row3 .hd .db{font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0;min-width:72px;text-align:center}</style>
 <script>
-/* Daily detail panels: every cell is computed from the rows the pull wrote.
-   FB_WAT / FB_DD below are the offline fallback only (file://, or a session that
-   cannot read the tables); they are never used while the rows are loaded. */
+/* Daily detail is drawn only from the verified rows. */
 (function(){
-var FB_WAT = {"wf": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Workforce &middot; daily</h4><div class=\"dsub\">Adherence, conformance and absenteeism per day, 1\u201315 Dec 2026 &middot; targets 95%, 99% and 5%, and lower is better for absenteeism</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Adherence</th><th>Conformance</th><th>Absenteeism</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmiss\">94.99%</td><td class=\"dmiss\">98.23%</td><td class=\"dmiss\">7.32%</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmiss\">93.97%</td><td class=\"dmiss\">98.61%</td><td class=\"dmet\">3.70%</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmiss\">94.01%</td><td class=\"dmiss\">98.26%</td><td class=\"dmiss\">8.05%</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">95.92%</td><td class=\"dmet\">99.04%</td><td class=\"dmiss\">10.00%</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmiss\">94.66%</td><td class=\"dmiss\">98.88%</td><td class=\"dmiss\">7.06%</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">96.85%</td><td class=\"dmet\">99.25%</td><td class=\"dmiss\">6.25%</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">95.92%</td><td class=\"dmet\">99.56%</td><td class=\"dmet\">2.53%</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">95.02%</td><td class=\"dmiss\">98.48%</td><td class=\"dmet\">4.94%</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmiss\">94.83%</td><td class=\"dmiss\">98.46%</td><td class=\"dmet\">2.41%</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmiss\">94.64%</td><td class=\"dmiss\">98.54%</td><td class=\"dmiss\">6.98%</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">95.57%</td><td class=\"dmet\">99.20%</td><td class=\"dmet\">4.55%</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">95.61%</td><td class=\"dmiss\">98.52%</td><td class=\"dmet\">1.23%</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">95.76%</td><td class=\"dmet\">99.41%</td><td class=\"dmet\">3.85%</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmiss\">94.56%</td><td class=\"dmiss\">98.09%</td><td class=\"dmet\">1.19%</td></tr><tr><td class=\"dday\">15 Dec</td><td class=\"dmiss\">94.65%</td><td class=\"dmiss\">98.26%</td><td class=\"dmet\">3.70%</td></tr></tbody></table></div>", "wa_ans": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>WhatsApp answered &middot; daily</h4><div class=\"dsub\">Answered per day, 1\u201314 Dec 2026 \u00b7 replies handled by the team</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dord\">284</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dord\">276</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dord\">306</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dord\">260</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dord\">241</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dord\">211</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dord\">253</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dord\">238</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dord\">273</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dord\">301</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dord\">293</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dord\">244</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dord\">234</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dord\">207</td></tr></tbody></table></div>", "wa_rp": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Avg responded per reply &middot; daily</h4><div class=\"dsub\">Seconds per day, 1\u201314 Dec 2026 \u00b7 target 100s</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmet\">41.93s</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmet\">38.88s</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmet\">35.03s</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">34.99s</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmet\">41.92s</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">42.87s</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">38.62s</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">37.46s</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmet\">36.05s</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmet\">40.70s</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">35.90s</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">41.91s</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">36.84s</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmet\">40.68s</td></tr></tbody></table></div>", "wa_fr": "<div class=\"dpan\"><button class=\"dx\" type=\"button\" aria-label=\"Close\">&#215;</button><h4>Avg first respond &middot; daily</h4><div class=\"dsub\">Seconds per day, 1\u201314 Dec 2026 \u00b7 target 30s</div><table class=\"dt dt2\"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody><tr><td class=\"dday\">1 Dec</td><td class=\"dmiss\">47.20s</td></tr><tr><td class=\"dday\">2 Dec</td><td class=\"dmet\">28.49s</td></tr><tr><td class=\"dday\">3 Dec</td><td class=\"dmet\">21.35s</td></tr><tr><td class=\"dday\">4 Dec</td><td class=\"dmet\">21.18s</td></tr><tr><td class=\"dday\">5 Dec</td><td class=\"dmet\">27.68s</td></tr><tr><td class=\"dday\">6 Dec</td><td class=\"dmet\">21.07s</td></tr><tr><td class=\"dday\">7 Dec</td><td class=\"dmet\">25.35s</td></tr><tr><td class=\"dday\">8 Dec</td><td class=\"dmet\">23.03s</td></tr><tr><td class=\"dday\">9 Dec</td><td class=\"dmet\">21.53s</td></tr><tr><td class=\"dday\">10 Dec</td><td class=\"dmet\">21.15s</td></tr><tr><td class=\"dday\">11 Dec</td><td class=\"dmet\">19.46s</td></tr><tr><td class=\"dday\">12 Dec</td><td class=\"dmet\">26.02s</td></tr><tr><td class=\"dday\">13 Dec</td><td class=\"dmet\">26.84s</td></tr><tr><td class=\"dday\">14 Dec</td><td class=\"dmet\">29.73s</td></tr></tbody></table></div>"};
-var FB_DD = {"days": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15"], "aht": {"BK": {"2026-12-01": {"aht": 145.0, "calls": 1078}, "2026-12-02": {"aht": 143.3, "calls": 946}, "2026-12-03": {"aht": 150.4, "calls": 1254}, "2026-12-04": {"aht": 147.7, "calls": 1335}, "2026-12-05": {"aht": 146.7, "calls": 1011}, "2026-12-06": {"aht": 151.0, "calls": 913}, "2026-12-07": {"aht": 151.9, "calls": 926}, "2026-12-08": {"aht": 156.6, "calls": 969}, "2026-12-09": {"aht": 153.6, "calls": 1117}, "2026-12-10": {"aht": 153.2, "calls": 1312}, "2026-12-11": {"aht": 149.4, "calls": 1179}, "2026-12-12": {"aht": 145.8, "calls": 991}, "2026-12-13": {"aht": 165.1, "calls": 866}, "2026-12-14": {"aht": 165.4, "calls": 900}, "2026-12-15": {"aht": 166.5, "calls": 889}}, "PH": {"2026-12-01": {"aht": 169.7, "calls": 1228}, "2026-12-02": {"aht": 172.1, "calls": 1118}, "2026-12-03": {"aht": 176.1, "calls": 1299}, "2026-12-04": {"aht": 175.2, "calls": 1291}, "2026-12-05": {"aht": 176.7, "calls": 1117}, "2026-12-06": {"aht": 175.6, "calls": 971}, "2026-12-07": {"aht": 181.2, "calls": 937}, "2026-12-08": {"aht": 173.8, "calls": 1080}, "2026-12-09": {"aht": 182.3, "calls": 1214}, "2026-12-10": {"aht": 180.4, "calls": 1424}, "2026-12-11": {"aht": 176.7, "calls": 1371}, "2026-12-12": {"aht": 175.3, "calls": 1168}, "2026-12-13": {"aht": 184.8, "calls": 1008}, "2026-12-14": {"aht": 188.5, "calls": 998}, "2026-12-15": {"aht": 190.5, "calls": 1130}}, "SW": {"2026-12-01": {"aht": 170.2, "calls": 137}, "2026-12-02": {"aht": 204.0, "calls": 136}, "2026-12-03": {"aht": 194.8, "calls": 111}, "2026-12-04": {"aht": 181.1, "calls": 124}, "2026-12-05": {"aht": 197.0, "calls": 113}, "2026-12-06": {"aht": 217.8, "calls": 116}, "2026-12-07": {"aht": 217.9, "calls": 100}, "2026-12-08": {"aht": 189.6, "calls": 142}, "2026-12-09": {"aht": 203.6, "calls": 115}, "2026-12-10": {"aht": 200.4, "calls": 146}, "2026-12-11": {"aht": 177.8, "calls": 107}, "2026-12-12": {"aht": 206.8, "calls": 113}, "2026-12-13": {"aht": 172.8, "calls": 123}, "2026-12-14": {"aht": 179.1, "calls": 110}, "2026-12-15": {"aht": 167.9, "calls": 107}}, "KB&FF": {"2026-12-01": {"aht": 156.6, "calls": 57}, "2026-12-02": {"aht": 162.9, "calls": 56}, "2026-12-03": {"aht": 168.2, "calls": 78}, "2026-12-04": {"aht": 170.0, "calls": 74}, "2026-12-05": {"aht": 149.7, "calls": 50}, "2026-12-06": {"aht": 149.6, "calls": 45}, "2026-12-07": {"aht": 152.9, "calls": 51}, "2026-12-08": {"aht": 176.8, "calls": 53}, "2026-12-09": {"aht": 150.2, "calls": 69}, "2026-12-10": {"aht": 155.2, "calls": 68}, "2026-12-11": {"aht": 146.1, "calls": 70}, "2026-12-12": {"aht": 162.8, "calls": 125}, "2026-12-13": {"aht": 192.2, "calls": 78}, "2026-12-14": {"aht": 155.4, "calls": 82}, "2026-12-15": {"aht": 233.7, "calls": 56}}, "TB": {"2026-12-01": {"aht": 220.8, "calls": 39}, "2026-12-02": {"aht": 139.4, "calls": 24}, "2026-12-03": {"aht": 142.3, "calls": 26}, "2026-12-04": {"aht": 129.2, "calls": 15}, "2026-12-05": {"aht": 175.2, "calls": 25}, "2026-12-06": {"aht": 212.9, "calls": 15}, "2026-12-07": {"aht": 244.6, "calls": 22}, "2026-12-08": {"aht": 158.8, "calls": 27}, "2026-12-09": {"aht": 138.7, "calls": 27}, "2026-12-10": {"aht": 199.6, "calls": 26}, "2026-12-11": {"aht": 268.8, "calls": 30}, "2026-12-12": {"aht": 241.9, "calls": 28}, "2026-12-13": {"aht": 181.5, "calls": 23}, "2026-12-14": {"aht": 233.9, "calls": 24}, "2026-12-15": {"aht": 168.0, "calls": 28}}, "APB": {"2026-12-01": {"aht": null, "calls": 0}, "2026-12-03": {"aht": 65.0, "calls": 3}, "2026-12-04": {"aht": 63.0, "calls": 3}, "2026-12-05": {"aht": 123.0, "calls": 2}, "2026-12-06": {"aht": 182.0, "calls": 1}, "2026-12-08": {"aht": 157.5, "calls": 2}, "2026-12-09": {"aht": 62.5, "calls": 4}, "2026-12-10": {"aht": 107.8, "calls": 6}, "2026-12-11": {"aht": 137.5, "calls": 2}, "2026-12-12": {"aht": 99.5, "calls": 2}, "2026-12-13": {"aht": 192.0, "calls": 2}, "2026-12-14": {"aht": 136.0, "calls": 1}, "2026-12-15": {"aht": 217.0, "calls": 1}}}, "gca": {"PH": {"2026-12-01": {"pct": 92.74, "orders": 595}, "2026-12-02": {"pct": 92.11, "orders": 603}, "2026-12-03": {"pct": 101.76, "orders": 643}, "2026-12-04": {"pct": 104.2, "orders": 661}, "2026-12-05": {"pct": 97.74, "orders": 629}, "2026-12-06": {"pct": 89.89, "orders": 552}, "2026-12-07": {"pct": 94.16, "orders": 522}, "2026-12-08": {"pct": 90.52, "orders": 574}, "2026-12-09": {"pct": 99.42, "orders": 654}, "2026-12-10": {"pct": 103.01, "orders": 744}, "2026-12-11": {"pct": 100.46, "orders": 722}, "2026-12-12": {"pct": 99.94, "orders": 656}, "2026-12-13": {"pct": 93.81, "orders": 528}, "2026-12-14": {"pct": 99.87, "orders": 547}, "2026-12-15": {"pct": 95.6, "orders": 595}}, "BK": {"2026-12-01": {"pct": 97.0, "orders": 472}, "2026-12-02": {"pct": 101.93, "orders": 427}, "2026-12-03": {"pct": 113.49, "orders": 533}, "2026-12-04": {"pct": 108.31, "orders": 551}, "2026-12-05": {"pct": 107.5, "orders": 493}, "2026-12-06": {"pct": 102.04, "orders": 432}, "2026-12-07": {"pct": 102.87, "orders": 424}, "2026-12-08": {"pct": 100.02, "orders": 445}, "2026-12-09": {"pct": 105.67, "orders": 475}, "2026-12-10": {"pct": 111.45, "orders": 565}, "2026-12-11": {"pct": 111.28, "orders": 530}, "2026-12-12": {"pct": 102.35, "orders": 480}, "2026-12-13": {"pct": 104.27, "orders": 444}, "2026-12-14": {"pct": 99.58, "orders": 408}, "2026-12-15": {"pct": 104.05, "orders": 420}}, "SW": {"2026-12-01": {"pct": 90.86, "orders": 61}, "2026-12-02": {"pct": 99.5, "orders": 60}, "2026-12-03": {"pct": 99.28, "orders": 44}, "2026-12-04": {"pct": 99.26, "orders": 49}, "2026-12-05": {"pct": 102.47, "orders": 54}, "2026-12-06": {"pct": 109.91, "orders": 73}, "2026-12-07": {"pct": 99.34, "orders": 49}, "2026-12-08": {"pct": 104.55, "orders": 67}, "2026-12-09": {"pct": 109.12, "orders": 62}, "2026-12-10": {"pct": 98.52, "orders": 60}, "2026-12-11": {"pct": 95.31, "orders": 45}, "2026-12-12": {"pct": 92.4, "orders": 58}, "2026-12-13": {"pct": 93.88, "orders": 60}, "2026-12-14": {"pct": 93.53, "orders": 39}, "2026-12-15": {"pct": 80.14, "orders": 54}}, "TB": {"2026-12-01": {"pct": 98.86, "orders": 8}, "2026-12-02": {"pct": 125.06, "orders": 4}, "2026-12-03": {"pct": 74.51, "orders": 5}, "2026-12-04": {"pct": 76.94, "orders": 3}, "2026-12-05": {"pct": 75.59, "orders": 7}, "2026-12-06": {"pct": 77.01, "orders": 6}, "2026-12-07": {"pct": 78.88, "orders": 10}, "2026-12-08": {"pct": 80.83, "orders": 4}, "2026-12-09": {"pct": 73.03, "orders": 9}, "2026-12-10": {"pct": 68.69, "orders": 9}, "2026-12-11": {"pct": 75.44, "orders": 10}, "2026-12-12": {"pct": 94.42, "orders": 13}, "2026-12-13": {"pct": 66.66, "orders": 10}, "2026-12-14": {"pct": 65.08, "orders": 8}, "2026-12-15": {"pct": 93.83, "orders": 7}}, "KB&FF": {"2026-12-01": {"pct": 90.87, "orders": 24}, "2026-12-02": {"pct": 109.23, "orders": 21}, "2026-12-03": {"pct": 83.52, "orders": 38}, "2026-12-04": {"pct": 122.7, "orders": 29}, "2026-12-05": {"pct": 102.92, "orders": 26}, "2026-12-06": {"pct": 78.61, "orders": 19}, "2026-12-07": {"pct": 74.61, "orders": 26}, "2026-12-08": {"pct": 71.68, "orders": 27}, "2026-12-09": {"pct": 82.97, "orders": 25}, "2026-12-10": {"pct": 90.6, "orders": 32}, "2026-12-11": {"pct": 117.94, "orders": 26}, "2026-12-12": {"pct": 97.16, "orders": 23}, "2026-12-13": {"pct": 78.71, "orders": 16}, "2026-12-14": {"pct": 82.88, "orders": 17}, "2026-12-15": {"pct": 116.53, "orders": 25}}, "APB": {"2026-12-02": {"pct": 58.57, "orders": 1}, "2026-12-04": {"pct": 146.8, "orders": 2}, "2026-12-11": {"pct": 174.26, "orders": 1}}}};
 var BR = ["BK","KB&FF","PH","SW","TB","APB"];
 var KINDS = {"gca": {"t": "GCA by Brand", "s": "% of that brand\u2019s own target"},
              "aht": {"t": "AHT by Brand", "s": "seconds \u00b7 lower is better"},
@@ -2959,13 +2854,14 @@ function dayList(rs){
   out.sort();
   return out;
 }
-function dstr(iso){ return Number(iso.slice(8)) + " Dec"; }
+var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dstr(iso){ return Number(iso.slice(8)) + " " + MON[Number(iso.slice(5,7)) - 1]; }
 function span(days){
   if(!days.length) return DASH;
   var a = days[0], b = days[days.length - 1];
   var yr = b.slice(0, 4);
-  if(a.slice(0, 7) === b.slice(0, 7)) return Number(a.slice(8)) + "\u2013" + Number(b.slice(8)) + " Dec " + yr;
-  return Number(a.slice(8)) + " Dec " + yr + " \u2013 " + Number(b.slice(8)) + " Dec " + yr;
+  if(a.slice(0, 7) === b.slice(0, 7)) return Number(a.slice(8)) + "\u2013" + dstr(b) + " " + yr;
+  return dstr(a) + " " + a.slice(0,4) + " \u2013 " + dstr(b) + " " + yr;
 }
 function p2(v){ return Number(v).toFixed(2) + "%"; }
 function s1(v){ return Number(v).toFixed(1) + "s"; }
@@ -2987,12 +2883,12 @@ function livePerf(){
   }
   order.sort(); if(!order.length) return null;
   var h = head("AHT Breakdown &middot; daily",
-    "Talk time divided by calls answered for the whole floor, " + span(order) + " &middot; target 150s, lower is better")
+    "Talk time divided by calls answered for the whole floor, " + span(order) + " &middot; target " + window.KFG_TARGET("aht") + "s, lower is better")
         + '<table class="dt dt2"><thead><tr><th>Day</th><th>AHT</th><th>Calls</th></tr></thead><tbody>';
   for(var j = 0; j < order.length; j++){
     var o = by[order[j]], v = o.c ? o.t / o.c : null;
     h += '<tr><td class="dday">' + dstr(order[j]) + '</td>'
-       + '<td class="' + mark(v, v !== null && v <= 150) + '">' + (v === null ? DASH : s1(v)) + '</td>'
+       + '<td class="' + mark(v, v !== null && v <= window.KFG_TARGET("aht")) + '">' + (v === null ? DASH : s1(v)) + '</td>'
        + '<td class="dord">' + (o.c ? String(o.c) : DASH) + '</td></tr>';
   }
   return h + '</tbody></table></div>';
@@ -3030,9 +2926,9 @@ function liveBrand(kind){
       if(kind === "act"){
         if(v !== undefined){ txt = String(v); c2 = "dord"; }
       } else if(kind === "gca"){
-        if(v && v.o && v.t){ var p = v.s / v.o / (v.t / v.n) * 100; txt = p2(p); c2 = p >= 100 ? "dmet" : "dmiss"; }
+        if(v && v.o && v.t){ var p = v.s / v.o / (v.t / v.n) * 100; txt = p2(p); c2 = p >= window.KFG_TARGET("gca") ? "dmet" : "dmiss"; }
       } else {
-        if(v && v.c){ var q = v.t / v.c; txt = s1(q); c2 = q <= 150 ? "dmet" : "dmiss"; }
+        if(v && v.c){ var q = v.t / v.c; txt = s1(q); c2 = q <= window.KFG_TARGET("aht") ? "dmet" : "dmiss"; }
       }
       h += '<td class="' + c2 + '">' + txt + '</td>';
     }
@@ -3109,7 +3005,7 @@ function liveWf(){
     if(!num(W[i].abs_flag)) a.shift++;
   }
   var h = head(TITLE.wf, "Adherence, conformance and absenteeism per day, " + span(days)
-        + " &middot; targets 95%, 99% and 5%, and lower is better for absenteeism")
+        + " &middot; targets " + window.KFG_TARGET("adherence") + "%, " + window.KFG_TARGET("conformance") + "% and " + window.KFG_TARGET("absenteeism") + "%, and lower is better for absenteeism")
         + '<table class="dt dt2"><thead><tr><th>Day</th><th>Adherence</th><th>Conformance</th><th>Absenteeism</th></tr></thead><tbody>';
   for(var j = 0; j < days.length; j++){
     var b = by[days[j]];
@@ -3117,9 +3013,9 @@ function liveWf(){
     var cf = b.sch ? 100 * b.st / b.sch : null;
     var ab = (b.abs + b.shift) ? 100 * b.abs / (b.abs + b.shift) : null;
     h += '<tr><td class="dday">' + dstr(days[j]) + '</td>'
-       + '<td class="' + mark(adh, adh !== null && adh >= 95) + '">' + (adh === null ? DASH : p2(adh)) + '</td>'
-       + '<td class="' + mark(cf, cf !== null && cf >= 99) + '">' + (cf === null ? DASH : p2(cf)) + '</td>'
-       + '<td class="' + mark(ab, ab !== null && ab <= 5) + '">' + (ab === null ? DASH : p2(ab)) + '</td></tr>';
+       + '<td class="' + mark(adh, adh !== null && adh >= window.KFG_TARGET("adherence")) + '">' + (adh === null ? DASH : p2(adh)) + '</td>'
+       + '<td class="' + mark(cf, cf !== null && cf >= window.KFG_TARGET("conformance")) + '">' + (cf === null ? DASH : p2(cf)) + '</td>'
+       + '<td class="' + mark(ab, ab !== null && ab <= window.KFG_TARGET("absenteeism")) + '">' + (ab === null ? DASH : p2(ab)) + '</td></tr>';
   }
   return h + '</tbody></table></div>';
 }
@@ -3137,14 +3033,14 @@ function liveWa(kind){
     a.den += num((W[i].extra || {}).avg_messages_per_chat) * num(W[i].assigned);
   }
   var sub = kind === "wa_ans" ? "Answered per day, " + span(days) + " &middot; replies handled by the team"
-          : (kind === "wa_rp" ? "Seconds per day, " + span(days) + " &middot; target 100s"
-                              : "Seconds per day, " + span(days) + " &middot; target 30s");
+          : (kind === "wa_rp" ? "Seconds per day, " + span(days) + " &middot; target " + window.KFG_TARGET("wa_reply") + "s"
+                              : "Seconds per day, " + span(days) + " &middot; target " + window.KFG_TARGET("wa_first") + "s");
   var h = head(TITLE[kind], sub) + '<table class="dt dt2"><thead><tr><th>Day</th><th>Value</th></tr></thead><tbody>';
   for(var j = 0; j < days.length; j++){
     var b = by[days[j]], txt = DASH, c2 = "dnil";
     if(kind === "wa_ans"){ txt = String(Math.round(b.ans)); c2 = "dord"; }
-    else if(kind === "wa_rp"){ if(b.den){ var v = b.art / b.den; txt = s2(v); c2 = v <= 100 ? "dmet" : "dmiss"; } }
-    else { if(b.ans){ var f = b.frt / b.ans; txt = s2(f); c2 = f <= 30 ? "dmet" : "dmiss"; } }
+    else if(kind === "wa_rp"){ if(b.den){ var v = b.art / b.den; txt = s2(v); c2 = v <= window.KFG_TARGET("wa_reply") ? "dmet" : "dmiss"; } }
+    else { if(b.ans){ var f = b.frt / b.ans; txt = s2(f); c2 = f <= window.KFG_TARGET("wa_first") ? "dmet" : "dmiss"; } }
     h += '<tr><td class="dday">' + dstr(days[j]) + '</td><td class="' + c2 + '">' + txt + '</td></tr>';
   }
   return h + '</tbody></table></div>';
@@ -3158,75 +3054,14 @@ function live(kind){
   return null;
 }
 
-/* ---- fallback: the snapshot the page was built with, used only when the
-        tables could not be read at all ---- */
-var DAYS = FB_DD.days;
-function cell(kind, b, day){
-  var rec = null;
-  if(kind === "act"){ rec = FB_DD.gca[b] && FB_DD.gca[b][day]; return rec ? rec.orders : null; }
-  if(kind === "gca"){ rec = FB_DD.gca[b] && FB_DD.gca[b][day]; return rec ? rec.pct : null; }
-  rec = FB_DD.aht[b] && FB_DD.aht[b][day]; return rec ? rec.aht : null;
-}
-function txt(kind, v){
-  if(v === null) return "";
-  if(kind === "gca") return v.toFixed(2) + "%";
-  if(kind === "act") return String(v);
-  return v.toFixed(1) + "s";
-}
-function cls(kind, v){
-  if(v === null) return "dnil";
-  if(kind === "act") return "dord";
-  if(kind === "gca") return v >= 100 ? "dmet" : "dmiss";
-  return v <= 150 ? "dmet" : "dmiss";
-}
-function pooled(day){
-  var t = 0, c = 0;
-  for(var i = 0; i < BR.length; i++){
-    var rec = FB_DD.aht[BR[i]] && FB_DD.aht[BR[i]][day];
-    if(!rec || !rec.calls) continue;
-    t += rec.aht * rec.calls; c += rec.calls;
-  }
-  return c ? {aht: t / c, calls: c} : null;
-}
-function buildPooled(){
-  var h = '<div class="dpan"><button class="dx" type="button" aria-label="Close">&#215;</button>'
-        + '<h4>AHT Breakdown &middot; daily</h4>'
-        + '<div class="dsub">Talk time divided by calls answered for the whole floor, 1\u201315 Dec 2026 &middot; target 150s, lower is better</div>'
-        + '<table class="dt dt2"><thead><tr><th>Day</th><th>AHT</th><th>Calls</th></tr></thead><tbody>';
-  for(var i = 0; i < DAYS.length; i++){
-    var r = pooled(DAYS[i]);
-    h += '<tr><td class="dday">' + dstr(DAYS[i]) + '</td>'
-       + '<td class="' + (r && r.aht <= 150 ? 'dmet' : 'dmiss') + '">' + (r ? r.aht.toFixed(1) + 's' : DASH) + '</td>'
-       + '<td class="dord">' + (r ? String(r.calls) : DASH) + '</td></tr>';
-  }
-  return h + '</tbody></table></div>';
-}
-function baked(kind){
-  if(FB_WAT[kind]) return FB_WAT[kind];
-  if(kind === "perf") return buildPooled();
-  var k = KINDS[kind];
-  if(!k) return '<div class="dpan"><button class="dx" type="button" aria-label="Close">&#215;</button></div>';
-  var h = '<div class="dpan"><button class="dx" type="button" aria-label="Close">&#215;</button>'
-        + '<h4>' + k.t + ' &middot; daily</h4>'
-        + '<div class="dsub">Per brand per day, ' + ((window.KFG_SPANS && window.KFG_SPANS.brand) || DASH) + ' 2026 &middot; ' + k.s + '</div>'
-        + '<table class="dt"><thead><tr><th>Day</th>';
-  var i;
-  for(i = 0; i < BR.length; i++) h += '<th>' + BR[i] + '</th>';
-  h += '</tr></thead><tbody>';
-  for(i = 0; i < DAYS.length; i++){
-    h += '<tr><td class="dday">' + dstr(DAYS[i]) + '</td>';
-    for(var j = 0; j < BR.length; j++){
-      var v = cell(kind, BR[j], DAYS[i]);
-      h += '<td class="' + cls(kind, v) + '">' + (v === null ? DASH : txt(kind, v)) + '</td>';
-    }
-    h += '</tr>';
-  }
-  return h + '</tbody></table></div>';
-}
-function build(kind){ var h = null; try{ h = live(kind); }catch(e){ h = null; } return h || baked(kind); }
-
 var ovl = document.createElement('div'); ovl.id = 'dovl'; document.body.appendChild(ovl);
-function open(kind){ ovl.innerHTML = build(kind); ovl.classList.add('on'); }
+function open(kind){
+  if(document.documentElement.getAttribute('data-live') !== 'on') return;
+  var h;
+  try{ h = live(kind); }catch(e){ h = null; }
+  ovl.innerHTML = h || head('Daily detail', 'No verified figures for this period.') + '</div>';
+  ovl.classList.add('on');
+}
 function close(){ ovl.classList.remove('on'); ovl.innerHTML = ''; }
 window.__openDaily = open; window.__closeDaily = close;
 ovl.addEventListener('click', function(e){
@@ -3239,72 +3074,6 @@ document.addEventListener('click', function(e){
 })();
 </script>
 
-<script>
-(function(){
-  var NUM = /^([0-9][0-9,]*)(\.[0-9]+)?(%|s)?$/;
-  var FIG = [], SWP = [];
-  function capture(){
-  FIG = []; SWP = [];
-  var all = document.querySelectorAll('div,span,b,strong,p');
-  for(var i = 0; i < all.length; i++){
-    var e = all[i];
-    if(e.children.length) continue;
-    if(e.closest('svg')) continue;
-    if(e.closest('#dovl')) continue;
-    var t = (e.textContent || '').trim();
-    var m = NUM.exec(t);
-    if(!m) continue;
-    FIG.push({el: e, m: m});
-  }
-  var w = document.querySelectorAll('[style*="width:"]');
-  for(var j = 0; j < w.length; j++){
-    var el = w[j];
-    if(el.closest('svg')) continue;
-    var st = el.getAttribute('style') || '';
-    var mm = /(^|;)\s*width:\s*([0-9.]+)%/.exec(st);
-    if(!mm) continue;
-    SWP.push({el: el, pct: parseFloat(mm[2])});
-  }
-  for(var a = 0; a < FIG.length; a++){ FIG[a].el.textContent = fmt(FIG[a].m, 0); }
-  for(var b = 0; b < SWP.length; b++){ SWP[b].el.style.width = '0%'; }
-  }
-  function fmt(m, v){
-    var dec = m[2] ? m[2].length - 1 : 0;
-    var n = v.toFixed(dec), p = n.split('.');
-    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return p.join('.') + (m[3] || '');
-  }
-  var stopped = false;
-  window.__stopCount = function(){ stopped = true; };
-  function run(){
-    /* if the live numbers are already on screen, never animate over them:
-       a late count-up would write the figures it captured before they arrived */
-    if(document.documentElement.getAttribute('data-live') === 'on') return;
-    stopped = false;
-    capture();
-    var t0 = performance.now(), D = 1000, ST = 24;
-    function tick(now){
-      if(stopped) return;
-      var done = true;
-      for(var i = 0; i < FIG.length; i++){
-        var f = FIG[i];
-        var p = Math.max(0, Math.min(1, (now - t0 - i * ST) / D));
-        var e = 1 - Math.pow(1 - p, 3);
-        var tgt = parseFloat(f.m[1].replace(/,/g, '') + (f.m[2] || ''));
-        f.el.textContent = fmt(f.m, tgt * e);
-        if(p < 1) done = false;
-      }
-      if(!done) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-    for(var k = 0; k < SWP.length; k++){
-      (function(s2, d){ setTimeout(function(){ s2.el.style.width = s2.pct + '%'; }, d); })(SWP[k], k * 10);
-    }
-  }
-  window.__countUp = run;
-  requestAnimationFrame(function(){ requestAnimationFrame(run); });
-})();
-</script>
 
 <script>
 /* light / dark switch, remembered on this device */
@@ -3513,7 +3282,8 @@ html[data-theme="light"] .tbl.tblwide thead th,html:not([data-theme="dark"]) .tb
    loading banner is still the previous pull's number */
 html:not([data-live="on"]) #v-project,html:not([data-live="on"]) #v-am,
 html:not([data-live="on"]) #v-tl,html:not([data-live="on"]) #v-agent,
-html:not([data-live="on"]) #v-wbr{visibility:hidden !important}
+html:not([data-level-live="on"]) #v-am,html:not([data-level-live="on"]) #v-tl,
+html:not([data-level-live="on"]) #v-agent{visibility:hidden !important}
 html:not([data-live="on"]) #pkpis .kval,html:not([data-live="on"]) #pkpis .kfoot,
 html:not([data-live="on"]) #akpis .kval,html:not([data-live="on"]) #tkpis .kval,
 html:not([data-live="on"]) #gkpis .kval,html:not([data-live="on"]) .efig,

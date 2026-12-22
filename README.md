@@ -13,6 +13,30 @@ from Supabase. It has four levels: Project, AM, TL and Agent. The day picker
 filters every level; the period ends on the **last date in the GCA Target tab**,
 not on the newest date anywhere in the workbook.
 
+When the latest pull or the live reads cannot be verified, the dashboard hides
+its figures. It does not ship a saved dashboard snapshot. The Weekly
+Presentation is published separately from `KFG_WBR_Data.xlsx`.
+
+The optional `Target`, `Targets`, or `تارجت` tab in the raw workbook has
+`Metric` and `Target` headers on row 1. It must contain these nine rows:
+
+| Metric | Unit | Default without the tab |
+| --- | --- | ---: |
+| AHT | seconds | 150 |
+| GCA | % of each brand's AOV target | 100 |
+| FTE | percent | 99 |
+| Hold % | percent | 3 |
+| Adherence | percent | 95 |
+| Conformance | percent | 99 |
+| Absenteeism | percent | 5 |
+| Avg Responded Per Reply | seconds | 100 |
+| Avg First Respond | seconds | 30 |
+
+Use plain numbers or Excel percent cells for the percentage rows. The tab
+sets dashboard thresholds and colours; it does not change how any figure is
+calculated. Leave the per-day brand inputs in `GCA Target` unchanged. If this
+tab exists but is incomplete or invalid, the pull stops and names the problem.
+
 ## Where the pull comes from
 
 `.github/workflows/pull.yml` runs every ten minutes. It fetches the workbook from
