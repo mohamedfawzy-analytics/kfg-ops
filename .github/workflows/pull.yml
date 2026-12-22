@@ -1,0 +1,433 @@
+name: kfg-pull
+
+# Scheduled pull of the KFG workbook into the dashboard tables.
+# Only schedule and manual dispatch: no pull-request triggers, so a fork can
+# never reach the repository secrets.
+#
+# One job per table, each with its own timeout. A table that is slow or fails
+# can only fail itself: it cannot hold the other six back, and it cannot run
+# the whole pull into the job limit and leave the tables half written. That is
+# what happened when every table shared one 15 minute job.
+on:
+  schedule:
+    # Backstop only: the real schedule is Supabase pg_cron calling the
+    # kfg-dispatch function every 10 minutes, which GitHub does not throttle.
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: kfg-pull
+  cancel-in-progress: false
+
+env:
+  KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+  KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+  KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+
+jobs:
+  # His rules, checked before anything is written. Every rule he has stated is
+  # one test in pull/rules_test.py, named in his own words: a broken rule stops
+  # this job, and every importer below waits for it, so a run that breaks a rule
+  # publishes nothing.
+  rules:
+    name: His rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      file_id: ${{ steps.pin.outputs.file_id }}
+      sha256: ${{ steps.pin.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Mark the workbook run pending before writing any tables
+        run: python pull/run_marker.py begin
+
+      - name: Fetch the workbook from Drive
+        id: pin
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_EMIT_PIN: '1'
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Read the private rules reference
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REFERENCE_FILE_ID: ${{ secrets.KFG_REFERENCE_FILE_ID }}
+        run: python pull/fetch_private_input.py reference /tmp/KFG_rules_private.json
+
+      - name: Check every rule he stated
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh rules python pull/rules_test.py /tmp/KFG.xlsx
+
+      # His Master Sheet is the roster. The tables below join to the agents table,
+      # so it has to be current before they are written: a person he moves to
+      # another manager must land under that manager on the same pull.
+      - name: Read the roster from his Master Sheet
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python roster_import.py'
+
+  agent:
+    needs: rules
+    name: Agent table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python agent_import.py'
+
+  wa:
+    needs: rules
+    name: WhatsApp table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python wa_import.py'
+
+  fte:
+    needs: rules
+    name: Queue FTE table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python fte_import.py'
+
+  op:
+    needs: rules
+    name: Operators and cost
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python op_import.py'
+
+  brandaht:
+    name: AHT by brand
+    needs: [rules, brand]
+    # after the brand rows, so the AHT is written on every agent-brand-day the
+    # brand job created in the same pull and no row is left with orders but no AHT
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python brand_aht_import.py'
+
+  brand:
+    needs: rules
+    name: Brand and GCA rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python import_brand.py /tmp/KFG.xlsx'
+
+  wf:
+    needs: rules
+    name: Workforce table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer
+      # 5xx while it refreshes the Google token. Retry a few times before
+      # failing, so a transient blip does not mark the table failed.
+      - name: Fetch the pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_REQUIRE_PIN: '1'
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      - name: Import
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python workforce_import.py'
+
+  # The reconciliation carries its own cron, but GitHub's scheduler runs a cron
+  # late: 58 minutes late on 21 Dec 2026, 48 on 22 Dec, both of which landed
+  # after he had started work. The pull fires every 10 minutes from the database
+  # side, which GitHub does not throttle, so the reconciliation is started from
+  # that reliable tick instead: once, in the 04:40-04:59 UTC window, which is
+  # 06:40-06:59 in Cairo. The reconciliation's own cron is gone for that reason.
+  reconcile:
+    name: Start the reconciliation once a day
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start it in the 04:40-04:59 UTC window, once
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          hhmm="$(date -u +%H%M)"
+          if [ "$hhmm" -lt 0440 ] || [ "$hhmm" -gt 0459 ]; then
+            echo "not the window ($hhmm UTC): nothing to start"
+            exit 0
+          fi
+          today="$(date -u +%Y-%m-%d)"
+          started="$(gh run list --workflow reconcile.yml --limit 30 --json createdAt                        --jq "[.[] | select(.createdAt | startswith(\"$today\"))] | length")"
+          if [ "$started" != "0" ]; then
+            echo "the reconciliation already started today: nothing to start"
+            exit 0
+          fi
+          gh workflow run reconcile.yml --ref main
+          echo "started the reconciliation at $hhmm UTC"
+
+  summary:
+    name: Every table reported
+    needs: [rules, agent, wa, fte, op, brandaht, brand, wf]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+      - name: Publish the shared workbook outcome after every writer
+        env:
+          KFG_EVERY_JOB_OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+        run: python pull/run_marker.py finish "$KFG_EVERY_JOB_OK"
+      - name: Fail the run if any table failed
+        if: always()
+        run: |
+          echo "rules=${{ needs.rules.result }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} aht-brand=${{ needs.brandaht.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
+          bad=0
+          while IFS='|' read -r label outcome; do
+            if [ "$outcome" != "success" ]; then
+              echo "::error title=Import failed::$label table failed its import or its gate"
+              bad=1
+            fi
+          done <<ROWS
+          Agent|${{ needs.agent.result }}
+          WhatsApp|${{ needs.wa.result }}
+          Queue FTE|${{ needs.fte.result }}
+          Operators and cost|${{ needs.op.result }}
+          AHT by brand|${{ needs.brandaht.result }}
+          Brand and GCA rows|${{ needs.brand.result }}
+          Workforce|${{ needs.wf.result }}
+          His rules|${{ needs.rules.result }}
+          ROWS
+          if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi

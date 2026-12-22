@@ -1,0 +1,34 @@
+name: Supabase keepalive
+
+on:
+  schedule:
+    # GitHub Actions cron is UTC. This runs every other calendar day.
+    - cron: '23 5 */2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PGHOST: ${{ secrets.KFG_DB_HOST }}
+      PGUSER: ${{ secrets.KFG_DB_USER }}
+      PGPASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+      PGPORT: '5432'
+      PGDATABASE: postgres
+      PGSSLMODE: require
+      PGOPTIONS: '-c default_transaction_read_only=on'
+    steps:
+      - name: Read a row count from Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          count="$(psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 --tuples-only --no-align \
+            --command='SELECT COUNT(*) FROM public.daily_agent_metrics;')"
+          if [[ ! "$count" =~ ^[0-9]+$ ]] || (( count == 0 )); then
+            echo "::error::Expected a positive row count from public.daily_agent_metrics."
+            exit 1
+          fi
+          echo 'Read-only database health check passed.'

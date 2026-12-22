@@ -1,0 +1,7 @@
+# The Pages artifact should contain only the static login and dashboard assets.
+exclude:
+  - README.md
+  - db
+  - monitor
+  - pull
+  - wbr

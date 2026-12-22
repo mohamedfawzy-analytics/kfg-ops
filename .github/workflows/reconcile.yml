@@ -1,0 +1,148 @@
+name: kfg-reconcile
+
+# Daily reconciliation: the figures the live page renders against the workbook.
+#
+# The pull already gates the tables against the workbook at import time. This
+# checks the other end - it signs in, reads what the page actually draws (the
+# KPI cards, the GCA by brand bars, the AHT by brand bars), recomputes the same
+# figures from the workbook for the same days, and names every figure that
+# differs. Every figure that matches is silent; a difference opens one issue,
+# reused, and closes it again when the page is right.
+#
+# Schedule and manual dispatch only: no pull-request trigger, so a fork can
+# never reach the repository secrets.
+on:
+  # Started by the pull, not by a cron here: GitHub's scheduler ran this cron
+  # 58 minutes late on 21 Dec 2026 and 48 minutes late on 22 Dec, both of which
+  # landed after he had started work. The pull's own job starts this workflow in
+  # the 04:40-04:59 UTC window, from a tick GitHub does not throttle.
+  workflow_dispatch:
+    inputs:
+      rotate:
+        description: 'How many older days to read alongside the newest one (default 5)'
+        required: false
+        default: '5'
+      wide:
+        description: 'Sweep one tab in full for every day: project, am, tl or agent. Empty for the normal run.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: kfg-reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: The page against the workbook
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
+      RECON_OUT: /tmp/page.json
+      RECON_ROTATE: ${{ github.event.inputs.rotate || '5' }}
+      RECON_WIDE: ${{ github.event.inputs.wide || '' }}
+      DIFF_OUT: /tmp/diff.json
+      KFG_MONITOR_EMAIL: ${{ secrets.KFG_MONITOR_EMAIL }}
+      KFG_MONITOR_PASSWORD: ${{ secrets.KFG_MONITOR_PASSWORD }}
+      KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+      KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+      KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+      KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # playwright-core only: the runner already has Google Chrome, so there is no
+      # 150 MB browser download every run.
+      - name: Install dependencies
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core
+          pip install --quiet openpyxl pg8000
+
+      # The Drive fetch goes through the kfg-pull function, which can answer 5xx
+      # while it refreshes the Google token. Retry before failing.
+      - name: Fetch the workbook from Drive
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "recon-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      # What the page draws, card by card. Writes RECON_OUT; exits 1 when the
+      # page could not be read at all, which is a finding in itself.
+      - name: Read the page
+        id: page
+        run: |
+          set +e
+          bash monitor/quiet-step.sh reconcile-page node monitor/reconcile.mjs
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # The same figures from the workbook, and every difference named.
+      # Runs even when the page could not be read: a read that failed has to
+      # reach him as a named difference, not as a silently skipped step.
+      - name: Recompute from the workbook and compare
+        id: compare
+        if: always()
+        run: |
+          set +e
+          bash monitor/quiet-step.sh reconcile-compare python pull/reconcile.py --page "$RECON_OUT" --xl /tmp/KFG.xlsx --out "$DIFF_OUT"
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      # A difference whose read overlapped an import is a race, not a wrong figure
+      # (pull/reconcile.py exits 2 for exactly that). Wait for the pull to settle,
+      # read the page again, and compare once more before anything is reported.
+      - name: A read that overlapped an import is read again
+        id: retry
+        if: steps.compare.outputs.exit_code == '2'
+        run: |
+          sleep 240
+          set +e
+          bash monitor/quiet-step.sh reconcile-page node monitor/reconcile.mjs
+          RECON_RETRY=1 bash monitor/quiet-step.sh reconcile-compare python pull/reconcile.py --page "$RECON_OUT" --xl /tmp/KFG.xlsx --out "$DIFF_OUT"
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Report
+        if: always()
+        run: bash monitor/reconcile-report.sh
+
+      # A difference found by a rotating day is a question the next run has to
+      # answer: how far does it go? The run that finds one asks for a full sweep
+      # of the tabs it touched, so the answer arrives without anyone deciding to
+      # go looking. A wide run that also differs does not ask again, or the two
+      # would chase each other.
+      - name: A difference widens the next run
+        if: always() && env.RECON_WIDE == ''
+        run: |
+          set -uo pipefail
+          tabs="$(python3 -c "import json;d=json.load(open('/tmp/diff.json'));print(' '.join(sorted({x.get('tab') for x in d.get('differences') or [] if x.get('tab')})))" 2>/dev/null || true)"
+          if [ -z "$tabs" ]; then echo "no difference to widen for"; exit 0; fi
+          for tab in $tabs; do
+            echo "widening: a full sweep of the $tab tab for every day"
+            gh workflow run reconcile.yml --ref main -f wide="$tab" || echo "::warning::could not start the wide run for $tab"
+          done
+
+      - name: Save private reconciliation evidence
+        if: always() && steps.compare.outputs.exit_code != '0'
+        run: python3 monitor/private-diagnostic.py reconciliation /tmp/page.json /tmp/diff.json /tmp/KFG.xlsx.source
