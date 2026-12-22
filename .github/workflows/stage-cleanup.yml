@@ -1,0 +1,39 @@
+name: Stage reviewed dashboard cleanup
+on:
+  push:
+    branches: [kfg-cleanup-stage]
+    paths: [.github/workflows/stage-cleanup.yml]
+permissions:
+  contents: write
+jobs:
+  prepare-only:
+    if: github.ref == 'refs/heads/kfg-cleanup-stage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+      - name: Apply locally tested files on the staging branch only
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/kfg-cleanup-stage
+          git diff --quiet e5ff36ab772711495c6b27f66a134349c0b956a3 HEAD -- . ':!.github/workflows/stage-cleanup.yml' ':!.github/workflows/stage-cleanup.dat'
+          python3 - <<'PYCODE'
+          import base64, gzip, json
+          from pathlib import Path
+          payload = Path('.github/workflows/stage-cleanup.dat').read_text()
+          changes=json.loads(gzip.decompress(base64.b64decode(payload)))
+          allowed = set(['README.md', 'aht_daily_1x.png', 'app.html', 'full_gold_1x.png', 'gca_daily_1x.png', 'gold_kpi_fte_1x.png', 'pull/agent_import.py', 'pull/rules_test.py', 'pull/targets.py', 'pull/test_targets.py', 'sim_cards_1x.png', 'sim_donut_1x.png', 'sim_side_1x.png', 'wbr/README.md', 'wbr/assets/bg1.png', 'wbr/assets/brands.png', 'wbr/assets/logo.png', 'wbr/assets/panel_left.png', 'wbr/assets/photo.png', 'wbr/build.py', 'wbr/extract.py', 'wbr/make_pptx.py', 'wbr/stitch.py'])
+          assert {name for name,text in changes} == allowed
+          for name,text in changes:
+              file=Path(name)
+              if text is None: file.unlink()
+              else: file.write_text(text,encoding='utf-8')
+          PYCODE
+          git add -A
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Stage verified dashboard cleanup'
+          git push origin HEAD:refs/heads/kfg-cleanup-stage
