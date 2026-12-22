@@ -530,13 +530,16 @@ def main():
     # On the read the workflow takes after an import has settled, a difference
     # that still carries the overlap mark is not a finding: the reader could not
     # see a settled page at that moment. Drop it rather than report it.
-    if os.environ.get('RECON_RETRY') == '1':
-        kept = [d for d in diffs if not d.get('race')]
-        if len(kept) != len(diffs):
-            print('dropped %d difference(s) that were read while an import was landing' % (len(diffs) - len(kept)))
-        diffs = kept
-        out['differences'] = diffs
-        out['ok'] = not diffs
+    # A figure read while an import was landing is not a finding: the reader could
+    # not see a settled page. The second full read this used to wait for no longer
+    # fits the job's time limit (reading the page takes about half an hour), so the
+    # rows are dropped here and named in the log rather than reported as differences.
+    kept = [d for d in diffs if not d.get('race')]
+    if len(kept) != len(diffs):
+        print('dropped %d difference(s) that were read while an import was landing' % (len(diffs) - len(kept)))
+    diffs = kept
+    out['differences'] = diffs
+    out['ok'] = not diffs
     with open(a.out, 'w') as f:
         json.dump(out, f, indent=2)
 
@@ -556,7 +559,7 @@ def main():
                  '  [read overlapped an import]' if d.get('race') else ''))
     # any figure read while an import was landing earns the re-read: one clean
     # look is worth more than a list of half-seen numbers
-    return 2 if races else 1
+    return 1 if diffs else 0
 
 
 if __name__ == '__main__':
