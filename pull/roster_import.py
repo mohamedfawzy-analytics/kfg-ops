@@ -99,6 +99,7 @@ for row in sheet:
         # A rename the database refuses must not stop the pull: the page keeps the
         # login it had, and the reason is printed so it can be fixed.
         print('roster: rename %s -> %s refused: %s' % (old_login, row['login'], str(e)[:200]))
+        refusals.append('rename %s: %s' % (row['login'], str(e)[:120]))
         continue
     people[row['login']] = p
     people.pop(old_login, None)
@@ -129,7 +130,7 @@ for col in ('team_leader_id', 'account_manager_id'):
     except Exception as e:
         referenced.add('?')      # cannot tell who reports to whom: remove nobody
         print('roster: could not read %s, no removal this pull: %s' % (col, str(e)[:160]))
-removed, kept = [], []
+removed, kept, refusals = [], [], []
 for login, p in list(people.items()):
     if login in sheet_all:
         continue
@@ -156,6 +157,7 @@ for login, p in list(people.items()):
         # person stays on the page and the reason is printed, because a refused
         # removal must not stop the pull.
         kept.append('%s (%s, the database refused: %s)' % (login, p['name'], str(e)[:160]))
+        refusals.append('remove %s: %s' % (login, str(e)[:120]))
         continue
     removed.append('%s (%s)' % (login, p['name']))
     people.pop(login, None)
@@ -196,5 +198,7 @@ if no_mgr:
     print('  account-manager cells that are not a real manager:', '; '.join(no_mgr))
 
 note = 'roster updated %d, unchanged %d, unmatched %d' % (len(upd), same, len(missing))
+if refusals:
+    note += '; the database refused %d roster write(s): %s' % (len(refusals), refusals[0].replace('\n', ' ')[:160])
 gate.log(con, True, note, 'roster')
 print(note)
