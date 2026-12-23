@@ -8,23 +8,44 @@ import math
 import re
 
 TAB_NAMES = {'target', 'targets', 'تارجت'}
+# Every spelling a person might type for each card. He writes the tab himself, so
+# the label is read as a person means it, not as a column name: the trailing unit
+# is dropped before matching (see norm) and the everyday names are all here.
 METRICS = {
-    'aht': ('aht', 'aht by brand'),
-    'gca': ('gca', 'gca by brand'),
-    'fte': ('fte', 'fte % by queue', 'fte by queue'),
-    'hold': ('hold', 'hold %'),
-    'adherence': ('adherence',),
-    'conformance': ('conformance',),
-    'absenteeism': ('absenteeism', 'absence rate'),
-    'wa_reply': ('avg responded per reply', 'whatsapp avg responded per reply', 'whatsapp reply'),
-    'wa_first': ('avg first respond', 'whatsapp avg first respond', 'whatsapp first response'),
+    'aht': ('aht', 'aht by brand', 'average handling time', 'avg handling time',
+            'average handling time by brand', 'handle time'),
+    'gca': ('gca', 'gca by brand', 'gca score'),
+    'fte': ('fte', 'fte % by queue', 'fte by queue', 'fte per queue', 'fte percentage',
+            'queue fte', 'fte by queue %'),
+    'hold': ('hold', 'hold %', 'hold rate', 'hold percentage'),
+    'adherence': ('adherence', 'adherence %', 'adherence rate', 'adherence percentage'),
+    'conformance': ('conformance', 'conformance %', 'conformance rate', 'conformance percentage'),
+    'absenteeism': ('absenteeism', 'absence rate', 'absenteeism %', 'absence %', 'absence'),
+    'wa_reply': ('avg responded per reply', 'whatsapp avg responded per reply', 'whatsapp reply',
+                 'whatsapp average reply', 'whatsapp avg reply', 'average reply',
+                 'responded per reply', 'whatsapp responded per reply'),
+    'wa_first': ('avg first respond', 'whatsapp avg first respond', 'whatsapp first response',
+                 'whatsapp first reply', 'whatsapp avg first response', 'first response',
+                 'first reply', 'avg first response'),
 }
 SECONDS = {'aht', 'wa_reply', 'wa_first'}
 
+# The approved thresholds the page has always used. A tab that names only some of
+# the cards is a person setting the ones he cares about, not a broken tab: the
+# rest keep exactly these values, so nothing on a card moves because a row is
+# absent. Kept identical to DEFAULT_TARGETS in app.html on purpose.
+DEFAULT_TARGETS = {'aht': 150, 'gca': 100, 'fte': 99, 'hold': 3, 'adherence': 95,
+                   'conformance': 99, 'absenteeism': 5, 'wa_reply': 100, 'wa_first': 30}
+
 
 def norm(value):
+    """The label as a person means it: case, spacing and a trailing unit do not
+    change which card it names. "FTE %", "FTE%", "fte ( % )" and "FTE" are one."""
     text = ' '.join(str(value or '').strip().casefold().split())
-    return re.sub(r'\s*\((sec|seconds|%)\)$', '', text)
+    text = re.sub(r'\s*\((sec|secs|seconds|second|%|percent)\)\s*$', '', text)
+    text = re.sub(r'\s*(%|percent)$', '', text)
+    text = re.sub(r'\s*\((sec|secs|seconds|second)\)\s*$', '', text)
+    return text.strip(' .:-\u2013')
 
 
 def read(wb):
@@ -70,8 +91,11 @@ def read(wb):
             raise ValueError(f'Target row {i}: {label.value!r} needs a numeric value in the displayed unit.') from None
         out[key] = value
     missing = sorted(set(METRICS) - out.keys())
+    for key in missing:
+        out[key] = DEFAULT_TARGETS[key]
     if missing:
-        raise ValueError('Target tab is missing: ' + ', '.join(METRICS[k][0] for k in missing) + '.')
+        print('Target tab leaves %d card(s) on the approved defaults: %s' % (
+            len(missing), ', '.join('%s %s' % (METRICS[k][0], DEFAULT_TARGETS[k]) for k in missing)))
     return out
 
 
