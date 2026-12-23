@@ -103,6 +103,15 @@ jobs:
         if: steps.same.outputs.unchanged != 'true'
         run: python pull/run_marker.py begin
 
+      - name: Share the one workbook every table will read
+        if: steps.same.outputs.unchanged != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp/KFG.xlsx
+          retention-days: 1
+          compression-level: 0
+
       - name: Read the private rules reference
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
@@ -138,26 +147,26 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
+      # One workbook per run: the gate already downloaded it from Drive, so every
+      # table reads that same copy instead of pulling 22 MB again. The pin is
+      # still checked here, byte for byte, before a single row is written.
+      - name: Take the workbook this run pinned
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
+
+      - name: Check it is the workbook this run pinned
         env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
         run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
+          set -euo pipefail
+          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
+          if [ "$got" != "$KFG_PIN_SHA256" ]; then
+            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
+            exit 1
+          fi
+          echo "workbook read: the copy this run pinned, sha256 $got"
 
       - name: Import
         env:
@@ -178,26 +187,26 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
+      # One workbook per run: the gate already downloaded it from Drive, so every
+      # table reads that same copy instead of pulling 22 MB again. The pin is
+      # still checked here, byte for byte, before a single row is written.
+      - name: Take the workbook this run pinned
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
+
+      - name: Check it is the workbook this run pinned
         env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
         run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
+          set -euo pipefail
+          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
+          if [ "$got" != "$KFG_PIN_SHA256" ]; then
+            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
+            exit 1
+          fi
+          echo "workbook read: the copy this run pinned, sha256 $got"
 
       - name: Import
         env:
@@ -218,26 +227,26 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
+      # One workbook per run: the gate already downloaded it from Drive, so every
+      # table reads that same copy instead of pulling 22 MB again. The pin is
+      # still checked here, byte for byte, before a single row is written.
+      - name: Take the workbook this run pinned
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
+
+      - name: Check it is the workbook this run pinned
         env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
         run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
+          set -euo pipefail
+          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
+          if [ "$got" != "$KFG_PIN_SHA256" ]; then
+            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
+            exit 1
+          fi
+          echo "workbook read: the copy this run pinned, sha256 $got"
 
       - name: Import
         env:
@@ -258,78 +267,36 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
+      # One workbook per run: the gate already downloaded it from Drive, so every
+      # table reads that same copy instead of pulling 22 MB again. The pin is
+      # still checked here, byte for byte, before a single row is written.
+      - name: Take the workbook this run pinned
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
+
+      - name: Check it is the workbook this run pinned
         env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
         run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
+          set -euo pipefail
+          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
+          if [ "$got" != "$KFG_PIN_SHA256" ]; then
+            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
+            exit 1
+          fi
+          echo "workbook read: the copy this run pinned, sha256 $got"
 
       - name: Import
         env:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python op_import.py'
 
-  brandaht:
-    name: AHT by brand
-    needs: [rules, brand]
-    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
-    # after the brand rows, so the AHT is written on every agent-brand-day the
-    # brand job created in the same pull and no row is left with orders but no AHT
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install --quiet openpyxl pg8000
-
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
-        env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
-          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
-        run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
-
-      - name: Import
-        env:
-          KFG_XL: /tmp/KFG.xlsx
-        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python brand_aht_import.py'
-
   brand:
     needs: rules
     if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
-    name: Brand and GCA rows
+    name: Brand, GCA and AHT by brand
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -340,31 +307,38 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
+      # One workbook per run: the gate already downloaded it from Drive, so every
+      # table reads that same copy instead of pulling 22 MB again. The pin is
+      # still checked here, byte for byte, before a single row is written.
+      - name: Take the workbook this run pinned
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
+
+      - name: Check it is the workbook this run pinned
         env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
         run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
+          set -euo pipefail
+          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
+          if [ "$got" != "$KFG_PIN_SHA256" ]; then
+            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
+            exit 1
+          fi
+          echo "workbook read: the copy this run pinned, sha256 $got"
 
-      - name: Import
+      - name: Import the brand and GCA rows
         env:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python import_brand.py /tmp/KFG.xlsx'
+
+      # after the brand rows, so the AHT is written on every agent-brand-day the
+      # brand step created in this same pull and no row is left with orders but no AHT
+      - name: Import the AHT by brand
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-aht" bash -c 'cd pull && python brand_aht_import.py'
 
   wf:
     needs: rules
@@ -380,26 +354,26 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # The Drive fetch goes through the kfg-pull function, which can answer
-      # 5xx while it refreshes the Google token. Retry a few times before
-      # failing, so a transient blip does not mark the table failed.
-      - name: Fetch the pinned workbook from Drive
+      # One workbook per run: the gate already downloaded it from Drive, so every
+      # table reads that same copy instead of pulling 22 MB again. The pin is
+      # still checked here, byte for byte, before a single row is written.
+      - name: Take the workbook this run pinned
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
+
+      - name: Check it is the workbook this run pinned
         env:
-          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
-          KFG_REQUIRE_PIN: '1'
-          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
         run: |
-          for attempt in 1 2 3; do
-            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
-              echo "workbook fetched on attempt $attempt"
-              exit 0
-            fi
-            echo "::warning::fetch attempt $attempt failed"
-            if [ "$attempt" != "3" ]; then sleep 20; fi
-          done
-          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
-          exit 1
+          set -euo pipefail
+          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
+          if [ "$got" != "$KFG_PIN_SHA256" ]; then
+            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
+            exit 1
+          fi
+          echo "workbook read: the copy this run pinned, sha256 $got"
 
       - name: Import
         env:
@@ -441,7 +415,7 @@ jobs:
 
   summary:
     name: Every table reported
-    needs: [rules, agent, wa, fte, op, brandaht, brand, wf]
+    needs: [rules, agent, wa, fte, op, brand, wf]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -483,7 +457,7 @@ jobs:
             echo "no new workbook: no table was asked to run"
             exit 0
           fi
-          echo "rules=${{ needs.rules.result }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} aht-brand=${{ needs.brandaht.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
+          echo "rules=${{ needs.rules.result }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
           bad=0
           while IFS='|' read -r label outcome; do
             if [ "$outcome" != "success" ]; then
@@ -495,7 +469,6 @@ jobs:
           WhatsApp|${{ needs.wa.result }}
           Queue FTE|${{ needs.fte.result }}
           Operators and cost|${{ needs.op.result }}
-          AHT by brand|${{ needs.brandaht.result }}
           Brand and GCA rows|${{ needs.brand.result }}
           Workforce|${{ needs.wf.result }}
           His rules|${{ needs.rules.result }}
