@@ -54,8 +54,12 @@ $kfg$
 def main():
     con = gate.connect()
     try:
-        con.run(DDL)
-        con.run(POLICY)
+        # The table is created once, by hand, in the project's SQL editor: the
+        # pull's own role has no CREATE on schema public (42501), so it must not
+        # try. It only reads and writes the rows.
+        if not con.run("select to_regclass('public.kfg_snapshot') is not null")[0][0]:
+            print('public.kfg_snapshot does not exist; nothing was published', file=sys.stderr)
+            return 1
         row = con.run("select workbook_through::text from public.kfg_pull_status where source='dashboard-release'")
         through = str(row[0][0])[:10] if row and row[0][0] else None
         if not through:
