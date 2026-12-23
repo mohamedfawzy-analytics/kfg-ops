@@ -143,6 +143,20 @@ jobs:
             gh workflow run reconcile.yml --ref main -f wide="$tab" || echo "::warning::could not start the wide run for $tab"
           done
 
+      # Same rule as the page check: evidence is stored if it can be, and a storage
+      # failure never becomes a reconciliation failure.
       - name: Save private reconciliation evidence
-        if: always() && steps.compare.outputs.exit_code != '0'
-        run: python3 monitor/private-diagnostic.py reconciliation /tmp/page.json /tmp/diff.json /tmp/KFG.xlsx.source
+        if: always() && steps.compare.outputs.exit_code != '0' && steps.compare.outputs.exit_code != ''
+        continue-on-error: true
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            if python3 monitor/private-diagnostic.py reconciliation /tmp/page.json /tmp/diff.json /tmp/KFG.xlsx.source; then
+              echo "private evidence stored on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::private evidence attempt $attempt was not stored"
+            if [ "$attempt" != "3" ]; then sleep 15; fi
+          done
+          echo "::warning::private reconciliation evidence was not stored; the result is unaffected"
+          exit 0

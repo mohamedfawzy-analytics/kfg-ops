@@ -29,6 +29,11 @@ const SHOT = process.env.CHECK_SHOT || '/tmp/shot.png';
 const SUPA = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
 const PUBLISHABLE = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
 const LIVE_WAIT_MS = Number(process.env.CHECK_LIVE_WAIT_MS || 120000);
+/* A pull rewrites every table under the page for a few minutes. While it runs the
+   page waits for it, or keeps the figures it already verified and says so. That is
+   the healthy state, so the check gives a page in it the pull's own budget before
+   it says anything. */
+const PULL_WAIT_MS = Number(process.env.CHECK_PULL_WAIT_MS || 240000);
 const MAX_AGE_DAYS = Number(process.env.CHECK_MAX_AGE_DAYS || 3);
 
 const failures = [];
@@ -97,25 +102,75 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.pa
     if (!failures.some((f) => f.id === 'sign-in')) {
       await page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {});
 
-      /* ---- live numbers ---- */
+      /* ---- live numbers ----
+         Waiting on a running pull, or holding verified figures while it runs, is the
+         designed healthy state and must never raise an alarm. Only figures that were
+         hidden, a warning banner, or data older than the workbook is a failure. */
+      const readState = () => page.evaluate(() => {
+        const s = document.getElementById('liveStamp');
+        const b = document.getElementById('banner');
+        return {
+          stamp: s ? s.textContent : '',
+          banner: b && b.style.display !== 'none' ? (document.getElementById('bannerText') || {}).textContent : '',
+          dataLive: document.documentElement.getAttribute('data-live'),
+          waiting: window.__kfgWaiting === true,
+          live: window.__liveOk === true,
+        };
+      }).catch(() => ({}));
+
       let live = false;
+      let waitedOnPull = false;
       try {
         await page.waitForFunction(() => window.__liveOk === true, null, { timeout: LIVE_WAIT_MS });
         live = true;
       } catch (e) {
-        const st = await page.evaluate(() => {
-          const s = document.getElementById('liveStamp');
-          const b = document.getElementById('banner');
-          return {
-            stamp: s ? s.textContent : '',
-            banner: b && b.style.display !== 'none' ? (document.getElementById('bannerText') || {}).textContent : '',
-            dataLive: document.documentElement.getAttribute('data-live'),
-          };
-        }).catch(() => ({}));
-        fail('live', 'the page never finished reading its tables',
-          'stamp: ' + (st.stamp || 'nothing') + ' | data-live: ' + (st.dataLive || 'unset') +
-          ' | banner: ' + (st.banner || 'none'));
+        const st = await readState();
+        const saysPull = st.waiting || /pull running/i.test(st.stamp || '');
+        if (saysPull && !st.banner) {
+          try {
+            await page.waitForFunction(() => window.__liveOk === true, null, { timeout: PULL_WAIT_MS });
+            live = true;
+            waitedOnPull = true;
+          } catch (e2) {
+            const st2 = await readState();
+            if (st2.banner) {
+              fail('banner', 'the page is carrying a data warning', st2.banner);
+            } else {
+              /* Still waiting after the pull's own budget: only a pull that is really
+                 running makes that acceptable. Anything else is the page stuck. */
+              const marker = await page.evaluate(async (args) => {
+                try {
+                  const s = JSON.parse(localStorage.getItem('kfg_session') || 'null');
+                  if (!s || !s.access_token) return null;
+                  const r = await fetch(args.supa + '/rest/v1/kfg_pull_status?select=source,ok,note,workbook_through&source=eq.dashboard-release',
+                    { headers: { apikey: args.key, Authorization: 'Bearer ' + s.access_token } });
+                  if (!r.ok) return null;
+                  const rows = await r.json();
+                  const row = rows && rows[0];
+                  if (!row) return null;
+                  let note = null;
+                  try { note = JSON.parse(row.note || 'null'); } catch (err) { note = null; }
+                  return { state: note && note.state, run: note && note.run, through: row.workbook_through };
+                } catch (err) { return null; }
+              }, { supa: SUPA, key: PUBLISHABLE });
+              if (marker && marker.state === 'pending') {
+                waitedOnPull = true;
+                info.waitedOnPull = true;
+                info.pullRun = marker.run;
+              } else {
+                fail('live', 'the page is waiting but no pull is running',
+                  'stamp: ' + (st2.stamp || 'nothing') + ' | data-live: ' + (st2.dataLive || 'unset') +
+                  ' | pull marker: ' + JSON.stringify(marker));
+              }
+            }
+          }
+        } else {
+          fail('live', 'the page never finished reading its tables',
+            'stamp: ' + (st.stamp || 'nothing') + ' | data-live: ' + (st.dataLive || 'unset') +
+            ' | banner: ' + (st.banner || 'none'));
+        }
       }
+      if (waitedOnPull) info.waitedOnPull = true;
 
       const page_ = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('#pkpis .card.kpi')].map((c) => {
@@ -185,8 +240,10 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.pa
         fail('sign-in', 'the signed-in account has no role in the app', 'role reads "' + page_.role + '"');
       }
 
-      /* ---- newest day ---- */
-      if (oracle.status !== 200 || !oracle.max) {
+      /* ---- newest day (a page still waiting on a pull has no figures to compare) ---- */
+      if (!live) {
+        info.note = 'the page was waiting on a running pull; its figures were not asserted this run';
+      } else if (oracle.status !== 200 || !oracle.max) {
         fail('newest-day', 'the data would not answer which day it runs to', 'status ' + oracle.status + ' ' + (oracle.error || ''));
       } else {
         if (!page_.days || !page_.days.length) {
@@ -208,34 +265,38 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.pa
 
       /* ---- cards ---- */
       const placeholder = /^(|—|–|-|\.\.\.|…|n\/a|na|loading|reading the tables…?)$/i;
-      if (!page_.cards.length) {
-        fail('cards', 'no project cards rendered', 'nothing matched #pkpis .card.kpi');
-      }
-      for (const c of page_.cards) {
-        if (placeholder.test(c.value)) fail('cards', 'a card is left on a placeholder', c.label + ' = "' + c.value + '"');
-      }
-      if (/Reading the tables/i.test(page_.bodyText)) {
-        fail('cards', 'the page is still saying it is reading the tables', '');
+      if (live) {
+        if (!page_.cards.length) {
+          fail('cards', 'no project cards rendered', 'nothing matched #pkpis .card.kpi');
+        }
+        for (const c of page_.cards) {
+          if (placeholder.test(c.value)) fail('cards', 'a card is left on a placeholder', c.label + ' = "' + c.value + '"');
+        }
+        if (/Reading the tables/i.test(page_.bodyText)) {
+          fail('cards', 'the page is still saying it is reading the tables', '');
+        }
       }
 
       /* ---- totals ---- */
       const card = (needle) => page_.cards.find((c) => c.label.toLowerCase().indexOf(needle) === 0);
-      const offered = card('offered calls');
-      const answered = card('answered');
-      const aht = card('aht');
-      if (offered) {
-        const v = num(offered.value);
-        if (v === null || v <= 100) fail('totals', 'offered calls is empty or implausibly small', 'offered = "' + offered.value + '"');
-      }
-      if (answered) {
-        const v = num(answered.value);
-        const o = offered ? num(offered.value) : null;
-        if (v === null || v <= 0) fail('totals', 'answered calls is empty or zero', 'answered = "' + answered.value + '"');
-        else if (o !== null && v > o) fail('totals', 'answered is larger than offered', 'answered ' + v + ' > offered ' + o);
-      }
-      if (aht) {
-        const v = num(aht.value);
-        if (v === null || v < 30 || v > 600) fail('totals', 'AHT is not a plausible number of seconds', 'AHT = "' + aht.value + '"');
+      if (live) {
+        const offered = card('offered calls');
+        const answered = card('answered');
+        const aht = card('aht');
+        if (offered) {
+          const v = num(offered.value);
+          if (v === null || v <= 100) fail('totals', 'offered calls is empty or implausibly small', 'offered = "' + offered.value + '"');
+        }
+        if (answered) {
+          const v = num(answered.value);
+          const o = offered ? num(offered.value) : null;
+          if (v === null || v <= 0) fail('totals', 'answered calls is empty or zero', 'answered = "' + answered.value + '"');
+          else if (o !== null && v > o) fail('totals', 'answered is larger than offered', 'answered ' + v + ' > offered ' + o);
+        }
+        if (aht) {
+          const v = num(aht.value);
+          if (v === null || v < 30 || v > 600) fail('totals', 'AHT is not a plausible number of seconds', 'AHT = "' + aht.value + '"');
+        }
       }
 
       /* ---- the page's own warning ---- */

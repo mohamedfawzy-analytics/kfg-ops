@@ -112,6 +112,22 @@ jobs:
           CHECK_EXIT: ${{ steps.check.outputs.exit_code }}
         run: bash monitor/report.sh "${CHECK_EXIT:-1}"
 
+      # Evidence is a courtesy, never a verdict. A storage hiccup here must not turn a
+      # healthy site into a red run, so this step retries and then warns; it cannot fail
+      # the job. It also only runs when the check really failed: an output that was never
+      # set used to read as "not 0" and run it on a passing check.
       - name: Save private incident evidence
-        if: always() && steps.check.outputs.exit_code != '0'
-        run: python3 monitor/private-diagnostic.py page-check /tmp/check.json /tmp/shot.png /tmp/errors.json
+        if: always() && steps.check.outputs.exit_code != '0' && steps.check.outputs.exit_code != ''
+        continue-on-error: true
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            if python3 monitor/private-diagnostic.py page-check /tmp/check.json /tmp/shot.png /tmp/errors.json; then
+              echo "private evidence stored on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::private evidence attempt $attempt was not stored"
+            if [ "$attempt" != "3" ]; then sleep 15; fi
+          done
+          echo "::warning::private incident evidence was not stored; the check result is unaffected"
+          exit 0
