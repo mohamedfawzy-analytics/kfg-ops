@@ -1662,8 +1662,20 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         var qs = '?select=*&metric_date=gte.' + to.slice(0, 8) + '01&metric_date=lte.' + to + '&order=id';
         var tables = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
                       'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
+        /* The seven tables are read once per verified pull run, not once per visit:
+           the same run marker means byte-identical rows, so a reload inside the same
+           run costs nothing and no figure can differ. A failed cache write (quota,
+           private mode) just means the next visit reads them again. */
         var res = [];
-        for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], qs));
+        var ck = 'kfg_rows_v1', cachedRows = null;
+        try{ cachedRows = JSON.parse(localStorage.getItem(ck) || 'null'); }catch(e){ cachedRows = null; }
+        if(cachedRows && cachedRows.run === start.run && cachedRows.to === to &&
+           Array.isArray(cachedRows.res) && cachedRows.res.length === tables.length){
+          res = cachedRows.res;
+        }else{
+          for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], qs));
+          try{ localStorage.setItem(ck, JSON.stringify({run: start.run, to: to, res: res})); }catch(e){}
+        }
         if(!res[0].length) throw tagged(new Error('No agent rows returned for the verified period.'), 'failed');
         var end = await verifiedStatus();
         if(gen !== LOADGEN) return null;
