@@ -1794,7 +1794,18 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       try{
         var r = indexedDB.open('kfg_rows', 1);
         r.onupgradeneeded = function(){ try{ r.result.createObjectStore('rows'); }catch(e){} };
-        r.onsuccess = function(){ res(r.result); };
+        r.onsuccess = function(){
+          var db = r.result;
+          /* a store left missing by an older build is repaired here rather than
+             left to fail every read and write for the rest of the session */
+          if(db.objectStoreNames.contains('rows')) return res(db);
+          var v = db.version + 1;
+          try{ db.close(); }catch(e){}
+          var r2 = indexedDB.open('kfg_rows', v);
+          r2.onupgradeneeded = function(){ try{ r2.result.createObjectStore('rows'); }catch(e){} };
+          r2.onsuccess = function(){ res(r2.result); };
+          r2.onerror = function(){ rej(r2.error); };
+        };
         r.onerror = function(){ rej(r.error); };
       }catch(e){ rej(e); }
     });
