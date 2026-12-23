@@ -1619,7 +1619,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   async function load(){
     var gen = ++LOADGEN;
     if(window.__closeDaily) window.__closeDaily();
-    var tries = 0, waitedFrom = 0;
+    var tries = 0, waitedFrom = 0, snapTried = false;
     function fail(e){
       if(gen !== LOADGEN) return null;
       window.__kfgWaiting = false;
@@ -1630,7 +1630,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     function keepFigures(){
       window.__kfgWaiting = false;
       hideWait();
-      stamp('Pull running \u00b7 the figures stay until it finishes', 'warn');
+      if(!window.__kfgSnap) stamp('Pull running \u00b7 the figures stay until it finishes', 'warn');
       watchMarkerSoon();
       return null;
     }
@@ -1646,6 +1646,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           if(!waitedFrom) waitedFrom = Date.now();
           if(Date.now() - waitedFrom > PULL_WAIT_MS) return fail(new Error('The workbook pull has been running for more than thirty minutes.'));
           window.__kfgWaiting = true;
+          if(!snapTried){
+            snapTried = true;
+            if(await paintSnapshot()){ window.__kfgWaiting = false; return keepFigures(); }
+          }
           showWait(e.marker, e.status);
           await sleep(3000);
           continue;
@@ -1666,6 +1670,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(start.run !== end.run || JSON.stringify(start.status) !== JSON.stringify(end.status))
           throw tagged(new Error('The workbook pull changed while the dashboard was reading it.'), 'changed');
         window.__kfgWaiting = false;
+        window.__kfgSnap = false;
         PULL_AT = end.ranAt;
         thresholds = end.targets;
         window.__KFG_DATA_TO = to;
@@ -1763,6 +1768,38 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     stampEl.textContent = text;
     stampEl.style.color = tone === 'warn' ? '#b4761f' : (tone === 'bad' ? '#b03a2e' : '#a99c88');
+  }
+  /* A cold page during a pull has nothing of its own to show, but the last run
+     that finished published exactly the rows this page paints. That copy is read
+     here, whole and from one run, and stamped as the previous run's figures. It
+     is never mixed with the tables a pull is writing. */
+  var SNAP_TABLES = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
+                     'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
+  async function paintSnapshot(){
+    try{
+      var r = await api('/rest/v1/kfg_snapshot?select=source,built_at,workbook_through,payload');
+      if(!r.ok) return false;
+      var rows = await r.json();
+      if(!rows || !rows.length) return false;
+      var by = {}, i, x;
+      for(i = 0; i < rows.length; i++) by[rows[i].source] = rows[i];
+      var res = [], to = null;
+      for(i = 0; i < SNAP_TABLES.length; i++){
+        x = by[SNAP_TABLES[i]];
+        if(!x || !Array.isArray(x.payload)) return false;
+        res.push(x.payload);
+        if(!to) to = String(x.workbook_through || '').slice(0, 10);
+      }
+      if(!res[0] || !res[0].length || !to) return false;
+      PULL_AT = by[SNAP_TABLES[0]].built_at;
+      window.__KFG_DATA_TO = to;
+      window.__KFGRES = res.map(function(v){ return v.slice(); });
+      if(!paintRes(res)) return false;
+      window.__kfgSnap = true;
+      stamp('Pull running \u00b7 showing the figures verified at ' + whenLabel(PULL_AT) +
+            ' \u00b7 data to ' + dayLabel(to), 'warn');
+      return true;
+    }catch(e){ return false; }
   }
   function hideWait(){
     var w = document.getElementById('kfgWait');
