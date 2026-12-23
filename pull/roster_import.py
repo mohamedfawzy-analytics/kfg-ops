@@ -92,8 +92,14 @@ for row in sheet:
     if len(cands) != 1:
         continue          # no name match, or more than one: the sheet does not settle it
     old_login, p = cands[0]
-    con.run("update agents set login_id = :new, legacy_login_id = coalesce(legacy_login_id, :old) where id = cast(:i as uuid)",
-            new=row['login'], old=old_login, i=p['id'])
+    try:
+        con.run("update agents set login_id = :new, legacy_login_id = coalesce(legacy_login_id, :old) where id = cast(:i as uuid)",
+                new=row['login'], old=old_login, i=p['id'])
+    except Exception as e:
+        # A rename the database refuses must not stop the pull: the page keeps the
+        # login it had, and the reason is printed so it can be fixed.
+        print('roster: rename %s -> %s refused: %s' % (old_login, row['login'], str(e)[:200]))
+        continue
     people[row['login']] = p
     people.pop(old_login, None)
     renamed.append('%s -> %s' % (old_login, row['login']))
@@ -116,10 +122,13 @@ for r in wb['Master Sheet'].iter_rows(min_row=2, values_only=True):
             sheet_all.add(k)
 sheet_names = set(plain(row['name']).lower() for row in sheet if row['name'])
 referenced = set()
-for r in con.run("select distinct team_leader_id::text from agents where team_leader_id is not null"):
-    referenced.add(r[0])
-for r in con.run("select distinct account_manager_id::text from agents where account_manager_id is not null"):
-    referenced.add(r[0])
+for col in ('team_leader_id', 'account_manager_id'):
+    try:
+        for r in con.run("select distinct %s::text from agents where %s is not null" % (col, col)):
+            referenced.add(r[0])
+    except Exception as e:
+        referenced.add('?')      # cannot tell who reports to whom: remove nobody
+        print('roster: could not read %s, no removal this pull: %s' % (col, str(e)[:160]))
 removed, kept = [], []
 for login, p in list(people.items()):
     if login in sheet_all:
@@ -140,7 +149,14 @@ for login, p in list(people.items()):
     if used:
         kept.append('%s (%s, %d metric rows)' % (login, p['name'], used))
         continue
-    con.run("delete from agents where id = cast(:i as uuid)", i=p['id'])
+    try:
+        con.run("delete from agents where id = cast(:i as uuid)", i=p['id'])
+    except Exception as e:
+        # The row is still referenced somewhere the guard does not know about: the
+        # person stays on the page and the reason is printed, because a refused
+        # removal must not stop the pull.
+        kept.append('%s (%s, the database refused: %s)' % (login, p['name'], str(e)[:160]))
+        continue
     removed.append('%s (%s)' % (login, p['name']))
     people.pop(login, None)
 print('roster: removed', len(removed), 'not in the sheet:', ', '.join(removed) if removed else '-')
