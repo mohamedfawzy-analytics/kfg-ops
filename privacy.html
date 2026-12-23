@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy notice - KFG Ops</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1c2230; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  a { color: #0b62d0; } code { background: #f2f4f8; padding: 0 .25rem; }
+</style>
+</head>
+<body>
+<h1>Privacy notice - KFG Ops dashboard</h1>
+<p>Last updated: 23 December 2026.</p>
+
+<p>KFG Ops is an internal reporting dashboard used by Kout Food Group's customer-service operation. This page explains what it reads, where the data goes, and who can see it.</p>
+
+<h2>What the dashboard reads</h2>
+<p>The dashboard reads one spreadsheet, <code>KFG-Raw Data</code>, that the account owner uploads to his own Google Drive. It is read read-only, through a Google authorisation that the owner grants himself, and only that spreadsheet's contents are used. No other file in Drive is opened, copied or analysed.</p>
+
+<h2>Where the data is stored</h2>
+<p>Figures from the spreadsheet are imported into a private database (Supabase, project <code>kfg-ops</code>) owned by the same account. The dashboard pages read from that database. The spreadsheet itself is never published, and no copy of it is stored in a public place.</p>
+
+<h2>Who can see it</h2>
+<p>Access is limited to named logins created for the operation's managers and team leaders. Each person signs in with their own account and sees only the scope they have been given. The database refuses anonymous reads.</p>
+
+<h2>What is not done with it</h2>
+<p>The data is not sold, shared with third parties, used for advertising, or used to train anything. It is used only to show the operation's own performance back to the people who run it.</p>
+
+<h2>Keeping and removing it</h2>
+<p>Figures are kept for the current and previous reporting periods so the dashboard can show trends. The account owner can ask for the stored figures to be removed at any time, and they are deleted on request.</p>
+
+<h2>Contact</h2>
+<p>Questions about this notice, or a request to remove data: <a href="mailto:mohamed.fawzy.analytics@gmail.com">mohamed.fawzy.analytics@gmail.com</a>.</p>
+</body>
+</html>
