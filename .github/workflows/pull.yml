@@ -462,8 +462,8 @@ jobs:
           python pull/run_marker.py finish "$KFG_EVERY_JOB_OK"
           python pull/pin_state.py record "$KFG_FILE_ID" "$KFG_SHA256" \
             || echo "::warning title=Workbook pin::the workbook was imported but its pin was not written"
-          python pull/snapshot.py \
-            || echo "::warning title=Published snapshot::the figures of this run were not published for cold loads"
+          python pull/snapshot.py 2>/tmp/snapshot.err \
+            || echo "::warning title=Published snapshot::$(tail -c 400 /tmp/snapshot.err | tr '\n' ' ')"
 
       # A run that imported nothing writes no table and moves no marker: the page
       # keeps the figures it already verified, and only the pin row is refreshed
