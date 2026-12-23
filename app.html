@@ -468,6 +468,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 </div>
 <div class="wrap">
   <div class="banner" id="banner" role="status" style="display:none"><span class="dotb"></span><div id="bannerText"></div></div>
+  <div class="banner" id="kfgWait" role="status" style="display:none"><span class="dotb"></span><div><b id="kfgWaitH">Pull running</b><div id="kfgWaitB"></div></div></div>
 
   <!-- PROJECT -->
   <section id="v-project" class="view">
@@ -1576,7 +1577,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var m = markerOf(status), to;
     /* A run that has started but not finished is a wait, not a failure: the
        tables are mid-write, and no figure read now is one workbook's figures. */
-    if(m && m.state === 'pending') throw tagged(new Error('The workbook pull is still running.'), 'pending');
+    if(m && m.state === 'pending'){ var pe = tagged(new Error('The workbook pull is still running.'), 'pending'); pe.marker = m; pe.status = status; throw pe; }
     if(m && m.state === 'failed') throw tagged(new Error('The latest workbook pull did not pass its checks.'), 'failed');
     if(m){
       if(m.ok !== true || !/^\d{4}-\d{2}-\d{2}$/.test(m.to || '')) throw tagged(new Error('The workbook run has no verified period.'), 'failed');
@@ -1614,7 +1615,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      few times, and a page that already shows verified figures keeps them on
      screen, stamped, until the run lands. Figures are hidden only when the run
      itself failed or a read could not be verified at all. */
-  var READ_TRIES = 3, RETRY_MS = 2500, PULL_WAIT_MS = 240000;
+  var READ_TRIES = 3, RETRY_MS = 2500, PULL_WAIT_MS = 1800000;
   async function load(){
     var gen = ++LOADGEN;
     if(window.__closeDaily) window.__closeDaily();
@@ -1628,6 +1629,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     function keepFigures(){
       window.__kfgWaiting = false;
+      hideWait();
       stamp('Pull running \u00b7 the figures stay until it finishes', 'warn');
       watchMarkerSoon();
       return null;
@@ -1642,9 +1644,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(e && e.code === 'pending'){
           if(window.__liveOk) return keepFigures();
           if(!waitedFrom) waitedFrom = Date.now();
-          if(Date.now() - waitedFrom > PULL_WAIT_MS) return fail(new Error('The workbook pull has been running for more than four minutes.'));
+          if(Date.now() - waitedFrom > PULL_WAIT_MS) return fail(new Error('The workbook pull has been running for more than thirty minutes.'));
           window.__kfgWaiting = true;
-          stamp('Pull running \u00b7 waiting for it to finish');
+          showWait(e.marker, e.status);
           await sleep(3000);
           continue;
         }
@@ -1728,6 +1730,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       window.__liveAt = new Date().toISOString();
       document.documentElement.setAttribute('data-live', 'on');
       clearWarn();
+      hideWait();
       stampData();
       try{ scrubDates(); }catch(e){}
       return true;
@@ -1760,6 +1763,33 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     stampEl.textContent = text;
     stampEl.style.color = tone === 'warn' ? '#b4761f' : (tone === 'bad' ? '#b03a2e' : '#a99c88');
+  }
+  function hideWait(){
+    var w = document.getElementById('kfgWait');
+    if(w) w.style.display = 'none';
+  }
+  /* A cold page during a pull has no figures it can keep, so it says what is
+     happening instead of leaving the body empty: how many tables the pull has
+     written, and that the page opens by itself. No figure is ever shown that
+     this page has not verified for one workbook. */
+  function showWait(m, status, doneOverride){
+    var w = document.getElementById('kfgWait');
+    if(!w) return;
+    var done = (typeof doneOverride === 'number') ? doneOverride : 0;
+    if(typeof doneOverride !== 'number' && m && m.ranAt){
+      var t0 = new Date(m.ranAt).getTime();
+      for(var i = 0; i < RF_TABLES.length; i++){
+        var row = status && status[RF_TABLES[i]];
+        if(row && row.ok === true && new Date(row.ran_at).getTime() >= t0 - 60000) done++;
+      }
+    }
+    document.getElementById('kfgWaitH').textContent = 'Pull running';
+    document.getElementById('kfgWaitB').textContent =
+      (done ? done + ' of ' + RF_TABLES.length + ' tables written \u00b7 ' : '') +
+      'the page opens by itself as soon as the pull finishes \u00b7 nothing to do';
+    w.style.display = '';
+    try{ var bk = document.getElementById('kfgBoot'); if(bk) bk.className = 'gone'; }catch(e){}
+    stamp('Pull running' + (done ? ' \u00b7 ' + done + ' of ' + RF_TABLES.length + ' tables written' : ''), 'warn');
   }
   function busy(on){
     var b = document.getElementById('refresh');
@@ -1855,7 +1885,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           return;
         }
         var done = RF_TABLES.length - missing.length;
-        if(done > 0) stamp('Pull running \u00b7 ' + done + ' of ' + RF_TABLES.length + ' tables written');
+        if(!window.__liveOk) showWait(null, null, done);
+        else if(done > 0) stamp('Pull running \u00b7 ' + done + ' of ' + RF_TABLES.length + ' tables written');
       });
     }, 5000);
   }
@@ -1909,6 +1940,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     window.__KFG_DAYS_AVAIL = [];
     if(window.__closeDaily) window.__closeDaily();
     bootDone();
+    hideWait();
     var b = document.getElementById('banner'), t = document.getElementById('bannerText');
     t.textContent = 'Dashboard not live. The latest workbook pull could not be verified. Figures are hidden until it can be verified.';
     b.style.display = '';
@@ -1962,7 +1994,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(!m) return logTick();
       if(lastRun === null){ lastRun = m.run; return; }
       if(m.state === 'pending'){
-        if(!watchPending) stamp('Pull running \u00b7 the figures stay until it finishes', 'warn');
+        if(!watchPending){
+          if(window.__liveOk) stamp('Pull running \u00b7 the figures stay until it finishes', 'warn');
+          else showWait(m, null);
+        }
         watchPending = true;
         return;
       }
