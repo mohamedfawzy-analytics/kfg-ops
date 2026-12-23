@@ -1867,6 +1867,18 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     rfTimer = setInterval(function(){
       pullRows(base).then(function(rows){
         var seen = {}, newest = null, bad = null, i, r;
+        /* A run that finds the workbook unchanged imports nothing, so it writes
+           no table row: one pin row is the whole outcome. */
+        for(i = 0; i < rows.length; i++){
+          if(rows[i] && rows[i].source === 'workbook-pin'){
+            clearInterval(rfTimer);
+            rfEnd();
+            stamp('No new workbook \u00b7 the figures on screen are unchanged ' +
+                  whenLabel(rows[i].ran_at || new Date().toISOString()));
+            reread();
+            return;
+          }
+        }
         for(i = 0; i < rows.length; i++){
           r = rows[i];
           if(RF_TABLES.indexOf(r.source) < 0) continue;   /* the deck's own rows are not this pull */

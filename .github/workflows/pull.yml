@@ -14,6 +14,11 @@ on:
     # kfg-dispatch function every 10 minutes, which GitHub does not throttle.
     - cron: '23 */2 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Import even when the workbook in Drive has not changed'
+        type: boolean
+        default: false
 
 concurrency:
   group: kfg-pull
@@ -36,6 +41,7 @@ jobs:
     outputs:
       file_id: ${{ steps.pin.outputs.file_id }}
       sha256: ${{ steps.pin.outputs.sha256 }}
+      unchanged: ${{ steps.same.outputs.unchanged }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,9 +53,6 @@ jobs:
       # The Drive fetch goes through the kfg-pull function, which can answer
       # 5xx while it refreshes the Google token. Retry a few times before
       # failing, so a transient blip does not mark the table failed.
-      - name: Mark the workbook run pending before writing any tables
-        run: python pull/run_marker.py begin
-
       - name: Fetch the workbook from Drive
         id: pin
         env:
@@ -67,6 +70,39 @@ jobs:
           echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
           exit 1
 
+      # Nothing to import costs nothing: when Drive holds the same file the last
+      # finished run imported and the tables still belong to that run, every
+      # importer below is skipped and the page never sees a pull at all. Only a
+      # real upload takes minutes, which is when it should.
+      - name: Is this the workbook already on the page?
+        id: same
+        env:
+          KFG_FILE_ID: ${{ steps.pin.outputs.file_id }}
+          KFG_SHA256: ${{ steps.pin.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.force }}" = "true" ]; then
+            echo "::notice title=Forced import::a manual run asked for the import even if the workbook is unchanged"
+            echo "unchanged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          state=changed
+          if ! state="$(python pull/pin_state.py check "$KFG_FILE_ID" "$KFG_SHA256")"; then
+            echo "::warning title=Workbook pin::the pin could not be read; importing as usual"
+            state=changed
+          fi
+          echo "pin: $state"
+          if [ "$state" = "unchanged" ]; then
+            echo "unchanged=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=No new workbook::Drive holds the workbook that is already on the page; nothing is imported this run"
+          else
+            echo "unchanged=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mark the workbook run pending before writing any tables
+        if: steps.same.outputs.unchanged != 'true'
+        run: python pull/run_marker.py begin
+
       - name: Read the private rules reference
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
@@ -74,6 +110,7 @@ jobs:
         run: python pull/fetch_private_input.py reference /tmp/KFG_rules_private.json
 
       - name: Check every rule he stated
+        if: steps.same.outputs.unchanged != 'true'
         env:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh rules python pull/rules_test.py /tmp/KFG.xlsx
@@ -82,12 +119,14 @@ jobs:
       # so it has to be current before they are written: a person he moves to
       # another manager must land under that manager on the same pull.
       - name: Read the roster from his Master Sheet
+        if: steps.same.outputs.unchanged != 'true'
         env:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python roster_import.py'
 
   agent:
     needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     name: Agent table
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -127,6 +166,7 @@ jobs:
 
   wa:
     needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     name: WhatsApp table
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -166,6 +206,7 @@ jobs:
 
   fte:
     needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     name: Queue FTE table
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -205,6 +246,7 @@ jobs:
 
   op:
     needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     name: Operators and cost
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -245,6 +287,7 @@ jobs:
   brandaht:
     name: AHT by brand
     needs: [rules, brand]
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     # after the brand rows, so the AHT is written on every agent-brand-day the
     # brand job created in the same pull and no row is left with orders but no AHT
     runs-on: ubuntu-latest
@@ -285,6 +328,7 @@ jobs:
 
   brand:
     needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     name: Brand and GCA rows
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -324,6 +368,7 @@ jobs:
 
   wf:
     needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
     name: Workforce table
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -407,12 +452,35 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
       - name: Publish the shared workbook outcome after every writer
+        if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
         env:
           KFG_EVERY_JOB_OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
-        run: python pull/run_marker.py finish "$KFG_EVERY_JOB_OK"
+          KFG_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          python pull/run_marker.py finish "$KFG_EVERY_JOB_OK"
+          python pull/pin_state.py record "$KFG_FILE_ID" "$KFG_SHA256" \
+            || echo "::warning title=Workbook pin::the workbook was imported but its pin was not written"
+
+      # A run that imported nothing writes no table and moves no marker: the page
+      # keeps the figures it already verified, and only the pin row is refreshed
+      # so the next ten minute check can answer the same question again.
+      - name: Record that the workbook is unchanged
+        if: needs.rules.outputs.unchanged == 'true'
+        env:
+          KFG_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_SHA256: ${{ needs.rules.outputs.sha256 }}
+        run: |
+          python pull/pin_state.py record "$KFG_FILE_ID" "$KFG_SHA256" \
+            || echo "::warning title=Workbook pin::the pin was not written; the next run will import again"
       - name: Fail the run if any table failed
         if: always()
         run: |
+          if [ "${{ needs.rules.outputs.unchanged }}" = "true" ]; then
+            echo "no new workbook: no table was asked to run"
+            exit 0
+          fi
           echo "rules=${{ needs.rules.result }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} aht-brand=${{ needs.brandaht.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
           bad=0
           while IFS='|' read -r label outcome; do
