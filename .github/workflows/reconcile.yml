@@ -114,7 +114,7 @@ jobs:
       # read the page again, and compare once more before anything is reported.
       - name: A read that overlapped an import is read again
         id: retry
-        if: steps.compare.outputs.exit_code == '2'
+        if: steps.compare.outputs.exit_code == '2' || steps.page.outputs.exit_code == '2'
         run: |
           sleep 240
           set +e

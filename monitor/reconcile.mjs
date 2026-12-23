@@ -37,6 +37,11 @@ const ROTATE = Number(process.env.RECON_ROTATE || 5);
  * every day read, so the next run says how far the difference goes */
 const WIDE = String(process.env.RECON_WIDE || '').trim().toLowerCase();
 const LIVE_WAIT_MS = Number(process.env.RECON_LIVE_WAIT_MS || 180000);
+/* A pull rewrites every table under the page for a few minutes. Reading while it
+   writes compares the page's last verified set against the newer workbook, which
+   looks like differences that are not differences. Wait for the run marker to say
+   the run has landed before reading, and refuse the read if one starts under it. */
+const PULL_SETTLE_MS = Number(process.env.RECON_PULL_SETTLE_MS || 300000);
 const SETTLE_MS = Number(process.env.RECON_SETTLE_MS || 900);
 /* A pull writes its tables while the page is reading them, and a page read in
  * the middle of one carries a half-written day. So the reading waits for the
@@ -154,6 +159,7 @@ const READ_VIEW = (viewId) => {
 
 (async () => {
   let browser;
+  let markerAfter = null;
   const result = { ranAt: new Date().toISOString(), base: BASE, window: null, days: {}, coverage: {}, errors: [] };
   try {
     if (!EMAIL || !PASSWORD) throw new Error('KFG_MONITOR_EMAIL and KFG_MONITOR_PASSWORD must be set');
@@ -168,6 +174,36 @@ const READ_VIEW = (viewId) => {
     await page.fill('#password', PASSWORD);
     await page.click('#go');
     await page.waitForURL(/app\.html/, { timeout: 45000 });
+
+    /* the run marker, read with the page's own session */
+    const markerState = () => page.evaluate(async (args) => {
+      try {
+        const s = JSON.parse(localStorage.getItem('kfg_session') || 'null');
+        if (!s || !s.access_token) return null;
+        const r = await fetch(args.supa + '/rest/v1/kfg_pull_status?select=source,ok,workbook_through,note&source=eq.dashboard-release',
+          { headers: { apikey: args.key, Authorization: 'Bearer ' + s.access_token } });
+        if (!r.ok) return null;
+        const rows = await r.json();
+        const row = rows && rows[0];
+        if (!row) return null;
+        let note = null;
+        try { note = JSON.parse(row.note || 'null'); } catch (e) { note = null; }
+        return { state: note && note.state, run: note && note.run, through: row.workbook_through };
+      } catch (e) { return null; }
+    }, { supa: SUPA, key: PUBLISHABLE });
+
+    let markerBefore = await markerState();
+    const until = Date.now() + PULL_SETTLE_MS;
+    while (markerBefore && markerBefore.state === 'pending' && Date.now() < until) {
+      result.waitedOnPull = markerBefore.run || true;
+      await page.waitForTimeout(5000);
+      markerBefore = await markerState();
+    }
+    if (markerBefore && markerBefore.state === 'pending') {
+      throw new Error('a workbook pull was still writing after ' + Math.round(PULL_SETTLE_MS / 1000) + 's; the page was not read');
+    }
+    /* reload so the read happens against the tables as the settled run left them */
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.__liveOk === true, null, { timeout: LIVE_WAIT_MS });
     /* the Project tab is live first; the AM, TL and Agent tabs load their own
        tables a moment later. Reading the pickers before that finds them empty,
@@ -428,13 +464,28 @@ const READ_VIEW = (viewId) => {
     const prev2 = await page.evaluate(() => window.__liveAt);
     await page.evaluate(() => { window.KFG_DAYS.clear(); window.KFG_REREAD(); });
     await page.waitForFunction((p) => window.__liveAt !== p, prev2, { timeout: LIVE_WAIT_MS }).catch(() => {});
+
+    /* A pull that started under the read makes the comparison straddle two revisions:
+       say so, so the run is read again instead of reported as a difference. */
+    markerAfter = await markerState();
+    if (markerAfter && (markerAfter.state === 'pending' ||
+        (markerBefore && markerAfter.run !== markerBefore.run))) {
+      result.overlapped = { before: markerBefore, after: markerAfter };
+    }
   } catch (e) {
-    result.fatal = String((e && e.stack) || e).slice(0, 1200);
+    const msg = String((e && e.stack) || e);
+    if (/was still writing after/.test(msg)) result.overlapped = result.overlapped || { stuck: true };
+    else result.fatal = msg.slice(0, 1200);
   } finally {
     if (browser) await browser.close().catch(() => {});
   }
 
   fs.writeFileSync(OUT, JSON.stringify(result, null, 2));
+  /* A read that straddled a pull is not a finding: it has to be taken again. */
+  if (result.overlapped) {
+    console.log('a workbook pull overlapped the read; the read has to be taken again');
+    process.exit(2);
+  }
   if (result.fatal) {
     console.log('the page could not be read: ' + result.fatal);
     process.exit(1);
