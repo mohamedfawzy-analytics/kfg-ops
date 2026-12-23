@@ -1663,7 +1663,15 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         var tables = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
                       'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
         var res = [];
-        for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], qs));
+        var cachedRows = null;
+        try{ cachedRows = await kfgIdbGet('rows'); }catch(e){ cachedRows = null; }
+        if(cachedRows && cachedRows.run === start.run && cachedRows.to === to &&
+           Array.isArray(cachedRows.res) && cachedRows.res.length === tables.length){
+          res = cachedRows.res;
+        }else{
+          for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], qs));
+          try{ await kfgIdbPut('rows', {run: start.run, to: to, res: res}); }catch(e){}
+        }
         if(!res[0].length) throw tagged(new Error('No agent rows returned for the verified period.'), 'failed');
         var end = await verifiedStatus();
         if(gen !== LOADGEN) return null;
@@ -1775,6 +1783,45 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      is never mixed with the tables a pull is writing. */
   var SNAP_TABLES = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
                      'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
+  /* The seven tables are read once per verified pull run, not once per visit.
+     Inside one run the rows cannot differ, so a reload reads them back from the
+     browser's own store instead of downloading about 3.2 MB again. Any failure
+     (no IndexedDB, quota, private mode) falls through to the network, and the
+     stored copy is keyed to the run marker and the data date, so a new run can
+     never be answered from an older one. */
+  function kfgIdb(){
+    return new Promise(function(res, rej){
+      try{
+        var r = indexedDB.open('kfg_rows', 1);
+        r.onupgradeneeded = function(){ try{ r.result.createObjectStore('rows'); }catch(e){} };
+        r.onsuccess = function(){ res(r.result); };
+        r.onerror = function(){ rej(r.error); };
+      }catch(e){ rej(e); }
+    });
+  }
+  function kfgIdbGet(k){
+    return kfgIdb().then(function(db){
+      return new Promise(function(res){
+        try{
+          var q = db.transaction('rows','readonly').objectStore('rows').get(k);
+          q.onsuccess = function(){ res(q.result || null); };
+          q.onerror = function(){ res(null); };
+        }catch(e){ res(null); }
+      });
+    }).catch(function(){ return null; });
+  }
+  function kfgIdbPut(k, v){
+    return kfgIdb().then(function(db){
+      return new Promise(function(res){
+        try{
+          var tx = db.transaction('rows','readwrite');
+          tx.objectStore('rows').put(v, k);
+          tx.oncomplete = function(){ res(true); };
+          tx.onerror = function(){ res(false); };
+        }catch(e){ res(false); }
+      });
+    }).catch(function(){ return false; });
+  }
   async function paintSnapshot(){
     try{
       var r = await api('/rest/v1/kfg_snapshot?select=source,built_at,workbook_through,payload');
