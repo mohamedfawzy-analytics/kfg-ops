@@ -1659,6 +1659,30 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       try{
         // One verified period for all seven tables; no remembered dates and no calendar fallback.
         var to = start.to;
+        /* A visit inside the same pull needs no bytes at all: the rows this page
+           already painted are kept against the run id and the period, and the
+           run marker above has just said the run has not changed. A new pull
+           changes the run id, so the kept rows are ignored and read again. */
+        var nowStamp = String(start.run) + '|' + String(start.ranAt) + '|' + to;
+        try{
+          var packed = sessionStorage.getItem('kfg_rows_v1');
+          if(packed){
+            var keep = JSON.parse(packed);
+            if(keep && keep.stamp === nowStamp && keep.rows && keep.rows.length === 7){
+              window.__kfgWaiting = false;
+              window.__kfgSnap = false;
+              PULL_AT = start.ranAt;
+              thresholds = start.targets;
+              window.__KFG_DATA_TO = to;
+              document.documentElement.removeAttribute('data-level-live');
+              window.__KFGRES = keep.rows.map(function(a){ return a.slice(); });
+              var kept = paintRes(window.__KFGRES);
+              if(window.__levelReload) window.__levelReload(window.__KFGRES);
+              window.__kfgRunStamp = nowStamp;
+              return kept;
+            }
+          }
+        }catch(eKept){}
         var qs = '?metric_date=gte.' + to.slice(0, 8) + '01&metric_date=lte.' + to + '&order=id';
         var tables = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
                       'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
@@ -1688,6 +1712,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
            and does nothing when it still names this run, so a visit costs one
            small marker read instead of the whole set of tables again. */
         window.__kfgRunStamp = String(end.run) + '|' + String(end.ranAt) + '|' + to;
+        try{
+          sessionStorage.setItem('kfg_rows_v1', JSON.stringify({stamp: window.__kfgRunStamp, rows: res}));
+        }catch(eStore){ /* a store that refuses just means the next visit reads again */ }
         thresholds = end.targets;
         window.__KFG_DATA_TO = to;
         document.documentElement.removeAttribute('data-level-live');
