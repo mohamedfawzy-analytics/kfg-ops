@@ -1659,11 +1659,23 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       try{
         // One verified period for all seven tables; no remembered dates and no calendar fallback.
         var to = start.to;
-        var qs = '?select=*&metric_date=gte.' + to.slice(0, 8) + '01&metric_date=lte.' + to + '&order=id';
+        var qs = '?metric_date=gte.' + to.slice(0, 8) + '01&metric_date=lte.' + to + '&order=id';
         var tables = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
                       'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
+        /* The columns the page reads, per table. select=* sent every column of every
+           row - a quarter of the bytes were columns no view reads. Same rows, fewer
+           fields: every figure is computed from the same data. */
+        var COLS = {
+          'daily_agent_metrics': 'id,metric_date,agent_id,queue,brand,calls_offered,calls_answered,talk_time_sec,dn_talk_sec,hold_time_sec,logged_in_sec,not_ready_sec,idle_sec,source,extra,aht_talk_sec,aht_calls',
+          'daily_whatsapp_metrics': 'id,metric_date,agent_id,assigned,answered,first_response_sec_total,agent_respond_sec_total,extra',
+          'daily_queue_fte': 'id,metric_date,queue,required_fte,logged_hours,fte_pct,extra',
+          'daily_brand_metrics': 'id,metric_date,brand,orders,sales,gca_target,extra',
+          'daily_agent_brand_metrics': 'id,metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls,extra',
+          'daily_agent_workforce': 'id,metric_date,agent_id,login_id,adherence,conformance,out_of_adherence,scheduled,staff_time,abs_flag,extra',
+          'daily_op_metrics': 'id,metric_date,agent_id,operators,op_cost,cases,extra'
+        };
         var res = [];
-        for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], qs));
+        for(var i = 0; i < tables.length; i++) res.push(await get(tables[i], '?select=' + COLS[tables[i]] + '&' + qs.slice(1)));
         if(!res[0].length) throw tagged(new Error('No agent rows returned for the verified period.'), 'failed');
         var end = await verifiedStatus();
         if(gen !== LOADGEN) return null;
