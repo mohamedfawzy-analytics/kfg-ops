@@ -4,13 +4,14 @@ name: kfg-wbr
 # same workbook and published into public.wbr_deck, where only the accounts on
 # its access list can read it.
 # Separate from kfg-pull on purpose: this job never writes a daily_* table and
-# never touches the dashboard's numbers or its pull.
+# never touches the dashboard's numbers or its pull. It is started by kfg-pull once
+# the import has been accepted, and by nothing else.
 on:
-  # Every 30 minutes, so a workbook he saves in Drive reaches the published deck
-  # on its own. The build is deterministic and the publish step compares md5s, so
-  # a run where the workbook has not changed commits nothing and costs a minute.
-  schedule:
-    - cron: '7,37 * * * *'
+  # Built by the import that was accepted, never by a clock. kfg-pull dispatches
+  # this workflow after every import whose gates all passed, so the published deck
+  # follows the figures he refreshed and rebuilds at no other time. The build is
+  # deterministic and the publish step compares md5s, so a rebuild with nothing new
+  # commits nothing.
   workflow_dispatch:
     inputs:
       workbook_id:
