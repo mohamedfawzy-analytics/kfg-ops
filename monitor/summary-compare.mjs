@@ -33,6 +33,7 @@ const SUMMARY_MD = process.env.GITHUB_STEP_SUMMARY || '';
 const LIVE_WAIT_MS = Number(process.env.COMPARE_LIVE_WAIT_MS || 180000);
 const DAY_A = process.env.COMPARE_DAY_A || '2026-12-17';
 const DAY_B = process.env.COMPARE_DAY_B || '2026-12-18';
+const DAY_C = process.env.COMPARE_DAY_C || '2026-12-20';
 
 const problems = [];
 const log = (...a) => console.log(...a);
@@ -167,6 +168,9 @@ async function runVariant(browser, variant) {
   await page.route('**/app.html*', (route) =>
     route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: variant.html }));
 
+  if (variant.abortDays) {
+    await page.route('**/rest/v1/daily_*metric_date=in.*', (route) => route.abort());
+  }
   if (variant.mutate) {
     await page.route('**/rest/v1/kfg_pull_status*', async (route) => {
       try {
@@ -204,13 +208,21 @@ async function runVariant(browser, variant) {
   await openTab(page, 'project');
   out.projectAfterTabs = await readState(page, 'project');
 
-  /* one day, then two days: the workforce rates are the case that a per-day
-     average could get wrong, so both are measured */
+  /* one day, then two non-consecutive days: the workforce rates are the case that
+     a per-day average could get wrong, and the level views re-read for a selection,
+     so the AM tab is captured in both states as well */
   await pickDays(page, [DAY_A]);
   out.days.one = await readState(page, 'project');
+  await openTab(page, 'am');
+  out.days.oneAm = await readState(page, 'am');
   await pickDays(page, [DAY_B]);
+  await pickDays(page, [DAY_C]);
   out.days.two = await readState(page, 'project');
+  await openTab(page, 'am');
+  out.days.twoAm = await readState(page, 'am');
   await clearDays(page);
+  await openTab(page, 'am');
+  out.days.afterAm = await readState(page, 'am');
 
   const byTable = {};
   for (const r of reqs) {
@@ -260,6 +272,8 @@ function mutateBroken(body) {
     { name: 'missing', html: newHtml, mutate: mutateMissing },
     { name: 'stale', html: newHtml, mutate: mutateStale },
     { name: 'broken', html: newHtml, mutate: mutateBroken },
+    /* the day read is refused: the tab must fall back to the rows, not go blank */
+    { name: 'dayfail', html: newHtml, abortDays: true },
   ];
 
   const browser = await launch();
@@ -278,6 +292,7 @@ function mutateBroken(body) {
     name: r.name, liveMs: r.liveMs, bytes: r.bytes, projectOnly: r.projectOnly, tabs: r.tabs,
     projectDataHash: r.project.dataHash, projectAfterTabsDataHash: r.projectAfterTabs.dataHash,
     dayOneDataHash: r.days.one.dataHash, dayTwoDataHash: r.days.two.dataHash,
+    dayOneAmHash: r.days.oneAm.hash, dayTwoAmHash: r.days.twoAm.hash, afterAmHash: r.days.afterAm.hash,
     errors: r.errors.slice(0, 5),
   })), checks: [], problems: problems.slice() };
 
@@ -289,7 +304,10 @@ function mutateBroken(body) {
       ['project figures', base.project.dataHash === r.project.dataHash],
       ['project after the per-agent tabs', base.projectAfterTabs.dataHash === r.projectAfterTabs.dataHash],
       ['one day selected', base.days.one.dataHash === r.days.one.dataHash],
-      ['two days selected', base.days.two.dataHash === r.days.two.dataHash],
+      ['one day selected, AM tab', base.days.oneAm.hash === r.days.oneAm.hash],
+      ['two non-consecutive days', base.days.two.dataHash === r.days.two.dataHash],
+      ['two non-consecutive days, AM tab', base.days.twoAm.hash === r.days.twoAm.hash],
+      ['AM tab after clearing the days', base.days.afterAm.hash === r.days.afterAm.hash],
       ['project text', base.project.hash === r.project.hash],
       ['AM tab', base.tabs.am.hash === r.tabs.am.hash],
       ['TL tab', base.tabs.tl.hash === r.tabs.tl.hash],
