@@ -100,8 +100,17 @@ def record(con, file_id, sha256):
     marker = state.get(run_marker.SOURCE)
     through = through_of(marker[1]) if marker else None
     if not through:
+        # A run that failed leaves the marker pending and without a period. The
+        # period the page is showing is the one the pin already remembers.
+        known = remembered(con)
+        through = known[2] if known else None
+    if not through:
         print('no verified period to remember; the workbook pin was not written')
         return 1
+    # This run opened a pending marker and imported nothing, so nothing else will
+    # close it. Close it here, or the page keeps saying a pull is running.
+    if run_marker.settle(con, run_marker.run_id(), through, state):
+        print('the pending marker this run opened was closed for period %s' % through)
     note = json.dumps({'file_id': file_id, 'sha256': sha256, 'through': through},
                       separators=(',', ':'))
     gate.log(con, True, 'no new workbook: nothing was imported, the figures are the ones on the page',
