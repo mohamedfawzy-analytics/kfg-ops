@@ -2753,14 +2753,23 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     paintTl();
     if(agentPick && agentPick.value) paintAgent(agentPick.value);
   }
-  var levelGen = 0, levelRowsRef = null;
+  var levelGen = 0, levelRowsRef = null, rosterCache = null, rosterStamp = null;
   function reloadLevels(rows){
     var gen = ++levelGen;
     levelRowsRef = rows;
     return (async function(){
-      var people = await get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500');
-      var managers = await get('account_managers', '?select=id,name,code&limit=200');
+      /* the roster changes only when a pull changes it, so it is read once per run
+         instead of on every level load: 38 KB and two requests saved each time */
+      var stamp = String(window.__kfgRunStamp || '');
+      var people, managers;
+      if(rosterCache && rosterStamp === stamp){
+        people = rosterCache.people; managers = rosterCache.managers;
+      } else {
+        people = await get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500');
+        managers = await get('account_managers', '?select=id,name,code&limit=200');
+      }
       if(gen !== levelGen || rows !== levelRowsRef) return false;
+      rosterCache = {people: people, managers: managers}; rosterStamp = stamp;
       agents = people;
       amRows = managers;
       ALL.metrics = rows[0]; ALL.workforce = rows[5]; ALL.brandAht = rows[4]; ALL.ops = rows[6];
@@ -2790,7 +2799,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     'daily_agent_workforce': 'id,metric_date,agent_id,login_id,adherence,conformance,out_of_adherence,scheduled,staff_time,abs_flag,extra',
     'daily_op_metrics': 'id,metric_date,agent_id,operators,op_cost,cases,extra'
   };
-  var levelsBusy = false, levelsKey = null, agentDays = {};
+  var levelsBusy = false, levelsKey = null, agentDays = {}, agentDaysKey = null, levelsSource = null;
   /* which days the level views are showing: the whole period, or exactly the days
      he picked. A period of per-agent sums cannot answer "just these two days", so a
      selection reads those days' rows and nothing else. */
@@ -2842,6 +2851,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var lo = String(to).slice(0, 8) + '01', hi = String(to).slice(0, 10);
     var work;
     if(key === 'period'){
+      levelsSource = 'people';
       work = get('kfg_pull_status', '?select=note,workbook_through&source=eq.page-people').then(function(rows){
         var row = rows && rows[0];
         if(!row || !row.note) throw new Error('no per-agent summary');
@@ -2851,7 +2861,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(!p.people || !p.people.length) throw new Error('the per-agent summary is empty');
         return peopleRows(p);
       }).catch(function(){
-        /* no usable summary: read the tables exactly as the page did before */
+        /* no usable summary: read the tables exactly as the page did before, once,
+           and from then on the day filter narrows what is already in hand */
+        levelsSource = 'rows';
         return levelQuery('metric_date=gte.' + lo + '&metric_date=lte.' + hi + '&order=id');
       });
     } else {
@@ -2862,7 +2874,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       work = levelQuery('metric_date=in.(' + days.map(function(d){ return '"' + d + '"'; }).join(',') + ')&order=id')
         .catch(function(){ return levelQuery('metric_date=gte.' + lo + '&metric_date=lte.' + hi + '&order=id'); });
     }
-    agentDays = {};
+    if(agentDaysKey !== key){ agentDays = {}; agentDaysKey = key; }
     return work.then(function(full){
       levelsKey = key;
       window.__kfgLevelsStale = false;
@@ -2897,7 +2909,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   window.__levelRedraw = function(){
     /* a day selection is a different set of rows for these views, so it is read
        again; with nothing selected they paint from what is already in hand */
-    if(levelsKey !== null && wantKey() !== levelsKey){ loadLevels(); return; }
+    if(levelsKey !== null && wantKey() !== levelsKey && levelsSource === 'people'){ loadLevels(); return; }
     applyDays(); paintLevels();
   };
 })();
