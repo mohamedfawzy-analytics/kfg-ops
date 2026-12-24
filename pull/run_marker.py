@@ -90,6 +90,34 @@ def finish(con, run, jobs_ok):
         raise
 
 
+
+def settle(con, run, through, state):
+    """Close this run's own pending marker after a run that imported nothing.
+
+    Every pull marks publication pending before it looks at the workbook, and only
+    a run that imports finishes that marker. A run that finds the workbook
+    unchanged therefore left it pending for ever: the page kept saying a pull was
+    running and refused to trust a live read. Such a run wrote nothing, so the set
+    already on the page is still the one to trust - it is closed as ready for the
+    period the pin remembers, and only when every table the page reads still
+    agrees on that period.
+    """
+    marker = state.get(SOURCE)
+    if not marker or marker[2] != note(run, 'pending'):
+        return False          # nothing of this run's is pending: leave the marker alone
+    for source in REQUIRED:
+        row = state.get(source)
+        if not row or row[0] is not True:
+            return False
+        if source in DATED and str(row[1])[:10] != str(through)[:10]:
+            return False
+    con.run("""update public.kfg_pull_status
+               set ran_at=clock_timestamp(), ok=true,
+                   workbook_through=cast(:through as date), note=:value
+               where source=:src and note=:pending""",
+            through=through, value=note(run, 'ready'), src=SOURCE, pending=note(run, 'pending'))
+    return True
+
 def main():
     con = gate.connect()
     try:
