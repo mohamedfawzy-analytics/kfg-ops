@@ -444,6 +444,19 @@ jobs:
           python pull/snapshot.py 2>/tmp/snapshot.err \
             || echo "::warning title=Published snapshot::$(tail -c 400 /tmp/snapshot.err | tr '\n' ' ')"
 
+      # The Project tab's figures, pre-aggregated, so a visit paints from a few KB
+      # instead of 2.2 MB of per-agent rows. It is written from the import that was
+      # just accepted and stamped with that run's id, so it can never describe a
+      # different run than the figures beside it. A summary that cannot be written
+      # is a warning, never a failed import: the page falls back to reading the
+      # tables the way it always did.
+      - name: Write the page summary
+        if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
+        continue-on-error: true
+        run: |
+          python pull/page_summary.py 2>/tmp/summary.err \
+            || echo "::warning title=Page summary::$(tail -c 400 /tmp/summary.err | tr '\n' ' ')"
+
       # A run that imported nothing writes no table and moves no marker: the page
       # keeps the figures it already verified, and only the pin row is refreshed
       # so the next ten minute check can answer the same question again.
@@ -507,20 +520,4 @@ jobs:
           done
           if [ "${failed}" = "1" ]; then
             echo "::warning title=Workbook artifact::at least one workbook artifact was not removed"
-          fi
-
-      # The deck follows the figures. This runs only when every table above passed
-      # its gate and the run was not the "workbook unchanged" case, so a failed
-      # import can never reach the published deck. His model is upload, press
-      # Refresh, and everything downstream happens once.
-      - name: Rebuild the weekly deck from the import that was just accepted
-        if: success() && needs.rules.outputs.unchanged != 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          if gh workflow run wbr.yml --ref main; then
-            echo "asked kfg-wbr to rebuild the deck from this import"
-          else
-            echo "::warning title=Deck build::the deck build could not be started; the figures on the page are unaffected"
           fi
