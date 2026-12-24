@@ -27,6 +27,10 @@ on:
         description: 'Optional: compare the page summary path with the seven tables (any value runs it)'
         required: false
         default: ''
+      measure:
+        description: 'Optional: measure what the AM, TL and Agent views read (any value runs it)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -75,6 +79,14 @@ jobs:
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
+
+      # What the per-agent views actually read, in bytes, straight from the
+      # database: the select the page uses today, the columns those views paint,
+      # and the same figures aggregated per agent. Read-only.
+      - name: Measure the level views' columns
+        if: github.event_name == 'workflow_dispatch' && inputs.measure != ''
+        continue-on-error: true
+        run: psql -v ON_ERROR_STOP=1 -f pull/measure_levels.sql
 
       # The comparison a change to how the page reads its figures has to pass: the
       # same figures and the same text on every tab, from the summary and from the
