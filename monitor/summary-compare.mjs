@@ -37,6 +37,14 @@ const DAY_B = process.env.COMPARE_DAY_B || '2026-12-18';
 const problems = [];
 const log = (...a) => console.log(...a);
 const sha = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
+/* the figures are compared with their keys in one order: the summary arrives day
+   first and the tables queue first, and an order is not a number */
+const stable = (v) => JSON.stringify(v, (k, val) => {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return val;
+  const out = {};
+  for (const key of Object.keys(val).sort()) out[key] = val[key];
+  return out;
+});
 /* the stamp line carries the clock, and the clock differs between two loads of
    the same figures; every other character on the page has to match */
 const norm = (t) => String(t || '')
@@ -84,7 +92,7 @@ async function readState(page, kind) {
     levelsStale: window.__kfgLevelsStale === true,
     summary: !!window.__kfgSummary,
   })).catch(() => ({}));
-  return { view: norm(view), hash: sha(norm(view)), data: d, dataHash: sha(JSON.stringify(d)), flags };
+  return { view: norm(view), hash: sha(norm(view)), data: d, dataHash: sha(stable(d)), flags };
 }
 
 async function openTab(page, kind) {
@@ -182,6 +190,11 @@ async function runVariant(browser, variant) {
   const out = { name: variant.name, liveMs, tabs: {}, days: {}, bytes: {}, errors };
   out.project = await readState(page, 'project');
   out.tabs.project = { hash: out.project.hash, flags: out.project.flags };
+  /* the visit a manager actually makes first: the Project tab, and nothing else.
+     These are the bytes his egress pays for, measured before any other tab opens. */
+  out.projectOnly = { bytes: reqs.reduce((s, r) => s + r.bytes, 0), requests: reqs.length,
+                      byTable: reqs.reduce((m, r) => { const t = m[r.table] = m[r.table] || { n: 0, bytes: 0 }; t.n++; t.bytes += r.bytes; return m; }, {}) };
+  reqs.length = 0;
   for (const kind of ['am', 'tl', 'agent']) {
     await openTab(page, kind);
     const st = await readState(page, kind);
@@ -206,7 +219,8 @@ async function runVariant(browser, variant) {
     byTable[k].n += 1;
     byTable[k].bytes += r.bytes;
   }
-  out.bytes = { total: reqs.reduce((s, r) => s + r.bytes, 0), requests: reqs.length, byTable };
+  out.bytes = { total: out.projectOnly.bytes + reqs.reduce((s, r) => s + r.bytes, 0),
+                requests: out.projectOnly.requests + reqs.length, byTable };
   await context.close();
   return out;
 }
@@ -261,7 +275,7 @@ function mutateBroken(body) {
 
   const base = results.find((r) => r.name === 'base');
   const report = { ranAt: new Date().toISOString(), base: BASE, dayA: DAY_A, dayB: DAY_B, variants: results.map((r) => ({
-    name: r.name, liveMs: r.liveMs, bytes: r.bytes, tabs: r.tabs,
+    name: r.name, liveMs: r.liveMs, bytes: r.bytes, projectOnly: r.projectOnly, tabs: r.tabs,
     projectDataHash: r.project.dataHash, projectAfterTabsDataHash: r.projectAfterTabs.dataHash,
     dayOneDataHash: r.days.one.dataHash, dayTwoDataHash: r.days.two.dataHash,
     errors: r.errors.slice(0, 5),
@@ -305,17 +319,20 @@ function mutateBroken(body) {
   const lines = [];
   lines.push('## Summary wiring: before and after');
   lines.push('');
-  lines.push('| variant | bytes | requests | live (ms) | same as base |');
-  lines.push('| --- | --- | --- | --- | --- |');
+  lines.push('| variant | Project only: bytes | req | then AM/TL/Agent: bytes | req | live (ms) | same as base |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- |');
   for (const r of results) {
     const mine = report.checks.filter((c) => c.variant === r.name);
-    lines.push('| ' + r.name + ' | ' + fmt(r.bytes.total) + ' | ' + r.bytes.requests + ' | ' + r.liveMs + ' | ' +
+    lines.push('| ' + r.name + ' | ' + fmt(r.projectOnly.bytes) + ' | ' + r.projectOnly.requests + ' | ' +
+      fmt(r.bytes.total - r.projectOnly.bytes) + ' | ' + (r.bytes.requests - r.projectOnly.requests) + ' | ' + r.liveMs + ' | ' +
       (r.name === 'base' ? '-' : mine.filter((c) => c.ok).length + '/' + mine.length) + ' |');
   }
   lines.push('');
   for (const r of results) {
     const t = Object.keys(r.bytes.byTable).sort().map((k) => k + ' ' + fmt(r.bytes.byTable[k].bytes) + ' B');
-    lines.push('- **' + r.name + '** by table: ' + t.join(', '));
+    const p0 = Object.keys(r.projectOnly.byTable).sort().map((k) => k + ' ' + fmt(r.projectOnly.byTable[k].bytes) + ' B');
+  lines.push('- **' + r.name + '** Project only by table: ' + p0.join(', '));
+  lines.push('- **' + r.name + '** every tab by table: ' + t.join(', '));
   }
   lines.push('');
   for (const c of report.checks) if (!c.ok) lines.push('- FAIL ' + c.variant + ': ' + c.what);
