@@ -26,6 +26,6 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: pip install --quiet pg8000
+        run: pip install --quiet openpyxl pg8000
       - name: Write the page summary
         run: python pull/page_summary.py
