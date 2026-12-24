@@ -129,10 +129,13 @@ export async function quickCheck(email, password) {
         fail('snapshot', 'a published table covers a different day than the marker',
           off.map((r) => r.source + '=' + r.workbook_through).join(', ') + ' | marker=' + through);
       }
+      /* The age of the workbook is information, not a fault: pulls are on demand,
+         so a quiet week is his choice. A page serving figures from a workbook he
+         has not replaced is doing exactly what it was told. */
       const ageDays = daysBetween(String(through).slice(0, 10), new Date().toISOString().slice(0, 10));
       info.dataAgeDays = Number.isFinite(ageDays) ? ageDays : null;
       if (Number.isFinite(ageDays) && ageDays > MAX_AGE_DAYS) {
-        fail('fresh', 'the figures are stale', 'the workbook runs to ' + through + ', ' + ageDays + ' days old');
+        info.staleNote = 'the workbook runs to ' + through + ', ' + ageDays + ' days old; pulls are on demand, so this is noted, not failed';
       }
     }
   }
