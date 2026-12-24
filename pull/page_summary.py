@@ -211,7 +211,7 @@ po = rows("""
       from public.daily_op_metrics where """ + W + """ group by 1""", **K)
 pb = rows("""
     select agent_id::text, brand, coalesce(sum(orders),0)::bigint,
-           coalesce(sum(sales),0)::numeric, coalesce(sum(gca_target),0)::numeric,
+           coalesce(sum(sales),0)::numeric,
            coalesce(sum(aht_talk_sec),0)::bigint, coalesce(sum(aht_calls),0)::bigint
       from public.daily_agent_brand_metrics where """ + W + """ group by 1, 2""", **K)
 
@@ -233,8 +233,10 @@ for r in po:
     q = person(r[0])
     q.update({'cases': int(r[1]), 'cost': float(r[2])})
 for r in pb:
+    # the brand target is a property of the day, not of the person: it stays in the
+    # per-day brand rows the Project tab already carries, and the chips read it there
     person(r[0])['b'].append({'b': r[1], 'o': int(r[2]), 's': float(r[3]),
-                              't': float(r[4]), 'at': int(r[5]), 'ac': int(r[6])})
+                              'at': int(r[4]), 'ac': int(r[5])})
 people_list = [people[k] for k in sorted(people)]
 
 payload = {
