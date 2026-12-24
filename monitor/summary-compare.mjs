@@ -199,10 +199,13 @@ async function runVariant(browser, variant) {
   out.projectOnly = { bytes: reqs.reduce((s, r) => s + r.bytes, 0), requests: reqs.length,
                       byTable: reqs.reduce((m, r) => { const t = m[r.table] = m[r.table] || { n: 0, bytes: 0 }; t.n++; t.bytes += r.bytes; return m; }, {}) };
   reqs.length = 0;
+  const tally = () => ({ bytes: reqs.reduce((s2, r) => s2 + r.bytes, 0), requests: reqs.length });
   for (const kind of ['am', 'tl', 'agent']) {
     await openTab(page, kind);
     const st = await readState(page, kind);
     out.tabs[kind] = { hash: st.hash, view: st.view, flags: st.flags };
+    /* what it costs to open one level tab, measured from the moment it is clicked */
+    if (kind === 'am') out.openAm = tally();
   }
   /* the Project tab again, now that the per-agent tables have been read */
   await openTab(page, 'project');
@@ -211,10 +214,13 @@ async function runVariant(browser, variant) {
   /* one day, then two non-consecutive days: the workforce rates are the case that
      a per-day average could get wrong, and the level views re-read for a selection,
      so the AM tab is captured in both states as well */
+  const beforeDay = tally();
   await pickDays(page, [DAY_A]);
   out.days.one = await readState(page, 'project');
   await openTab(page, 'am');
   out.days.oneAm = await readState(page, 'am');
+  const afterDay = tally();
+  out.dayPick = { bytes: afterDay.bytes - beforeDay.bytes, requests: afterDay.requests - beforeDay.requests };
   await pickDays(page, [DAY_B]);
   await pickDays(page, [DAY_C]);
   out.days.two = await readState(page, 'project');
@@ -289,7 +295,8 @@ function mutateBroken(body) {
 
   const base = results.find((r) => r.name === 'base');
   const report = { ranAt: new Date().toISOString(), base: BASE, dayA: DAY_A, dayB: DAY_B, variants: results.map((r) => ({
-    name: r.name, liveMs: r.liveMs, bytes: r.bytes, projectOnly: r.projectOnly, tabs: r.tabs,
+    name: r.name, liveMs: r.liveMs, bytes: r.bytes, projectOnly: r.projectOnly,
+    openAm: r.openAm, dayPick: r.dayPick, tabs: r.tabs,
     projectDataHash: r.project.dataHash, projectAfterTabsDataHash: r.projectAfterTabs.dataHash,
     dayOneDataHash: r.days.one.dataHash, dayTwoDataHash: r.days.two.dataHash,
     dayOneAmHash: r.days.oneAm.hash, dayTwoAmHash: r.days.twoAm.hash, afterAmHash: r.days.afterAm.hash,
@@ -337,12 +344,15 @@ function mutateBroken(body) {
   const lines = [];
   lines.push('## Summary wiring: before and after');
   lines.push('');
-  lines.push('| variant | Project only: bytes | req | then AM/TL/Agent: bytes | req | live (ms) | same as base |');
+  lines.push('| variant | Project only | open AM | one day pick | everything after Project | live (ms) | same as base |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- |');
   for (const r of results) {
     const mine = report.checks.filter((c) => c.variant === r.name);
-    lines.push('| ' + r.name + ' | ' + fmt(r.projectOnly.bytes) + ' | ' + r.projectOnly.requests + ' | ' +
-      fmt(r.bytes.total - r.projectOnly.bytes) + ' | ' + (r.bytes.requests - r.projectOnly.requests) + ' | ' + r.liveMs + ' | ' +
+    const am = r.openAm || { bytes: 0, requests: 0 };
+    const dp = r.dayPick || { bytes: 0, requests: 0 };
+    lines.push('| ' + r.name + ' | ' + fmt(r.projectOnly.bytes) + ' B / ' + r.projectOnly.requests + ' | ' +
+      fmt(am.bytes) + ' B / ' + am.requests + ' | ' + fmt(dp.bytes) + ' B / ' + dp.requests + ' | ' +
+      fmt(r.bytes.total - r.projectOnly.bytes) + ' B / ' + (r.bytes.requests - r.projectOnly.requests) + ' | ' + r.liveMs + ' | ' +
       (r.name === 'base' ? '-' : mine.filter((c) => c.ok).length + '/' + mine.length) + ' |');
   }
   lines.push('');
