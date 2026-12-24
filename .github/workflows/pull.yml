@@ -418,6 +418,9 @@ jobs:
     needs: [rules, agent, wa, fte, op, brand, wf]
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -474,3 +477,32 @@ jobs:
           His rules|${{ needs.rules.result }}
           ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
+
+      # His workbook must not outlive the run that imported it. The repository is
+      # public, and an Actions artifact on a public repository is downloadable by
+      # anyone with a GitHub login, so the 23 MB copy of his sheet is removed here
+      # whether the run passed or failed. Every kfg-workbook artifact is removed,
+      # not only this run's, so a copy left behind by an earlier run goes too.
+      - name: Remove the workbook from the run's artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          api="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts"
+          ids=$(curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
+                  "${api}?name=kfg-workbook&per_page=100" | jq -r '.artifacts[]? | select(.expired == false) | .id') \
+            || { echo "::warning title=Workbook artifact::could not list the artifacts"; exit 0; }
+          if [ -z "${ids}" ]; then echo "no workbook artifact to remove"; exit 0; fi
+          failed=0
+          for id in ${ids}; do
+            if curl -fsS -X DELETE -H "Authorization: Bearer ${GH_TOKEN}" \
+                 -H "Accept: application/vnd.github+json" "${api}/${id}"; then
+              echo "removed workbook artifact ${id}"
+            else
+              failed=1
+            fi
+          done
+          if [ "${failed}" = "1" ]; then
+            echo "::warning title=Workbook artifact::at least one workbook artifact was not removed"
+          fi
