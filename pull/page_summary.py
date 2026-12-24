@@ -215,6 +215,9 @@ pb = rows("""
            coalesce(sum(aht_talk_sec),0)::bigint, coalesce(sum(aht_calls),0)::bigint
       from public.daily_agent_brand_metrics where """ + W + """ group by 1, 2""", **K)
 
+# The keys are short because this row is read on every level tab, but every one of
+# them is named: the page maps each key to its own field, so a key added later can
+# never shift another field into the wrong place.
 people = {}
 def person(key):
     if key not in people:
@@ -222,22 +225,34 @@ def person(key):
     return people[key]
 for r in pa:
     q = person(r[0])
-    q.update({'off': int(r[1]), 'ans': int(r[2]), 'talk': int(r[3]), 'calls': int(r[4]),
-              'hold': int(r[5]), 'logged': int(r[6]), 'talk_all': int(r[7]), 'dn': int(r[8]),
-              'idle': int(r[9]), 'notready': int(r[10]), 'short': int(r[11]), 'active': int(r[12])})
+    q.update({'of': int(r[1]), 'an': int(r[2]), 'tk': int(r[3]), 'cl': int(r[4]),
+              'ho': int(r[5]), 'lg': int(r[6]), 'ta': int(r[7]), 'dn': int(r[8]),
+              'id': int(r[9]), 'nr': int(r[10]), 'sc': int(r[11]), 'ac': int(r[12])})
 for r in pw:
     q = person(r[0])
-    q.update({'sch': float(r[1]), 'out': float(r[2]), 'conf': float(r[3]), 'staff': float(r[4]),
-              'abs': float(r[5]), 'n': int(r[6]), 'shift': int(r[7])})
+    q.update({'sch': round(float(r[1]), 2), 'out': round(float(r[2]), 2),
+              'cf': round(float(r[3]), 2), 'st': round(float(r[4]), 2),
+              'ab': round(float(r[5]), 2), 'n': int(r[6]), 'sh': int(r[7])})
 for r in po:
     q = person(r[0])
-    q.update({'cases': int(r[1]), 'cost': float(r[2])})
+    q.update({'ca': int(r[1]), 'co': round(float(r[2]), 2)})
 for r in pb:
     # the brand target is a property of the day, not of the person: it stays in the
     # per-day brand rows the Project tab already carries, and the chips read it there
-    person(r[0])['b'].append({'b': r[1], 'o': int(r[2]), 's': float(r[3]),
+    person(r[0])['b'].append({'b': r[1], 'o': int(r[2]), 's': round(float(r[3]), 2),
                               'at': int(r[4]), 'ac': int(r[5])})
 people_list = [people[k] for k in sorted(people)]
+
+# ---- the roster itself, so a level tab is one read and not three ----------------
+# It is the same 162 rows the page reads from `agents` and `account_managers`, and
+# it is written from the same run as the figures beside it.
+roster = [{'i': r[0], 'n': r[1] or '', 'l': r[2] or '',
+           't': r[3] or '', 'm': r[4] or ''}
+          for r in rows("""select id::text, name, login_id, coalesce(team_leader_id::text,''),
+                                coalesce(account_manager_id::text,'')
+                           from public.agents order by name""")]
+managers_list = [{'i': r[0], 'n': r[1] or '', 'c': r[2] or ''}
+                 for r in rows("""select id::text, name, code from public.account_managers order by name""")]
 
 payload = {
     'run': RUN,
@@ -250,7 +265,8 @@ payload = {
 body = json.dumps(payload, separators=(',', ':'))
 people_body = json.dumps({'run': RUN, 'data_to': D2,
                           'built_at': datetime.datetime.utcnow().isoformat() + 'Z',
-                          'people': people_list}, separators=(',', ':'))
+                          'people': people_list, 'roster': roster,
+                          'managers': managers_list}, separators=(',', ':'))
 con.run("""
     insert into public.kfg_pull_status (source, ok, note, ran_at, workbook_through)
     values ('page-summary', true, :n, now(), cast(:t as date))
@@ -263,5 +279,6 @@ con.run("""
         ran_at = excluded.ran_at, workbook_through = excluded.workbook_through""", n=people_body, t=D2)
 print('page summary: run %s, %s to %s, %d bytes, %d agent days, %d ab rows, %d fte rows'
       % (RUN, D1, D2, len(body), len(agent), len(ab), len(fte)))
-print('page people: %d people, %d bytes' % (len(people_list), len(people_body)))
+print('page people: %d people, %d roster rows, %d bytes'
+      % (len(people_list), len(roster), len(people_body)))
 con.close()
