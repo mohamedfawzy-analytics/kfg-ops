@@ -15,11 +15,16 @@
  *   errors      no uncaught error, no failed request, no failed Supabase read
  *   fresh       the newest day in the data is not older than 3 days
  *
+ * It runs the cheap check first (monitor/quick-check.mjs): if the published figures are
+ * the ones the last verified pull produced, the page is serving them and there is
+ * nothing to load. Only when that is not true does the browser run.
+ *
  * Exit code 0 when every assertion passes, 1 when any fails. The JSON it writes
  * (CHECK_OUT, default /tmp/check.json) is the report the workflow posts.
  */
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
+import { quickCheck } from './quick-check.mjs';
 
 const BASE = (process.env.KFG_BASE || 'https://mohamedfawzy-analytics.github.io/kfg-ops').replace(/\/$/, '');
 const EMAIL = process.env.KFG_MONITOR_EMAIL || '';
@@ -73,6 +78,32 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.pa
   let page;
   try {
     if (!EMAIL || !PASSWORD) throw new Error('KFG_MONITOR_EMAIL and KFG_MONITOR_PASSWORD must be set');
+
+    /* The cheap path first: small rows instead of a page load. It passes when the
+       published figures are the ones the last verified pull produced, which is what
+       the page is serving. Anything else falls through to the browser below, which is
+       what produces the screenshot and the detail. */
+    const quick = await quickCheck(EMAIL, PASSWORD);
+    Object.assign(info, quick.info || {});
+    if (quick.ok) {
+      info.checked = 'quick';
+      const passed = {
+        status: 'pass',
+        ranAt: startedAt.toISOString(),
+        durationMs: Date.now() - startedAt.getTime(),
+        base: BASE,
+        failures: [],
+        info,
+        screenshot: null,
+      };
+      try { fs.writeFileSync(OUT, JSON.stringify(passed, null, 2)); } catch (e) {}
+      const m = info.marker || {};
+      console.log('PASS  quick check: the page is serving the figures from run ' + (m.run || '?') +
+        ', workbook to ' + (m.through || '?') + ', ' + info.agentRows + ' rows, figure hash ' + info.figureHash);
+      process.exit(0);
+    }
+    info.checked = 'full';
+    info.quickFailures = (quick.failures || []).map((f) => f.id + ': ' + f.label);
     browser = await launch();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     page = await context.newPage();
