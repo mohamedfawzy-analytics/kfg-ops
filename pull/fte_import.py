@@ -29,18 +29,33 @@ print('cols', [c[0] for c in con.run("select column_name from information_schema
 have={}
 for r in con.run("select metric_date::text, queue, id::text from daily_queue_fte"):
     have[(r[0], r[1])] = r[2]
-ins=0; upd=0
+plan_upd, plan_ins = [], []
 for d,q,req,lh,pct in data:
     v=pct*100 if pct<=1.5 else pct
     row=have.get((str(d), q))
     if row:
-        con.run("""update daily_queue_fte set required_fte=:req, logged_hours=:lh, fte_pct=:pct
-                   where id=cast(:id as bigint)""", req=req, lh=lh, pct=v, id=row)
-        upd+=1
+        plan_upd.append((row, req, lh, v))
     else:
-        con.run("""insert into daily_queue_fte(metric_date, queue, required_fte, logged_hours, fte_pct)
-                   values (cast(:d as date), :q, :req, :lh, :pct)""", d=str(d), q=q, req=req, lh=lh, pct=v)
-        ins+=1
+        plan_ins.append((str(d), q, req, lh, v))
+upd=len(plan_upd); ins=len(plan_ins)
+
+# One statement per few hundred rows instead of one per row: the table is written
+# across a network, so the round trips, not the work, are the cost.
+CHUNK=300
+def lit(v):
+    if v is None: return 'null'
+    if isinstance(v,bool): return 'true' if v else 'false'
+    if isinstance(v,(int,float)): return repr(v)
+    return "'" + str(v).replace("'","''") + "'"
+for i in range(0, len(plan_upd), CHUNK):
+    vals=','.join('(' + ','.join(lit(x) for x in row) + ')' for row in plan_upd[i:i+CHUNK])
+    con.run("""update daily_queue_fte t set required_fte=v.c2, logged_hours=v.c3, fte_pct=v.c4
+               from (values %s) as v(id,c2,c3,c4) where t.id = v.id::bigint""" % vals)
+for i in range(0, len(plan_ins), CHUNK):
+    vals=','.join('(cast(%s as date), %s, %s, %s, %s)' % (lit(a),lit(b),lit(c),lit(d2),lit(e))
+                  for a,b,c,d2,e in plan_ins[i:i+CHUNK])
+    con.run("""insert into daily_queue_fte(metric_date, queue, required_fte, logged_hours, fte_pct)
+               values %s""" % vals)
 print('fte table: inserted', ins, 'updated', upd)
 print(con.run("select min(metric_date), max(metric_date), count(*) from daily_queue_fte"))
 print(con.run("select queue, round(sum(fte_pct*required_fte)/sum(required_fte),2) from daily_queue_fte group by 1 order by 1"))
