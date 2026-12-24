@@ -102,11 +102,16 @@ async function pickDays(page, days) {
   await page.evaluate(() => { const b = document.getElementById('calBtn'); if (b) b.click(); });
   await page.waitForTimeout(400);
   for (const d of days) {
-    const sel = '.cald[data-d="' + d + '"]';
-    const has = await page.$(sel);
-    if (!has) { problems.push('day picker has no button for ' + d); continue; }
-    await page.click(sel);
-    await page.waitForTimeout(1200);
+    /* the day grid scrolls inside its popover, so a real mouse click is refused
+       as "outside of the viewport"; the button's own click does the same work */
+    const hit = await page.evaluate((day) => {
+      const b = document.querySelector('.cald[data-d="' + day + '"]');
+      if (!b) return false;
+      b.click();
+      return true;
+    }, d);
+    if (!hit) { problems.push('day picker has no button for ' + d); continue; }
+    await page.waitForTimeout(1500);
   }
   await page.waitForTimeout(1200);
 }
