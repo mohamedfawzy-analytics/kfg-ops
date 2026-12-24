@@ -8,11 +8,13 @@ name: kfg-pull
 # can only fail itself: it cannot hold the other six back, and it cannot run
 # the whole pull into the job limit and leave the tables half written. That is
 # what happened when every table shared one 15 minute job.
+# On demand only. The pull used to be dispatched every ten minutes by Supabase
+# pg_cron, whether or not the workbook had changed; the user asked for it to run
+# when he asks for it, so the schedule is gone on both sides: no pg_cron job, no
+# cron here. His Refresh button calls the kfg-dispatch function, which starts
+# this workflow. A workflow_dispatch backstop cron was removed too, because a
+# backstop that fires by itself is a schedule under another name.
 on:
-  schedule:
-    # Backstop only: the real schedule is Supabase pg_cron calling the
-    # kfg-dispatch function every 10 minutes, which GitHub does not throttle.
-    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       force:
