@@ -2365,9 +2365,13 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var w = workforce[k];
       if(!set[w.agent_id]) continue;
       sch += num(w.scheduled); out += num(w.out_of_adherence);
-      conf += num(w.conformance) * num(w.scheduled); abs += num(w.abs_flag); n++;
+      conf += num(w.conformance) * num(w.scheduled); abs += num(w.abs_flag);
+      /* a row that stands for many rows carries how many, and how many of those
+         were not absence rows: the rates below count rows, so an aggregate has to
+         bring its own count or the rates would be computed over the wrong base */
+      n += (w.n !== undefined ? num(w.n) : 1);
       staff += num(w.staff_time);
-      if(!num(w.abs_flag)) shift++;
+      if(w.shift !== undefined) shift += num(w.shift); else if(!num(w.abs_flag)) shift++;
     }
     var t2 = 0, idle = 0, logged = 0, notready = 0;
     for(var q = 0; q < metrics.length; q++){
@@ -2609,15 +2613,24 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     var db = document.getElementById('agentDailyBody');
     if(db){
+      /* the tables in hand may be one row per person for the whole period; his own
+         days are then read for him alone, so the daily table never shows a month
+         collapsed into one line */
+      if(metrics.length && metrics[0].metric_date === undefined && !agentDays[id]){
+        loadAgentDays(id).then(function(ok){ if(ok) paintAgent(id); });
+        return;
+      }
+      var mine = agentDays[id] ? agentDays[id].metrics : metrics;
+      var mineWf = agentDays[id] ? agentDays[id].workforce : workforce;
       var days = {};
-      for(var i = 0; i < metrics.length; i++){
-        var m = metrics[i];
+      for(var i = 0; i < mine.length; i++){
+        var m = mine[i];
         if(m.agent_id !== id) continue;
         var t = days[m.metric_date] || (days[m.metric_date] = { ans: 0, talk: 0, calls: 0, sch: 0, out: 0 });
         t.ans += num(m.calls_answered); t.talk += num(m.aht_talk_sec); t.calls += num(m.aht_calls);
       }
-      for(var j = 0; j < workforce.length; j++){
-        var w = workforce[j];
+      for(var j = 0; j < mineWf.length; j++){
+        var w = mineWf[j];
         if(w.agent_id !== id) continue;
         var t2 = days[w.metric_date] || (days[w.metric_date] = { ans: 0, talk: 0, calls: 0, sch: 0, out: 0 });
         t2.sch += num(w.scheduled); t2.out += num(w.out_of_adherence);
@@ -2644,7 +2657,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     for(var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('on', tabs[j].getAttribute('data-k') === kind);
     /* the per-agent views are the only ones that need one row per agent, so they
        read their three tables the first time one of them is opened */
-    if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsStale && window.__kfgLevelsLoad) window.__kfgLevelsLoad();
+    if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsLoad) window.__kfgLevelsLoad();
     if(kind === 'tl') paintTl();
     if(kind === 'am' && amSel && amSel.value){ fillKpis(document.getElementById('akpis'), scopeNumbers(agentsOf({ am: amSel.value }))); tlRows(amSel.value); }
     if(kind === 'agent') paintAgent(agentPick && agentPick.value);
@@ -2737,13 +2750,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     paintTl();
     if(agentPick && agentPick.value) paintAgent(agentPick.value);
   }
-  var levelGen = 0;
+  var levelGen = 0, levelRowsRef = null;
   function reloadLevels(rows){
     var gen = ++levelGen;
+    levelRowsRef = rows;
     return (async function(){
       var people = await get('agents', '?select=id,name,login_id,team_leader_id,account_manager_id,staff_role&limit=500');
       var managers = await get('account_managers', '?select=id,name,code&limit=200');
-      if(gen !== levelGen || rows !== window.__KFGRES) return false;
+      if(gen !== levelGen || rows !== levelRowsRef) return false;
       agents = people;
       amRows = managers;
       ALL.metrics = rows[0]; ALL.workforce = rows[5]; ALL.brandAht = rows[4]; ALL.ops = rows[6];
@@ -2773,13 +2787,34 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     'daily_agent_workforce': 'id,metric_date,agent_id,login_id,adherence,conformance,out_of_adherence,scheduled,staff_time,abs_flag,extra',
     'daily_op_metrics': 'id,metric_date,agent_id,operators,op_cost,cases,extra'
   };
-  var levelsBusy = false;
-  function loadLevels(){
-    if(levelsBusy || !window.__kfgLevelsStale) return Promise.resolve(false);
-    var to = window.__KFG_DATA_TO;
-    if(!to) return Promise.resolve(false);
-    levelsBusy = true;
-    var qs = 'metric_date=gte.' + String(to).slice(0, 8) + '01&metric_date=lte.' + String(to).slice(0, 10) + '&order=id';
+  var levelsBusy = false, levelsKey = null, agentDays = {};
+  /* which days the level views are showing: the whole period, or exactly the days
+     he picked. A period of per-agent sums cannot answer "just these two days", so a
+     selection reads those days' rows and nothing else. */
+  function wantKey(){
+    var sel = window.KFG_DAYS;
+    if(!sel || !sel.size) return 'period';
+    return Array.prototype.slice.call(Array.from(sel)).sort().join(',');
+  }
+  /* the summary's per-agent block, shaped like the rows these views already read */
+  function peopleRows(p){
+    var A = [], WF = [], AB = [], O = [];
+    (p.people || []).forEach(function(q){
+      A.push({agent_id: q.a, calls_offered: q.off, calls_answered: q.ans, aht_talk_sec: q.talk,
+              aht_calls: q.calls, hold_time_sec: q.hold, logged_in_sec: q.logged,
+              talk_time_sec: q.talk_all, dn_talk_sec: q.dn, idle_sec: q.idle, not_ready_sec: q.notready,
+              extra: {short_calls: q.short, active_time_sec: q.active}});
+      WF.push({agent_id: q.a, scheduled: q.sch, out_of_adherence: q.out,
+               conformance: num(q.sch) ? num(q.conf) / num(q.sch) : 0, staff_time: q.staff,
+               abs_flag: q.abs, n: q.n, shift: q.shift});
+      (q.b || []).forEach(function(b){
+        AB.push({agent_id: q.a, brand: b.b, orders: b.o, sales: b.s, aht_talk_sec: b.at, aht_calls: b.ac});
+      });
+      if(num(q.cases) || num(q.cost)) O.push({agent_id: q.a, cases: q.cases, op_cost: q.cost});
+    });
+    return [A, null, null, null, AB, WF, O];
+  }
+  function levelQuery(qs){
     return Promise.all([
       get('daily_agent_metrics', '?select=' + LEVEL_COLS['daily_agent_metrics'] + '&' + qs),
       get('daily_agent_brand_metrics', '?select=' + LEVEL_COLS['daily_agent_brand_metrics'] + '&' + qs),
@@ -2788,10 +2823,45 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
          tables, so those rows are needed here too: without them a scope shows 0 */
       get('daily_op_metrics', '?select=' + LEVEL_COLS['daily_op_metrics'] + '&' + qs)
     ]).then(function(r){
-      if(!r[0] || !r[0].length) throw new Error('no agent rows for this period');
-      var full = (window.__KFGRES || []).slice();
-      full[0] = r[0]; full[4] = r[1]; full[5] = r[2]; full[6] = r[3];
-      window.__KFGRES = full;
+      if(!r[0] || !r[0].length) throw new Error('no agent rows for these days');
+      return [r[0], null, null, null, r[1], r[2], r[3]];
+    });
+  }
+  function loadLevels(){
+    if(levelsBusy) return Promise.resolve(false);
+    var to = window.__KFG_DATA_TO;
+    if(!to) return Promise.resolve(false);
+    var key = wantKey();
+    /* the page already holds the rows when it read the seven tables itself */
+    if(levelsKey === null && window.__levelOk && window.__kfgLevelsStale !== true) levelsKey = 'period';
+    if(key === levelsKey && window.__levelOk) return Promise.resolve(true);
+    levelsBusy = true;
+    var lo = String(to).slice(0, 8) + '01', hi = String(to).slice(0, 10);
+    var work;
+    if(key === 'period'){
+      work = get('kfg_pull_status', '?select=note,workbook_through&source=eq.page-people').then(function(rows){
+        var row = rows && rows[0];
+        if(!row || !row.note) throw new Error('no per-agent summary');
+        var p = JSON.parse(row.note);
+        if(!p || String(p.run) !== String(String(window.__kfgRunStamp || '').split('|')[0])) throw new Error('the per-agent summary names another run');
+        if(String(p.data_to) !== hi) throw new Error('the per-agent summary is for another period');
+        if(!p.people || !p.people.length) throw new Error('the per-agent summary is empty');
+        return peopleRows(p);
+      }).catch(function(){
+        /* no usable summary: read the tables exactly as the page did before */
+        return levelQuery('metric_date=gte.' + lo + '&metric_date=lte.' + hi + '&order=id');
+      });
+    } else {
+      var days = Array.prototype.slice.call(Array.from(window.KFG_DAYS)).sort();
+      /* that day's rows, and nothing else; if that read fails the whole period is
+         read instead and the day filter narrows it, which is exactly what the page
+         does today - a slow table beats a table with a column missing */
+      work = levelQuery('metric_date=in.(' + days.map(function(d){ return '"' + d + '"'; }).join(',') + ')&order=id')
+        .catch(function(){ return levelQuery('metric_date=gte.' + lo + '&metric_date=lte.' + hi + '&order=id'); });
+    }
+    agentDays = {};
+    return work.then(function(full){
+      levelsKey = key;
       window.__kfgLevelsStale = false;
       return reloadLevels(full);
     }).catch(function(e){
@@ -2799,13 +2869,34 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       return false;
     }).then(function(ok){
       levelsBusy = false;
-      if(!ok) window.__kfgLevelsStale = true;   /* the next open tries again */
+      if(!ok) levelsKey = null;   /* the next open tries again */
       return ok;
     });
   }
   window.__kfgLevelsLoad = loadLevels;
+  window.__kfgLevelsKey = function(){ return levelsKey; };
+  /* one person's own days, read when he picks that person: a few KB, never the month */
+  function loadAgentDays(id){
+    if(agentDays[id]) return Promise.resolve(true);
+    var to = window.__KFG_DATA_TO;
+    if(!to) return Promise.resolve(false);
+    var sel = window.KFG_DAYS;
+    var qs = (sel && sel.size)
+      ? 'metric_date=in.(' + Array.prototype.slice.call(Array.from(sel)).sort().map(function(d){ return '"' + d + '"'; }).join(',') + ')'
+      : 'metric_date=gte.' + String(to).slice(0, 8) + '01&metric_date=lte.' + String(to).slice(0, 10);
+    return Promise.all([
+      get('daily_agent_metrics', '?select=' + LEVEL_COLS['daily_agent_metrics'] + '&' + qs + '&agent_id=eq.' + id + '&order=id'),
+      get('daily_agent_workforce', '?select=' + LEVEL_COLS['daily_agent_workforce'] + '&' + qs + '&agent_id=eq.' + id + '&order=id')
+    ]).then(function(r){ agentDays[id] = {metrics: r[0], workforce: r[1]}; return true; })
+      .catch(function(){ return false; });
+  }
   /* the day filter narrows these tabs from the rows already in hand */
-  window.__levelRedraw = function(){ applyDays(); paintLevels(); };
+  window.__levelRedraw = function(){
+    /* a day selection is a different set of rows for these views, so it is read
+       again; with nothing selected they paint from what is already in hand */
+    if(levelsKey !== null && wantKey() !== levelsKey){ loadLevels(); return; }
+    applyDays(); paintLevels();
+  };
 })();
 
 </script>
