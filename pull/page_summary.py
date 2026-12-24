@@ -244,15 +244,18 @@ for r in pb:
 people_list = [people[k] for k in sorted(people)]
 
 # ---- the roster itself, so a level tab is one read and not three ----------------
+# No ORDER BY on purpose: the page reads `agents` with no order either, and the two
+# must come back in the same order or the agent picker would list the same people
+# differently. Both are a plain select, so both get the same order.
 # It is the same 162 rows the page reads from `agents` and `account_managers`, and
 # it is written from the same run as the figures beside it.
 roster = [{'i': r[0], 'n': r[1] or '', 'l': r[2] or '',
            't': r[3] or '', 'm': r[4] or ''}
           for r in rows("""select id::text, name, login_id, coalesce(team_leader_id::text,''),
                                 coalesce(account_manager_id::text,'')
-                           from public.agents order by name""")]
+                           from public.agents""")]
 managers_list = [{'i': r[0], 'n': r[1] or '', 'c': r[2] or ''}
-                 for r in rows("""select id::text, name, code from public.account_managers order by name""")]
+                 for r in rows("""select id::text, name, code from public.account_managers""")]
 
 payload = {
     'run': RUN,
