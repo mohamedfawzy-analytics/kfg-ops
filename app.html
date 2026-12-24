@@ -1672,6 +1672,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         window.__kfgWaiting = false;
         window.__kfgSnap = false;
         PULL_AT = end.ranAt;
+        /* which run these figures came from: the watcher below reads the marker
+           and does nothing when it still names this run, so a visit costs one
+           small marker read instead of the whole set of tables again. */
+        window.__kfgRunStamp = String(end.run) + '|' + String(end.ranAt) + '|' + to;
         thresholds = end.targets;
         window.__KFG_DATA_TO = to;
         document.documentElement.removeAttribute('data-level-live');
@@ -2013,7 +2017,18 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(watchTimer) return;                    /* one reload per burst of writes */
     watchTimer = setTimeout(function(){
       watchTimer = null;
-      if(!rfBusy) load();
+      if(rfBusy) return;
+      var seen = window.__kfgRunStamp;
+      if(!seen) return load();
+      /* The figures only change when the pull writes a new run, and the marker
+         names the run. Read the marker: if it still names the run on screen,
+         there is nothing to read again. This is the difference between a visit
+         costing a few kilobytes and costing the whole set of tables twice. */
+      verifiedStatus().then(function(st){
+        var now = String(st.run) + '|' + String(st.ranAt) + '|' + st.to;
+        if(now === seen) return;
+        load();
+      }).catch(function(){ load(); });
     }, wait || 15000);
   }
   window.__kfgWatchNow = function(){ again(1500); };
