@@ -200,5 +200,13 @@ if no_mgr:
 note = 'roster updated %d, unchanged %d, unmatched %d' % (len(upd), same, len(missing))
 if refusals:
     note += '; the database refused %d roster write(s): %s' % (len(refusals), refusals[0].replace('\n', ' ')[:160])
+# TEMPORARY diagnostic: why the sheet's login for a person did not reach his row.
+note += ('; diag sheet %d agents %d alias-rows %d sheet-has-845334 %s agents-has-845334 %s '
+         'sheet-all %d seven-present %d rename-cands %d' % (
+             len(sheet), len(people), len(alias_of),
+             'yes' if '845334' in sheet_logins else 'no',
+             'yes' if '845334' in people else 'no',
+             len(sheet_all), sum(1 for x in ('840078', '844268', '844283', '844874', '845448', '845479', '845933') if x in people),
+             len(alias_of.get('youssef essam tadrous', []))))
 gate.log(con, True, note, 'roster')
 print(note)
