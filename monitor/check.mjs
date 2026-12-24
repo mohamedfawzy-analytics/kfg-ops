@@ -13,7 +13,7 @@
  *   banner      the page is not carrying its "behind the workbook" or "last pull
  *               failed" warning
  *   errors      no uncaught error, no failed request, no failed Supabase read
- *   fresh       the newest day in the data is not older than 3 days
+ *   (the age of the newest day in the data is noted, never failed: pulls are on demand)
  *
  * It runs the cheap check first (monitor/quick-check.mjs): if the published figures are
  * the ones the last verified pull produced, the page is serving them and there is
@@ -289,8 +289,9 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.pa
         }
         const ageDays = daysBetween(oracle.max, new Date().toISOString().slice(0, 10));
         info.dataAgeDays = ageDays;
+        /* Information, not a fault: with pulls on demand a quiet week is his choice. */
         if (ageDays > MAX_AGE_DAYS) {
-          fail('fresh', 'the data is stale', 'newest day is ' + oracle.max + ', ' + ageDays + ' days old');
+          info.staleNote = 'the newest day in the data is ' + oracle.max + ', ' + ageDays + ' days old; pulls are on demand, so this is noted, not failed';
         }
       }
 
