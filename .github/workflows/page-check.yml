@@ -1,9 +1,12 @@
 name: kfg-page-check
 
-# Hourly check of the live KFG ops page, as a signed-in user: does it render the
-# current numbers, is the newest day in the data in its day list, is any card left
-# on a placeholder, did anything throw. A pass is silent. A failure opens (or
-# updates) an issue labelled page-check and keeps the screenshot as an artifact.
+# Four-hourly check of the live KFG ops page. It asks the database first, from a few
+# small rows - the publication marker, the last pull-log row, a row count and the
+# snapshot index - and passes when the page is serving the figures the last verified
+# pull produced. Only when that is not true does it sign in and load the page, and
+# assert what is on screen: the current numbers, the newest day in the data in the
+# day list, no card left on a placeholder, nothing thrown. A pass is silent. A
+# failure opens (or updates) an issue labelled page-check and keeps the screenshot.
 #
 # It also reports errors real users hit, collected by monitor/reporter.js into
 # public.app_errors, so a fault on someone's screen reaches us without them
@@ -13,7 +16,7 @@ name: kfg-page-check
 # reach the repository secrets.
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */4 * * *'
   workflow_dispatch:
     inputs:
       base:
@@ -56,7 +59,7 @@ jobs:
           node-version: '20'
 
       # playwright-core only: the runner already has Google Chrome, so there is no
-      # 150 MB browser download every hour.
+      # 150 MB browser download on the runs that do load the page.
       - name: Install playwright-core
         run: npm install --no-save --no-audit --no-fund playwright-core
 
