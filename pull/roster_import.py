@@ -5,8 +5,8 @@ from nowhere else. Until now nothing in the pull wrote the agents table: it was
 seeded once, so a row he corrected in the sheet never reached the page and a
 person could sit under the wrong manager, or under none, indefinitely.
 
-This reads the sheet by login and updates the roster in place. It never changes an
-id, and never invents a manager: an account-manager
+This reads the sheet by login and updates the roster in place. It never deletes
+a person, never changes an id, and never invents a manager: an account-manager
 cell that is not a real account manager (QA, TR, blank) leaves the person with
 no account manager, which is exactly what the sheet says.
 """
@@ -73,98 +73,6 @@ except Exception as e:
     print('could not read account_managers, managers left untouched:', str(e)[:160])
 print('agents', len(people), 'account managers', len(managers))
 
-# ---- a login the sheet has renamed ------------------------------------------------
-# A person can be in the sheet under an Avaya login while the page still holds him
-# under a placeholder one (TL-YOUSSEF-ESSAM). The sheet is the source of truth for
-# the login, so the row is renamed to the sheet's login. The id does not change, so
-# every team link that points at the person survives, and the old login is kept in
-# legacy_login_id.
-alias_of = {}
-for login, p in people.items():
-    if any(login.upper().startswith(pre) for pre in PREFIXES):
-        alias_of.setdefault(plain(p['name']).lower(), []).append((login, p))
-sheet_logins = set(row['login'] for row in sheet)
-renamed = []
-for row in sheet:
-    if row['login'] in people:
-        continue
-    cands = alias_of.get(plain(row['name']).lower(), [])
-    if len(cands) != 1:
-        continue          # no name match, or more than one: the sheet does not settle it
-    old_login, p = cands[0]
-    try:
-        con.run("update agents set login_id = :new, legacy_login_id = coalesce(legacy_login_id, :old) where id = cast(:i as uuid)",
-                new=row['login'], old=old_login, i=p['id'])
-    except Exception as e:
-        # A rename the database refuses must not stop the pull: the page keeps the
-        # login it had, and the reason is printed so it can be fixed.
-        print('roster: rename %s -> %s refused: %s' % (old_login, row['login'], str(e)[:200]))
-        refusals.append('rename %s: %s' % (row['login'], str(e)[:120]))
-        continue
-    people[row['login']] = p
-    people.pop(old_login, None)
-    renamed.append('%s -> %s' % (old_login, row['login']))
-if renamed:
-    print('roster: logins renamed to the sheet:', ', '.join(renamed))
-
-# ---- a login the sheet no longer has -----------------------------------------------
-# His rule: the Master Sheet is the roster, so a login that is not in it is removed,
-# not kept inactive. A row is only removed when nothing on the page depends on it: no
-# metric row points at its id, nobody reports to it, and the sheet does not name the
-# person under another login. Anything else is left in place and reported, because a
-# wrong removal is a missing person on the page, not a missing row.
-sheet_all = set()
-for r in wb['Master Sheet'].iter_rows(min_row=2, values_only=True):
-    if not r:
-        continue
-    for v in (r[0], r[1]):
-        k = login_of(v)
-        if k:
-            sheet_all.add(k)
-sheet_names = set(plain(row['name']).lower() for row in sheet if row['name'])
-referenced = set()
-for col in ('team_leader_id', 'account_manager_id'):
-    try:
-        for r in con.run("select distinct %s::text from agents where %s is not null" % (col, col)):
-            referenced.add(r[0])
-    except Exception as e:
-        referenced.add('?')      # cannot tell who reports to whom: remove nobody
-        print('roster: could not read %s, no removal this pull: %s' % (col, str(e)[:160]))
-removed, kept, refusals = [], [], []
-for login, p in list(people.items()):
-    if login in sheet_all:
-        continue
-    if plain(p['name']).lower() in sheet_names:
-        kept.append('%s (%s, the sheet has him under another login)' % (login, p['name']))
-        continue
-    if p['id'] in referenced:
-        kept.append('%s (%s, someone reports to him)' % (login, p['name']))
-        continue
-    used = 0
-    for t in ('daily_agent_metrics', 'daily_agent_brand_metrics', 'daily_agent_workforce'):
-        try:
-            for r in con.run("select count(*) from %s where agent_id = cast(:i as uuid)" % t, i=p['id']):
-                used += int(r[0] or 0)
-        except Exception as e:
-            used += 1     # cannot tell whether the page needs him: keep the row
-    if used:
-        kept.append('%s (%s, %d metric rows)' % (login, p['name'], used))
-        continue
-    try:
-        con.run("delete from agents where id = cast(:i as uuid)", i=p['id'])
-    except Exception as e:
-        # The row is still referenced somewhere the guard does not know about: the
-        # person stays on the page and the reason is printed, because a refused
-        # removal must not stop the pull.
-        kept.append('%s (%s, the database refused: %s)' % (login, p['name'], str(e)[:160]))
-        refusals.append('remove %s: %s' % (login, str(e)[:120]))
-        continue
-    removed.append('%s (%s)' % (login, p['name']))
-    people.pop(login, None)
-print('roster: removed', len(removed), 'not in the sheet:', ', '.join(removed) if removed else '-')
-if kept:
-    print('  left in place although not in the sheet:', '; '.join(kept))
-
 upd, same, missing, no_mgr = [], 0, [], []
 for row in sheet:
     p = people.get(row['login'])
@@ -198,15 +106,5 @@ if no_mgr:
     print('  account-manager cells that are not a real manager:', '; '.join(no_mgr))
 
 note = 'roster updated %d, unchanged %d, unmatched %d' % (len(upd), same, len(missing))
-if refusals:
-    note += '; the database refused %d roster write(s): %s' % (len(refusals), refusals[0].replace('\n', ' ')[:160])
-# TEMPORARY diagnostic: why the sheet's login for a person did not reach his row.
-note += ('; diag sheet %d agents %d alias-rows %d sheet-has-845334 %s agents-has-845334 %s '
-         'sheet-all %d seven-present %d rename-cands %d' % (
-             len(sheet), len(people), len(alias_of),
-             'yes' if '845334' in sheet_logins else 'no',
-             'yes' if '845334' in people else 'no',
-             len(sheet_all), sum(1 for x in ('840078', '844268', '844283', '844874', '845448', '845479', '845933') if x in people),
-             len(alias_of.get('youssef essam tadrous', []))))
 gate.log(con, True, note, 'roster')
 print(note)
