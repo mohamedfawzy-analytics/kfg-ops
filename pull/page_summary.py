@@ -184,6 +184,79 @@ if wa:
     hi = datetime.date.fromisoformat(wa[-1]['d'])
     wa_span = '%d\u2013%d %s' % (lo.day, hi.day, hi.strftime('%b'))
 
+# ---- people: one row per agent, the sums the AM, TL and Agent tabs take --------
+# Those three views read the per-agent tables directly today: 2.1 MB for figures
+# that are all sums over the same rows. This is the same arithmetic done once, per
+# agent, so a tab that shows a person's month reads a few hundred bytes instead of
+# the whole month of rows. A day selection still reads that day's rows.
+pa = rows("""
+    select agent_id::text,
+           coalesce(sum(calls_offered),0)::bigint, coalesce(sum(calls_answered),0)::bigint,
+           coalesce(sum(aht_talk_sec),0)::bigint, coalesce(sum(aht_calls),0)::bigint,
+           coalesce(sum(hold_time_sec),0)::bigint, coalesce(sum(logged_in_sec),0)::bigint,
+           coalesce(sum(talk_time_sec),0)::bigint, coalesce(sum(dn_talk_sec),0)::bigint,
+           coalesce(sum(idle_sec),0)::bigint, coalesce(sum(not_ready_sec),0)::bigint,
+           coalesce(sum((extra->>'short_calls')::numeric),0)::bigint,
+           coalesce(sum((extra->>'active_time_sec')::numeric),0)::bigint
+      from public.daily_agent_metrics where """ + W + """ group by 1""", **K)
+pw = rows("""
+    select agent_id::text, coalesce(sum(scheduled),0)::numeric,
+           coalesce(sum(out_of_adherence),0)::numeric,
+           coalesce(sum(conformance * scheduled),0)::numeric,
+           coalesce(sum(staff_time),0)::numeric, coalesce(sum(abs_flag),0)::numeric,
+           count(*)::bigint, count(*) filter (where coalesce(abs_flag,0) = 0)::bigint
+      from public.daily_agent_workforce where """ + W + """ group by 1""", **K)
+po = rows("""
+    select agent_id::text, coalesce(sum(cases),0)::bigint, coalesce(sum(op_cost),0)::numeric
+      from public.daily_op_metrics where """ + W + """ group by 1""", **K)
+pb = rows("""
+    select agent_id::text, brand, coalesce(sum(orders),0)::bigint,
+           coalesce(sum(sales),0)::numeric,
+           coalesce(sum(aht_talk_sec),0)::bigint, coalesce(sum(aht_calls),0)::bigint
+      from public.daily_agent_brand_metrics where """ + W + """ group by 1, 2""", **K)
+
+# The keys are short because this row is read on every level tab, but every one of
+# them is named: the page maps each key to its own field, so a key added later can
+# never shift another field into the wrong place.
+people = {}
+def person(key):
+    if key not in people:
+        people[key] = {'a': key, 'b': []}
+    return people[key]
+for r in pa:
+    q = person(r[0])
+    q.update({'of': int(r[1]), 'an': int(r[2]), 'tk': int(r[3]), 'cl': int(r[4]),
+              'ho': int(r[5]), 'lg': int(r[6]), 'ta': int(r[7]), 'dn': int(r[8]),
+              'id': int(r[9]), 'nr': int(r[10]), 'sc': int(r[11]), 'ac': int(r[12])})
+for r in pw:
+    q = person(r[0])
+    q.update({'sch': round(float(r[1]), 2), 'out': round(float(r[2]), 2),
+              'cf': round(float(r[3]), 2), 'st': round(float(r[4]), 2),
+              'ab': round(float(r[5]), 2), 'n': int(r[6]), 'sh': int(r[7])})
+for r in po:
+    q = person(r[0])
+    q.update({'ca': int(r[1]), 'co': round(float(r[2]), 2)})
+for r in pb:
+    # the brand target is a property of the day, not of the person: it stays in the
+    # per-day brand rows the Project tab already carries, and the chips read it there
+    person(r[0])['b'].append({'b': r[1], 'o': int(r[2]), 's': round(float(r[3]), 2),
+                              'at': int(r[4]), 'ac': int(r[5])})
+people_list = [people[k] for k in sorted(people)]
+
+# ---- the roster itself, so a level tab is one read and not three ----------------
+# No ORDER BY on purpose: the page reads `agents` with no order either, and the two
+# must come back in the same order or the agent picker would list the same people
+# differently. Both are a plain select, so both get the same order.
+# It is the same 162 rows the page reads from `agents` and `account_managers`, and
+# it is written from the same run as the figures beside it.
+roster = [{'i': r[0], 'n': r[1] or '', 'l': r[2] or '',
+           't': r[3] or '', 'm': r[4] or ''}
+          for r in rows("""select id::text, name, login_id, coalesce(team_leader_id::text,''),
+                                coalesce(account_manager_id::text,'')
+                           from public.agents""")]
+managers_list = [{'i': r[0], 'n': r[1] or '', 'c': r[2] or ''}
+                 for r in rows("""select id::text, name, code from public.account_managers""")]
+
 payload = {
     'run': RUN,
     'data_to': D2,
@@ -193,11 +266,22 @@ payload = {
 }
 
 body = json.dumps(payload, separators=(',', ':'))
+people_body = json.dumps({'run': RUN, 'data_to': D2,
+                          'built_at': datetime.datetime.utcnow().isoformat() + 'Z',
+                          'people': people_list, 'roster': roster,
+                          'managers': managers_list}, separators=(',', ':'))
 con.run("""
     insert into public.kfg_pull_status (source, ok, note, ran_at, workbook_through)
     values ('page-summary', true, :n, now(), cast(:t as date))
     on conflict (source) do update set ok = true, note = excluded.note,
         ran_at = excluded.ran_at, workbook_through = excluded.workbook_through""", n=body, t=D2)
+con.run("""
+    insert into public.kfg_pull_status (source, ok, note, ran_at, workbook_through)
+    values ('page-people', true, :n, now(), cast(:t as date))
+    on conflict (source) do update set ok = true, note = excluded.note,
+        ran_at = excluded.ran_at, workbook_through = excluded.workbook_through""", n=people_body, t=D2)
 print('page summary: run %s, %s to %s, %d bytes, %d agent days, %d ab rows, %d fte rows'
       % (RUN, D1, D2, len(body), len(agent), len(ab), len(fte)))
+print('page people: %d people, %d roster rows, %d bytes'
+      % (len(people_list), len(roster), len(people_body)))
 con.close()
