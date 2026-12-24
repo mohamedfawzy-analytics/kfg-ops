@@ -1616,6 +1616,90 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
      screen, stamped, until the run lands. Figures are hidden only when the run
      itself failed or a read could not be verified at all. */
   var READ_TRIES = 3, RETRY_MS = 2500, PULL_WAIT_MS = 1800000;
+  /* ---- the pull's page summary, as rows -----------------------------------
+     The pull writes the sums the Project tab takes into kfg_pull_status under
+     source 'page-summary', one row per day per key, and the run marker read
+     above already carries it. Every field below is a SUM, never an average, so
+     rebuilding the rows it stands for is arithmetic this page already does: the
+     cards, the trend line, the sparks and every key figure are computed by the
+     same code from the same sums. Nothing here is a new formula. */
+  function summaryRows(p){
+    var A = [], W = [], F = [], B = [], AB = [], WF = [], O = [];
+    (p.agent || []).forEach(function(r){
+      A.push({metric_date: r.d, calls_offered: r.off, calls_answered: r.ans,
+              aht_talk_sec: r.talk, aht_calls: r.calls, hold_time_sec: r.hold,
+              logged_in_sec: r.logged, talk_time_sec: r.talk_all, dn_talk_sec: r.dn,
+              idle_sec: r.idle, not_ready_sec: r.notready,
+              extra: {short_calls: r.short, active_time_sec: r.active}});
+    });
+    (p.wa || []).forEach(function(r){
+      W.push({metric_date: r.d, answered: r.ans, assigned: r.off,
+              first_response_sec_total: r.frt, agent_respond_sec_total: r.art,
+              /* his second formula multiplies the per-chat average by the assigned
+                 count; the summary carries that product already, so dividing it
+                 back out rebuilds the same sum */
+              extra: {avg_messages_per_chat: r.off ? (r.msgs / r.off) : 0}});
+    });
+    (p.fte || []).forEach(function(r){
+      F.push({metric_date: r.d, queue: r.q, required_fte: r.req, fte_pct: r.pct});
+    });
+    (p.brand || []).forEach(function(r){
+      B.push({metric_date: r.d, brand: r.b, orders: r.o, sales: r.s, gca_target: r.t});
+    });
+    (p.ab || []).forEach(function(r){
+      AB.push({metric_date: r.d, brand: r.b, aht_talk_sec: r.t, aht_calls: r.c});
+    });
+    (p.ops || []).forEach(function(r){
+      O.push({metric_date: r.d, cases: r.cases, op_cost: r.cost, extra: {direct_cases: r.direct}});
+    });
+    /* no figure on the Project tab reads a workforce row any more - the three
+       rates come from the summary itself - but the card that prints their period
+       still takes its days from these rows, so they are carried as dates only */
+    ((p.wf && p.wf.days) || []).forEach(function(r){ WF.push({metric_date: r.d}); });
+    return [A, W, F, B, AB, WF, O];
+  }
+  /* His three workforce rates, rebuilt from the sums and row counts the summary
+     carries. A selection of several days is still one calculation, never an
+     average of averages; no day selected reads the whole period. */
+  function summaryWf(p){
+    var wf = p && p.wf;
+    if(!wf) return null;
+    var sel = (window.KFG_DAYS && window.KFG_DAYS.size) ? window.KFG_DAYS : null;
+    var out = 0, sch = 0, staff = 0, abs = 0, n = 0, i, e;
+    if(sel){
+      var days = wf.days || [];
+      for(i = 0; i < days.length; i++){
+        e = days[i];
+        if(!e || !sel.has(e.d)) continue;
+        out += num(e.out); sch += num(e.sch); staff += num(e.staff); abs += num(e.abs); n += num(e.n);
+      }
+    } else {
+      e = wf.all || {};
+      out = num(e.out); sch = num(e.sch); staff = num(e.staff); abs = num(e.abs); n = num(e.n);
+    }
+    if(!n) return null;
+    return {adherence: sch ? +(100 * (1 - out / sch)).toFixed(2) : null,
+            conformance: sch ? +(100 * staff / sch).toFixed(2) : null,
+            absenteeism: n ? +(100 * abs / n).toFixed(2) : null};
+  }
+  /* The summary is used only when it names this run and this period and carries
+     every block the Project tab paints. Anything else is not a summary of these
+     figures, and the page reads the seven tables exactly as it did before. */
+  function summaryOf(status, to, run){
+    try{
+      if(!run) return null;
+      var row = status && status['page-summary'];
+      if(!row || row.ok !== true || !row.note) return null;
+      if(String(row.workbook_through || '').slice(0, 10) !== String(to).slice(0, 10)) return null;
+      var p = JSON.parse(row.note);
+      if(!p || String(p.run) !== String(run) || String(p.data_to) !== String(to).slice(0, 10)) return null;
+      if(!p.agent || !p.agent.length || !p.wa || !p.fte || !p.brand || !p.ab || !p.ops) return null;
+      if(!p.wf || !p.wf.all || !p.wf.days || !p.wf.days.length) return null;
+      var a = p.wf.all;
+      if(!('sch' in a) || !('out' in a) || !('staff' in a) || !('abs' in a) || !('n' in a)) return null;
+      return p;
+    }catch(e){ return null; }
+  }
   async function load(){
     var gen = ++LOADGEN;
     if(window.__closeDaily) window.__closeDaily();
@@ -1668,6 +1752,22 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           var packed = sessionStorage.getItem('kfg_rows_v1');
           if(packed){
             var keep = JSON.parse(packed);
+            /* the summary is the cheaper thing to keep: the same figures in tens
+               of KB instead of the whole month of per-agent rows */
+            if(keep && keep.stamp === nowStamp && keep.kind === 'summary' && keep.p && keep.p.agent && keep.p.agent.length
+               && keep.p.wf && keep.p.wf.all && ('sch' in keep.p.wf.all) && ('n' in keep.p.wf.all)){
+              window.__kfgWaiting = false;
+              window.__kfgSnap = false;
+              PULL_AT = start.ranAt;
+              thresholds = start.targets;
+              window.__KFG_DATA_TO = to;
+              document.documentElement.removeAttribute('data-level-live');
+              window.__kfgSummary = keep.p;
+              window.__kfgLevelsStale = true;
+              window.__KFGRES = summaryRows(keep.p);
+              window.__kfgRunStamp = nowStamp;
+              return paintRes(window.__KFGRES);
+            }
             if(keep && keep.stamp === nowStamp && keep.rows && keep.rows.length === 7){
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
@@ -1675,6 +1775,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               thresholds = start.targets;
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
+              window.__kfgSummary = null;
+              window.__kfgLevelsStale = false;
               window.__KFGRES = keep.rows.map(function(a){ return a.slice(); });
               var kept = paintRes(window.__KFGRES);
               if(window.__levelReload) window.__levelReload(window.__KFGRES);
@@ -1683,6 +1785,26 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
             }
           }
         }catch(eKept){}
+        /* The summary the pull wrote for this run: the Project tab paints from it
+           and reads nothing else. A cold visit is then the marker read alone
+           instead of the whole month of per-agent rows. The per-agent tabs read
+           their own tables when one of them is opened, and anything that does not
+           line up falls through to the seven tables below. */
+        var summ = summaryOf(start.status, to, start.run);
+        if(summ){
+          window.__kfgWaiting = false;
+          window.__kfgSnap = false;
+          PULL_AT = start.ranAt;
+          thresholds = start.targets;
+          window.__KFG_DATA_TO = to;
+          window.__kfgRunStamp = nowStamp;
+          document.documentElement.removeAttribute('data-level-live');
+          window.__kfgSummary = summ;
+          window.__kfgLevelsStale = true;
+          window.__KFGRES = summaryRows(summ);
+          try{ sessionStorage.setItem('kfg_rows_v1', JSON.stringify({stamp: nowStamp, kind: 'summary', p: summ})); }catch(eStoreS){}
+          return paintRes(window.__KFGRES);
+        }
         var qs = '?metric_date=gte.' + to.slice(0, 8) + '01&metric_date=lte.' + to + '&order=id';
         var tables = ['daily_agent_metrics','daily_whatsapp_metrics','daily_queue_fte','daily_brand_metrics',
                       'daily_agent_brand_metrics','daily_agent_workforce','daily_op_metrics'];
@@ -1707,6 +1829,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           throw tagged(new Error('The workbook pull changed while the dashboard was reading it.'), 'changed');
         window.__kfgWaiting = false;
         window.__kfgSnap = false;
+        window.__kfgSummary = null;
+        window.__kfgLevelsStale = false;
         PULL_AT = end.ranAt;
         /* which run these figures came from: the watcher below reads the marker
            and does nothing when it still names this run, so a visit costs one
@@ -1766,7 +1890,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         }
       })();
       var d = compute(res[0], res[1], res[2], res[3], res[4]);
-      d.wf = computeWorkforce(res[5] || []);
+      /* painted from the summary: its three rates are rebuilt from the sums it
+         carries, the same calculation the rows would give */
+      d.wf = window.__kfgSummary ? summaryWf(window.__kfgSummary) : computeWorkforce(res[5] || []);
       d.ops = computeOps(res[6] || []);
       apply(d);
       renderDerived(d, res);
@@ -2516,6 +2642,9 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     var tabs = document.querySelectorAll('.tab[data-k]');
     for(var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('on', tabs[j].getAttribute('data-k') === kind);
+    /* the per-agent views are the only ones that need one row per agent, so they
+       read their three tables the first time one of them is opened */
+    if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsStale && window.__kfgLevelsLoad) window.__kfgLevelsLoad();
     if(kind === 'tl') paintTl();
     if(kind === 'am' && amSel && amSel.value){ fillKpis(document.getElementById('akpis'), scopeNumbers(agentsOf({ am: amSel.value }))); tlRows(amSel.value); }
     if(kind === 'agent') paintAgent(agentPick && agentPick.value);
@@ -2635,6 +2764,46 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     });
   }
   window.__levelReload = reloadLevels;
+  /* The three per-agent tables, read when an AM, TL or Agent tab is opened and
+     not before. Until they land the three views stay hidden by the same rule that
+     hides them before any read, so nothing is ever shown half-filled. */
+  var LEVEL_COLS = {
+    'daily_agent_metrics': 'id,metric_date,agent_id,queue,brand,calls_offered,calls_answered,talk_time_sec,dn_talk_sec,hold_time_sec,logged_in_sec,not_ready_sec,idle_sec,source,extra,aht_talk_sec,aht_calls',
+    'daily_agent_brand_metrics': 'id,metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls,extra',
+    'daily_agent_workforce': 'id,metric_date,agent_id,login_id,adherence,conformance,out_of_adherence,scheduled,staff_time,abs_flag,extra',
+    'daily_op_metrics': 'id,metric_date,agent_id,operators,op_cost,cases,extra'
+  };
+  var levelsBusy = false;
+  function loadLevels(){
+    if(levelsBusy || !window.__kfgLevelsStale) return Promise.resolve(false);
+    var to = window.__KFG_DATA_TO;
+    if(!to) return Promise.resolve(false);
+    levelsBusy = true;
+    var qs = 'metric_date=gte.' + String(to).slice(0, 8) + '01&metric_date=lte.' + String(to).slice(0, 10) + '&order=id';
+    return Promise.all([
+      get('daily_agent_metrics', '?select=' + LEVEL_COLS['daily_agent_metrics'] + '&' + qs),
+      get('daily_agent_brand_metrics', '?select=' + LEVEL_COLS['daily_agent_brand_metrics'] + '&' + qs),
+      get('daily_agent_workforce', '?select=' + LEVEL_COLS['daily_agent_workforce'] + '&' + qs),
+      /* the operator cases and their cost are counted per agent on the AM and TL
+         tables, so those rows are needed here too: without them a scope shows 0 */
+      get('daily_op_metrics', '?select=' + LEVEL_COLS['daily_op_metrics'] + '&' + qs)
+    ]).then(function(r){
+      if(!r[0] || !r[0].length) throw new Error('no agent rows for this period');
+      var full = (window.__KFGRES || []).slice();
+      full[0] = r[0]; full[4] = r[1]; full[5] = r[2]; full[6] = r[3];
+      window.__KFGRES = full;
+      window.__kfgLevelsStale = false;
+      return reloadLevels(full);
+    }).catch(function(e){
+      window.__levelErr = String(e);
+      return false;
+    }).then(function(ok){
+      levelsBusy = false;
+      if(!ok) window.__kfgLevelsStale = true;   /* the next open tries again */
+      return ok;
+    });
+  }
+  window.__kfgLevelsLoad = loadLevels;
   /* the day filter narrows these tabs from the rows already in hand */
   window.__levelRedraw = function(){ applyDays(); paintLevels(); };
 })();

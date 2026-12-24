@@ -8,8 +8,10 @@ few tens of KB.
 Every figure the page shows is a SUM over a SUM, never an average of averages, which
 is why aggregating by day cannot move a number. The one exception is the workforce
 rates: the page's absenteeism counts ROWS (ABS rows plus shift rows), and a sum
-cannot carry a row count, so those three rates are written as scalars per day and
-for the whole period.
+cannot carry a row count, so each day also carries the sums and the row count the
+three rates are built from (out, sch, staff, abs, n). The page then rebuilds the
+rates itself, for one day or for any set of days, with the same arithmetic it uses
+on the rows - a rate is never averaged with another rate.
 
 What it writes, into public.kfg_pull_status with source='page-summary':
   note              the payload as JSON
@@ -135,32 +137,45 @@ ops = [
          group by 1 order by 1""", **K)]
 
 # ---- workforce: his three rates, per day and for the whole period ---------------
-# These cannot come from sums: the absence rate counts rows. So they are computed
-# here, exactly as the page computes them, and carried as scalars.
+# These cannot come from a sum alone: the absence rate counts rows. So each day
+# carries the sums and the row count the three rates are built from, and the page
+# rebuilds the rates itself - the same arithmetic it runs on the rows, and the only
+# way a selection of several days can be one calculation instead of an average of
+# averages.
+WF_COLS = """coalesce(sum(out_of_adherence),0)::numeric,
+             coalesce(sum(scheduled),0)::numeric,
+             coalesce(sum(staff_time),0)::numeric,
+             coalesce(sum(abs_flag),0)::numeric,
+             count(*)::bigint"""
 wf_days = [
     {'d': r[0],
      'adherence': float(r[1]) if r[1] is not None else None,
      'conformance': float(r[2]) if r[2] is not None else None,
-     'absenteeism': float(r[3]) if r[3] is not None else None}
+     'absenteeism': float(r[3]) if r[3] is not None else None,
+     'out': float(r[4]), 'sch': float(r[5]), 'staff': float(r[6]),
+     'abs': float(r[7]), 'n': int(r[8])}
     for r in rows("""
         select metric_date::text,
                round(100 * (1 - sum(out_of_adherence)::numeric / nullif(sum(scheduled),0)), 2),
                round(100 * sum(staff_time)::numeric / nullif(sum(scheduled),0), 2),
-               round(100 * sum(abs_flag)::numeric / nullif(count(*),0), 2)
+               round(100 * sum(abs_flag)::numeric / nullif(count(*),0), 2),
+               """ + WF_COLS + """
           from public.daily_agent_workforce where """ + W + """
          group by 1 order by 1""", **K)]
 wf_all = one("""
     select round(100 * (1 - sum(out_of_adherence)::numeric / nullif(sum(scheduled),0)), 2),
            round(100 * sum(staff_time)::numeric / nullif(sum(scheduled),0), 2),
            round(100 * sum(abs_flag)::numeric / nullif(count(*),0), 2),
-           count(*)
+           """ + WF_COLS + """
       from public.daily_agent_workforce where """ + W, **K)
 wf = {
     'all': {'adherence': float(wf_all[0]) if wf_all[0] is not None else None,
             'conformance': float(wf_all[1]) if wf_all[1] is not None else None,
-            'absenteeism': float(wf_all[2]) if wf_all[2] is not None else None},
+            'absenteeism': float(wf_all[2]) if wf_all[2] is not None else None,
+            'out': float(wf_all[3]), 'sch': float(wf_all[4]), 'staff': float(wf_all[5]),
+            'abs': float(wf_all[6]), 'n': int(wf_all[7])},
     'days': wf_days,
-} if wf_all and wf_all[3] else None
+} if wf_all and wf_all[7] else None
 
 # ---- the WhatsApp span the card prints ----------------------------------------
 wa_span = ''

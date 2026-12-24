@@ -23,6 +23,10 @@ on:
         description: 'Optional: check another copy of the site (a broken page, to prove the alert works)'
         required: false
         default: ''
+      compare:
+        description: 'Optional: compare the page summary path with the seven tables (any value runs it)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -36,7 +40,7 @@ jobs:
   check:
     name: Sign in and assert the page
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
       KFG_BASE: ${{ github.event.inputs.base || 'https://mohamedfawzy-analytics.github.io/kfg-ops' }}
       CHECK_OUT: /tmp/check.json
@@ -71,6 +75,18 @@ jobs:
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
+
+      # The comparison a change to how the page reads its figures has to pass: the
+      # same figures and the same text on every tab, from the summary and from the
+      # seven tables, with the summary absent, stale and broken. It writes its
+      # report to the run's summary and changes nothing in the database.
+      - name: Compare the summary path with the seven tables
+        if: github.event_name == 'workflow_dispatch' && inputs.compare != ''
+        continue-on-error: true
+        run: |
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:app.html > /tmp/app_main.html
+          KFG_MAIN_HTML=/tmp/app_main.html KFG_NEW_HTML=app.html node monitor/summary-compare.mjs
 
       # Record the run, so a passing monitor can be told from a dead one, and pick
       # up any error a real user hit since the last run.
