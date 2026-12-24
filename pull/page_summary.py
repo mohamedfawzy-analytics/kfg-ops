@@ -184,6 +184,59 @@ if wa:
     hi = datetime.date.fromisoformat(wa[-1]['d'])
     wa_span = '%d\u2013%d %s' % (lo.day, hi.day, hi.strftime('%b'))
 
+# ---- people: one row per agent, the sums the AM, TL and Agent tabs take --------
+# Those three views read the per-agent tables directly today: 2.1 MB for figures
+# that are all sums over the same rows. This is the same arithmetic done once, per
+# agent, so a tab that shows a person's month reads a few hundred bytes instead of
+# the whole month of rows. A day selection still reads that day's rows.
+pa = rows("""
+    select agent_id::text,
+           coalesce(sum(calls_offered),0)::bigint, coalesce(sum(calls_answered),0)::bigint,
+           coalesce(sum(aht_talk_sec),0)::bigint, coalesce(sum(aht_calls),0)::bigint,
+           coalesce(sum(hold_time_sec),0)::bigint, coalesce(sum(logged_in_sec),0)::bigint,
+           coalesce(sum(talk_time_sec),0)::bigint, coalesce(sum(dn_talk_sec),0)::bigint,
+           coalesce(sum(idle_sec),0)::bigint, coalesce(sum(not_ready_sec),0)::bigint,
+           coalesce(sum((extra->>'short_calls')::numeric),0)::bigint,
+           coalesce(sum((extra->>'active_time_sec')::numeric),0)::bigint
+      from public.daily_agent_metrics where """ + W + """ group by 1""", **K)
+pw = rows("""
+    select agent_id::text, coalesce(sum(scheduled),0)::numeric,
+           coalesce(sum(out_of_adherence),0)::numeric,
+           coalesce(sum(conformance * scheduled),0)::numeric,
+           coalesce(sum(staff_time),0)::numeric, coalesce(sum(abs_flag),0)::numeric,
+           count(*)::bigint, count(*) filter (where coalesce(abs_flag,0) = 0)::bigint
+      from public.daily_agent_workforce where """ + W + """ group by 1""", **K)
+po = rows("""
+    select agent_id::text, coalesce(sum(cases),0)::bigint, coalesce(sum(op_cost),0)::numeric
+      from public.daily_op_metrics where """ + W + """ group by 1""", **K)
+pb = rows("""
+    select agent_id::text, brand, coalesce(sum(orders),0)::bigint,
+           coalesce(sum(sales),0)::numeric, coalesce(sum(gca_target),0)::numeric,
+           coalesce(sum(aht_talk_sec),0)::bigint, coalesce(sum(aht_calls),0)::bigint
+      from public.daily_agent_brand_metrics where """ + W + """ group by 1, 2""", **K)
+
+people = {}
+def person(key):
+    if key not in people:
+        people[key] = {'a': key, 'b': []}
+    return people[key]
+for r in pa:
+    q = person(r[0])
+    q.update({'off': int(r[1]), 'ans': int(r[2]), 'talk': int(r[3]), 'calls': int(r[4]),
+              'hold': int(r[5]), 'logged': int(r[6]), 'talk_all': int(r[7]), 'dn': int(r[8]),
+              'idle': int(r[9]), 'notready': int(r[10]), 'short': int(r[11]), 'active': int(r[12])})
+for r in pw:
+    q = person(r[0])
+    q.update({'sch': float(r[1]), 'out': float(r[2]), 'conf': float(r[3]), 'staff': float(r[4]),
+              'abs': float(r[5]), 'n': int(r[6]), 'shift': int(r[7])})
+for r in po:
+    q = person(r[0])
+    q.update({'cases': int(r[1]), 'cost': float(r[2])})
+for r in pb:
+    person(r[0])['b'].append({'b': r[1], 'o': int(r[2]), 's': float(r[3]),
+                              't': float(r[4]), 'at': int(r[5]), 'ac': int(r[6])})
+people_list = [people[k] for k in sorted(people)]
+
 payload = {
     'run': RUN,
     'data_to': D2,
@@ -193,11 +246,20 @@ payload = {
 }
 
 body = json.dumps(payload, separators=(',', ':'))
+people_body = json.dumps({'run': RUN, 'data_to': D2,
+                          'built_at': datetime.datetime.utcnow().isoformat() + 'Z',
+                          'people': people_list}, separators=(',', ':'))
 con.run("""
     insert into public.kfg_pull_status (source, ok, note, ran_at, workbook_through)
     values ('page-summary', true, :n, now(), cast(:t as date))
     on conflict (source) do update set ok = true, note = excluded.note,
         ran_at = excluded.ran_at, workbook_through = excluded.workbook_through""", n=body, t=D2)
+con.run("""
+    insert into public.kfg_pull_status (source, ok, note, ran_at, workbook_through)
+    values ('page-people', true, :n, now(), cast(:t as date))
+    on conflict (source) do update set ok = true, note = excluded.note,
+        ran_at = excluded.ran_at, workbook_through = excluded.workbook_through""", n=people_body, t=D2)
 print('page summary: run %s, %s to %s, %d bytes, %d agent days, %d ab rows, %d fte rows'
       % (RUN, D1, D2, len(body), len(agent), len(ab), len(fte)))
+print('page people: %d people, %d bytes' % (len(people_list), len(people_body)))
 con.close()
