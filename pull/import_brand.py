@@ -82,6 +82,7 @@ snap=gate.snapshot(con,'daily_brand_metrics','metric_date',D1,D2,GCOLS)
 have={}
 for r in con.run("select metric_date::text, brand, id::text from daily_brand_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=str(D1), b=str(D2)):
     have[(r[0], r[1])] = r[2]
+plan_u, plan_i = [], []
 for (d,code),(cnt,sales) in sorted(agg.items()):
     t=tgt.get((d,code))
     if not t:
@@ -94,16 +95,35 @@ for (d,code),(cnt,sales) in sorted(agg.items()):
     ex={'orders_raw':rc[0],'sales_raw':round(rc[1],3),'ob_removed':rc[0]-cnt,'gca_rule':'closed + call centre, OB orders removed'}
     exj=__import__('json').dumps(ex)
     if (str(d),code) in have:
-        con.run("update daily_brand_metrics set orders=:n, sales=:s, gca_actual=:a, gca_target=coalesce(:t,gca_target), gca_pct=:p, extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb) where id=cast(:id as bigint)",
-            n=cnt, s=str(round(sales,3)), a=str(act) if act else None, t=str(t) if t else None, p=str(pct) if pct else None, ex=exj, id=have[(str(d),code)])
-        n+=1
+        plan_u.append((have[(str(d),code)], cnt, round(sales,3), act, t, pct, exj))
     else:
         # a day the workbook carries but the table does not yet: create it, so the
         # page follows the workbook instead of freezing on the last day that existed
-        con.run("""insert into daily_brand_metrics(metric_date, brand, orders, sales, gca_actual, gca_target, gca_pct, extra)
-                   values (cast(:d as date), :b, :n, :s, :a, :t, :p, cast(:ex as jsonb))""",
-            d=str(d), b=code, n=cnt, s=str(round(sales,3)), a=str(act) if act else None, t=str(t) if t else None, p=str(pct) if pct else None, ex=exj)
-        ins+=1
+        plan_i.append((str(d), code, cnt, round(sales,3), act, t, pct, exj))
+# the two counts keep their old meaning: n is brand-days updated, ins is brand-days
+# created. Counting every row as an update would make the log line lie.
+n=len(plan_u)
+ins=len(plan_i)
+
+# One statement per few hundred brand-days instead of one per row: the write crosses
+# a network, so the round trips, not the work, are the cost. extra keeps its merge.
+CHUNK=300
+def lit(v):
+    if v is None: return 'null'
+    if isinstance(v,bool): return 'true' if v else 'false'
+    if isinstance(v,(int,float)): return repr(v)
+    return "'" + str(v).replace("'","''") + "'"
+for i in range(0, len(plan_u), CHUNK):
+    vals=','.join('(' + ','.join(lit(x) for x in r) + ')' for r in plan_u[i:i+CHUNK])
+    con.run("""update daily_brand_metrics t set orders=v.c2, sales=v.c3, gca_actual=v.c4,
+               gca_target=coalesce(v.c5, t.gca_target), gca_pct=v.c6,
+               extra=coalesce(t.extra,'{}'::jsonb)||v.c7::jsonb
+               from (values %s) as v(id,c2,c3,c4,c5,c6,c7) where t.id = v.id::bigint""" % vals)
+for i in range(0, len(plan_i), CHUNK):
+    vals=','.join('(cast(%s as date), %s, %s, %s, %s, %s, %s, cast(%s as jsonb))' % tuple(lit(x) for x in r)
+                  for r in plan_i[i:i+CHUNK])
+    con.run("""insert into daily_brand_metrics(metric_date, brand, orders, sales, gca_actual, gca_target, gca_pct, extra)
+               values %s""" % vals)
 # A brand-day already in the table whose GCA orders are now all OB orders keeps no
 # GCA: zero it, or the page keeps counting orders the workbook no longer has (TB
 # 10 Dec held 9 OB-only orders and pulled the TB total down to 87.38).
