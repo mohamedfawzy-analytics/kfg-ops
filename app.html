@@ -2751,7 +2751,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       tlRows(amSel.value);
     }
     paintTl();
-    if(agentPick && agentPick.value) paintAgent(agentPick.value);
+    var av = document.getElementById('v-agent');
+    if(agentPick && agentPick.value && av && !av.classList.contains('hidden')) paintAgent(agentPick.value);
   }
   var levelGen = 0, levelRowsRef = null, rosterCache = null, rosterStamp = null;
   function reloadLevels(rows){
@@ -2812,19 +2813,32 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function peopleRows(p){
     var A = [], WF = [], AB = [], O = [];
     (p.people || []).forEach(function(q){
-      A.push({agent_id: q.a, calls_offered: q.off, calls_answered: q.ans, aht_talk_sec: q.talk,
-              aht_calls: q.calls, hold_time_sec: q.hold, logged_in_sec: q.logged,
-              talk_time_sec: q.talk_all, dn_talk_sec: q.dn, idle_sec: q.idle, not_ready_sec: q.notready,
-              extra: {short_calls: q.short, active_time_sec: q.active}});
+      /* every short key is mapped here by name, never by position: a key added to
+         the payload later cannot shift another field into the wrong slot */
+      A.push({agent_id: q.a, calls_offered: q.of, calls_answered: q.an, aht_talk_sec: q.tk,
+              aht_calls: q.cl, hold_time_sec: q.ho, logged_in_sec: q.lg,
+              talk_time_sec: q.ta, dn_talk_sec: q.dn, idle_sec: q.id, not_ready_sec: q.nr,
+              extra: {short_calls: q.sc, active_time_sec: q.ac}});
       WF.push({agent_id: q.a, scheduled: q.sch, out_of_adherence: q.out,
-               conformance: num(q.sch) ? num(q.conf) / num(q.sch) : 0, staff_time: q.staff,
-               abs_flag: q.abs, n: q.n, shift: q.shift});
+               conformance: num(q.sch) ? num(q.cf) / num(q.sch) : 0, staff_time: q.st,
+               abs_flag: q.ab, n: q.n, shift: q.sh});
       (q.b || []).forEach(function(b){
-        AB.push({agent_id: q.a, brand: b.b, orders: b.o, sales: b.s, aht_talk_sec: b.at, aht_calls: b.ac});
+        AB.push({agent_id: q.a, brand: b.b, orders: b.o, sales: b.s,
+                 aht_talk_sec: b.at, aht_calls: b.ac});
       });
-      if(num(q.cases) || num(q.cost)) O.push({agent_id: q.a, cases: q.cases, op_cost: q.cost});
+      if(num(q.ca) || num(q.co)) O.push({agent_id: q.a, cases: q.ca, op_cost: q.co});
     });
     return [A, null, null, null, AB, WF, O];
+  }
+  /* the roster the same row carries, shaped like the rows the tree already reads */
+  function rosterRows(p){
+    return {
+      people: (p.roster || []).map(function(r){
+        return {id: r.i, name: r.n, login_id: r.l,
+                team_leader_id: r.t || null, account_manager_id: r.m || null};
+      }),
+      managers: (p.managers || []).map(function(r){ return {id: r.i, name: r.n, code: r.c}; })
+    };
   }
   function levelQuery(qs){
     return Promise.all([
@@ -2859,6 +2873,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(!p || String(p.run) !== String(String(window.__kfgRunStamp || '').split('|')[0])) throw new Error('the per-agent summary names another run');
         if(String(p.data_to) !== hi) throw new Error('the per-agent summary is for another period');
         if(!p.people || !p.people.length) throw new Error('the per-agent summary is empty');
+        if(p.roster && p.roster.length){
+          var rr = rosterRows(p);
+          rosterCache = {people: rr.people, managers: rr.managers};
+          rosterStamp = String(window.__kfgRunStamp || '');
+        }
         return peopleRows(p);
       }).catch(function(){
         /* no usable summary: read the tables exactly as the page did before, once,
