@@ -1,14 +1,17 @@
 """His Master Sheet is the roster.
 
 Every person's name, team leader and account manager comes from that sheet and
-from nowhere else. Until now nothing in the pull wrote the agents table: it was
-seeded once, so a row he corrected in the sheet never reached the page and a
-person could sit under the wrong manager, or under none, indefinitely.
+from nowhere else. The sheet is the only source in both directions: a login he
+adds is created, a login he corrects is updated, and a login the sheet does not
+carry is reported so its removal is a deliberate act and not a side effect of a
+truncated sheet.
 
-This reads the sheet by login and updates the roster in place. It never deletes
-a person, never changes an id, and never invents a manager: an account-manager
-cell that is not a real account manager (QA, TR, blank) leaves the person with
-no account manager, which is exactly what the sheet says.
+This reads the sheet by login, creates the people it has never seen, and updates
+the rest in place. It never deletes a person, never changes an id, and never
+invents a manager: an account-manager cell that is not a real account manager
+(QA, TR, blank) leaves the person with no account manager, which is exactly what
+the sheet says. A row the sheet gives no name for is not created at all - a
+nameless person on the page is worse than a missing one.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,7 +76,44 @@ except Exception as e:
     print('could not read account_managers, managers left untouched:', str(e)[:160])
 print('agents', len(people), 'account managers', len(managers))
 
-upd, same, missing, no_mgr = [], 0, [], []
+# ---- the logins the sheet has that the table does not: create them ------------
+# They are created first, so that a new hire who is also a team leader can be found
+# by name in the update pass below, exactly like everyone else.
+ins, unnamed, no_mgr = [], [], []
+seen = set()
+for row in sheet:
+    if row['login'] in seen:
+        continue
+    seen.add(row['login'])
+    if row['login'] in people:
+        continue
+    if not row['name']:
+        unnamed.append(row['login'])
+        continue
+    tl_id = byname.get(plain(row['tl']).lower()) if row['tl'] else None
+    am_id = managers.get(row['am'].lower()) if row['am'] else None
+    if row['am'] and not am_id:
+        no_mgr.append('%s %s (%s)' % (row['login'], row['name'], row['am']))
+    ins.append((row['login'], row['name'], tl_id, am_id))
+
+for login, name, tl_id, am_id in ins:
+    con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status)
+               values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active')""",
+            l=login, n=name, t=tl_id, a=am_id)
+print('roster: created', len(ins))
+
+# the new rows change what a name resolves to, so the tree is read again before the
+# update pass: a person created above can be somebody's team leader below
+if ins:
+    people = {}
+    for r in con.run("select id::text, login_id, name, coalesce(team_leader_id::text,''), coalesce(account_manager_id::text,'') from agents"):
+        if r[1]:
+            people[str(r[1]).strip()] = {'id': r[0], 'name': r[2] or '', 'tl': r[3], 'am': r[4]}
+    byname = {}
+    for r in con.run("select id::text, name from agents"):
+        byname.setdefault(plain(r[1]).lower(), r[0])
+
+upd, same, missing = [], 0, []
 for row in sheet:
     p = people.get(row['login'])
     if not p:
@@ -99,12 +139,18 @@ for row in sheet:
 for uid, name, tl_id, am_id in upd:
     con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid) where id = cast(:i as uuid)",
             n=name, t=tl_id, a=am_id, i=uid)
-print('roster: updated', len(upd), 'unchanged', same, 'sheet logins with no agent row', len(missing))
+print('roster: updated', len(upd), 'unchanged', same, 'created', len(ins),
+      'sheet logins still with no agent row', len(missing))
 if missing:
     print('  no agent row for:', ', '.join(missing[:20]))
+if unnamed:
+    print('  rows the sheet gives no name for, not created:', ', '.join(unnamed[:20]))
 if no_mgr:
-    print('  account-manager cells that are not a real manager:', '; '.join(no_mgr))
+    # the same cell can be met twice, once when the person is created and once when
+    # the row is compared; it is reported once
+    print('  account-manager cells that are not a real manager:',
+          '; '.join(dict.fromkeys(no_mgr)))
 
-note = 'roster updated %d, unchanged %d, unmatched %d' % (len(upd), same, len(missing))
+note = 'roster updated %d, created %d, unchanged %d, unmatched %d' % (len(upd), len(ins), same, len(missing))
 gate.log(con, True, note, 'roster')
 print(note)
