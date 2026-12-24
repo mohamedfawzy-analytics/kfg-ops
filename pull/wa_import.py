@@ -60,6 +60,7 @@ if bad:
     for b in bad[:10]: print('   ', b)
     print('WHATSAPP REFUSED: nothing was written; the page keeps the last good data')
     sys.exit(1)
+plan_upd, plan_ins = [], []
 for r in rows[1:]:
     d=r[iD]
     if isinstance(d,datetime.datetime): d=d.date()
@@ -75,19 +76,35 @@ for r in rows[1:]:
     extra={'agent_id_per_conv':key,'avg_responded_per_reply':r[iM],'avg_messages_per_chat':r[iN],'count_of_agent_respond':r[iO]}
     row=have.get((str(d), str(uid)))
     if row:
-        con.run("""update daily_whatsapp_metrics set assigned=:asg, answered=:ans, abandoned=:ab,
-            first_response_sec_total=:frt, avg_first_response_sec=:afr, agent_respond_sec_total=:art,
-            avg_agent_respond_sec=:aar, extra=coalesce(extra,'{}'::jsonb)||cast(:ex as jsonb)
-            where id=cast(:id as bigint)""",
-            asg=r[iAsg], ans=r[iAns], ab=r[iAb], frt=r[iTFR], afr=r[iAFR], art=r[iTAR], aar=r[iAAR],
-            ex=json.dumps(extra), id=row)
-        upd+=1
+        plan_upd.append((row, r[iAsg], r[iAns], r[iAb], r[iTFR], r[iAFR], r[iTAR], r[iAAR], json.dumps(extra)))
     else:
-        con.run("""insert into daily_whatsapp_metrics(metric_date, agent_id, assigned, answered, abandoned,
-            first_response_sec_total, avg_first_response_sec, agent_respond_sec_total, avg_agent_respond_sec, extra)
-            values (cast(:d as date), cast(:a as uuid), :asg, :ans, :ab, :frt, :afr, :art, :aar, cast(:ex as jsonb))""",
-            d=str(d), a=uid, asg=r[iAsg], ans=r[iAns], ab=r[iAb], frt=r[iTFR], afr=r[iAFR], art=r[iTAR], aar=r[iAAR], ex=json.dumps(extra))
-        ins+=1
+        plan_ins.append((str(d), str(uid), r[iAsg], r[iAns], r[iAb], r[iTFR], r[iAFR], r[iTAR], r[iAAR], json.dumps(extra)))
+upd=len(plan_upd); ins=len(plan_ins)
+
+# One statement per few hundred rows instead of one per row: the table is written
+# across a network, so the round trips, not the work, were the cost. The extra
+# column keeps its merge: a key already on the row is not dropped by the write.
+CHUNK=300
+def lit(v):
+    if v is None: return 'null'
+    if isinstance(v,bool): return 'true' if v else 'false'
+    if isinstance(v,(int,float)): return repr(v)
+    return "'" + str(v).replace("'","''") + "'"
+for i in range(0, len(plan_upd), CHUNK):
+    part=plan_upd[i:i+CHUNK]
+    vals=','.join('(' + ','.join(lit(x) for x in row) + ')' for row in part)
+    con.run("""update daily_whatsapp_metrics t set assigned=v.c2, answered=v.c3, abandoned=v.c4,
+        first_response_sec_total=v.c5, avg_first_response_sec=v.c6, agent_respond_sec_total=v.c7,
+        avg_agent_respond_sec=v.c8, extra=coalesce(t.extra,'{}'::jsonb)||v.c9::jsonb
+        from (values %s) as v(id,c2,c3,c4,c5,c6,c7,c8,c9) where t.id = v.id::bigint""" % vals)
+for i in range(0, len(plan_ins), CHUNK):
+    part=plan_ins[i:i+CHUNK]
+    vals=','.join('(' + ','.join(lit(x) for x in row) + ')' for row in part)
+    con.run("""insert into daily_whatsapp_metrics(metric_date, agent_id, assigned, answered, abandoned,
+        first_response_sec_total, avg_first_response_sec, agent_respond_sec_total, avg_agent_respond_sec, extra)
+        values %s""" % ','.join(
+            '(cast(%s as date), cast(%s as uuid), %s, %s, %s, %s, %s, %s, %s, cast(%s as jsonb))' % tuple(lit(x) for x in row)
+            for row in part))
 print('whatsapp table: inserted', ins, 'updated', upd, 'skipped (no agent match)', skipped)
 print(con.run("select min(metric_date), max(metric_date), sum(answered), sum(assigned) from daily_whatsapp_metrics"))
 # --- reconciliation gate (WhatsApp card) ---
