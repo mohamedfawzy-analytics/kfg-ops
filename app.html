@@ -1570,7 +1570,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
             ranAt:row.ran_at};
   }
   async function verifiedStatus(){
-    var r = await api('/rest/v1/kfg_pull_status?select=source,ran_at,ok,workbook_through,note&order=source');
+    /* every stamp the page checks, but not the per-agent block: that one is for the
+       AM, TL and Agent tabs and is 68 KB, and a visit that never opens them must
+       not pay for it */
+    var r = await api('/rest/v1/kfg_pull_status?select=source,ran_at,ok,workbook_through,note&source=neq.page-people&order=source');
     if(!r.ok) throw tagged(new Error('Could not verify the latest workbook pull.'), 'unreachable');
     var status = Object.create(null);
     (await r.json()).forEach(function(row){ status[row.source] = row; });
