@@ -2770,7 +2770,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var LEVEL_COLS = {
     'daily_agent_metrics': 'id,metric_date,agent_id,queue,brand,calls_offered,calls_answered,talk_time_sec,dn_talk_sec,hold_time_sec,logged_in_sec,not_ready_sec,idle_sec,source,extra,aht_talk_sec,aht_calls',
     'daily_agent_brand_metrics': 'id,metric_date,agent_id,brand,orders,sales,aht_talk_sec,aht_calls,extra',
-    'daily_agent_workforce': 'id,metric_date,agent_id,login_id,adherence,conformance,out_of_adherence,scheduled,staff_time,abs_flag,extra'
+    'daily_agent_workforce': 'id,metric_date,agent_id,login_id,adherence,conformance,out_of_adherence,scheduled,staff_time,abs_flag,extra',
+    'daily_op_metrics': 'id,metric_date,agent_id,operators,op_cost,cases,extra'
   };
   var levelsBusy = false;
   function loadLevels(){
@@ -2782,11 +2783,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return Promise.all([
       get('daily_agent_metrics', '?select=' + LEVEL_COLS['daily_agent_metrics'] + '&' + qs),
       get('daily_agent_brand_metrics', '?select=' + LEVEL_COLS['daily_agent_brand_metrics'] + '&' + qs),
-      get('daily_agent_workforce', '?select=' + LEVEL_COLS['daily_agent_workforce'] + '&' + qs)
+      get('daily_agent_workforce', '?select=' + LEVEL_COLS['daily_agent_workforce'] + '&' + qs),
+      /* the operator cases and their cost are counted per agent on the AM and TL
+         tables, so those rows are needed here too: without them a scope shows 0 */
+      get('daily_op_metrics', '?select=' + LEVEL_COLS['daily_op_metrics'] + '&' + qs)
     ]).then(function(r){
       if(!r[0] || !r[0].length) throw new Error('no agent rows for this period');
       var full = (window.__KFGRES || []).slice();
-      full[0] = r[0]; full[4] = r[1]; full[5] = r[2];
+      full[0] = r[0]; full[4] = r[1]; full[5] = r[2]; full[6] = r[3];
       window.__KFGRES = full;
       window.__kfgLevelsStale = false;
       return reloadLevels(full);
