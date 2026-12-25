@@ -521,3 +521,19 @@ jobs:
           if [ "${failed}" = "1" ]; then
             echo "::warning title=Workbook artifact::at least one workbook artifact was not removed"
           fi
+
+      # The deck follows the figures. This runs only when every table above passed
+      # its gate and the run was not the "workbook unchanged" case, so a failed
+      # import can never reach the published deck. His model is upload, press
+      # Refresh, and everything downstream happens once.
+      - name: Rebuild the weekly deck from the import that was just accepted
+        if: success() && needs.rules.outputs.unchanged != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          if gh workflow run wbr.yml --ref main; then
+            echo "asked kfg-wbr to rebuild the deck from this import"
+          else
+            echo "::warning title=Deck build::the deck build could not be started; the figures on the page are unaffected"
+          fi
