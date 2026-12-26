@@ -588,64 +588,133 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     
   </section>
 
-  <!-- AM -->
+  <!-- AM: both account managers on one page. Every figure is the same sum over the
+       same rows the drill-down under it lists, so a row and the people it names can
+       never disagree; the Ahead row names who leads each column, in words. -->
   <section id="v-am" class="view hidden">
-    <div class="amhead">
-      <label for="amSelect">Account manager</label>
-      <select id="amSelect"><option value="">Loading…</option></select>
-      <span class="amhint" id="amHint"></span>
+    <style>
+      #v-am .amcard{padding:14px 16px}
+      #v-am .amlead{margin:0 0 12px;font-size:12px;line-height:1.55;color:#5d554b}
+      #v-am .amlead b{font-weight:800}
+      #v-am .amlead em{font-style:normal;color:#a99c88}
+      #v-am .amtbl{width:100%;border-collapse:collapse;table-layout:fixed}
+      #v-am .amtbl th{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#241c12;text-transform:uppercase;
+        text-align:left;padding:0 10px 9px 0;border-bottom:1.5px solid #ddd0b4;vertical-align:bottom;line-height:1.2;white-space:normal}
+      #v-am .amtbl th.r{text-align:right}
+      #v-am .amtbl th i{display:block;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.02em;color:#a99c88;text-transform:none;margin-top:3px}
+      #v-am .amtbl td{font-size:12.5px;padding:11px 10px;border-bottom:1px solid var(--line2);color:#5d554b;vertical-align:middle}
+      #v-am .amtbl td.amnmc,#v-am .amtbl td.amgc{padding-left:0}
+      #v-am .amtbl th:first-child,#v-am .amtbl td:first-child{padding-left:0}
+      #v-am .amtbl td.r{text-align:right;font-variant-numeric:tabular-nums}
+      #v-am .amtbl col.amn{width:19%}
+      #v-am .amtbl col.ama{width:9%}
+      #v-am .amtbl col.amg{width:38%}
+      #v-am .amtbl col.ams{width:11%}
+      #v-am .amtbl col.amm{width:13%}
+      #v-am .amtbl col.amc{width:10%}
+      #v-am .amtbl td.amgc{line-height:1.9}
+      #v-am .amnm{font-size:12.5px;font-weight:800;color:#241c12;line-height:1.25}
+      #v-am .amtlp{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:8.5px;font-weight:800;letter-spacing:.06em;
+        text-transform:uppercase;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:2px 7px;cursor:pointer}
+      #v-am .amtlp:hover{background:#efe4cd;color:#4a3f2c}
+      #v-am .amtlp u{text-decoration:none;font-size:10px;line-height:1;transform:translateY(-.5px)}
+      #v-am .amtlp.open u{transform:rotate(90deg)}
+      #v-am .amchip{display:inline-block;font-size:8.5px;font-weight:700;padding:1px 4px;border-radius:5px;margin:1px 2px 1px 0;white-space:nowrap;line-height:1.45}
+      #v-am .amchip.ok{background:#e6f7ee;border:1px solid #bfe8d2;color:#137a4f}
+      #v-am .amchip.bad{background:#fdecea;border:1px solid #f6cfc7;color:#a8321f}
+      #v-am .amtbl tfoot td{border-bottom:0;padding:11px 10px 2px;font-size:11.5px;line-height:1.6;color:#5d554b;vertical-align:top;white-space:nowrap}
+      #v-am .amtbl tfoot td:first-child{padding-left:0}
+      #v-am .amtbl tfoot td.amgcell{white-space:normal}
+      #v-am .amtbl tfoot td.amlab{font-size:11.5px;font-weight:800;color:#8a7f6d}
+      #v-am .amtbl tfoot td.r{text-align:right}
+      #v-am .amtls td{background:#fbf7ee;padding:0 10px 0 0}
+      #v-am .amtls table{width:100%;border-collapse:collapse}
+      #v-am .amtls td.l{font-size:11.5px;padding:7px 10px 7px 10px;border-bottom:1px solid #f2ead9;color:#5d554b}
+      #v-am .amtls td.l b{color:#241c12;font-weight:700}
+      #v-am .amtls td.l:hover{background:#f6efdf}
+      #v-am .amtls tr:last-child td.l{border-bottom:0}
+      #v-am .amtls .amltl{font-size:11.5px;font-weight:700;color:#241c12}
+      #v-am .amcharts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:13px}
+      #v-am .amchart{display:flex;flex-direction:column}
+      #v-am .amleg{display:flex;gap:12px;font-size:9px;font-weight:800;letter-spacing:.07em;color:#8a7f6d;margin-left:auto}
+      #v-am .amleg span{white-space:nowrap}
+      #v-am .amleg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+      #v-am .amplot{margin-top:2px}
+      #v-am .amplot svg{width:100%;height:auto;display:block;overflow:visible}
+      #v-am .amnote{font-size:11px;color:#a99c88;padding:22px 0 10px}
+      #v-am .amsrc{margin-top:13px}
+      #v-am .amsrc p{margin:0 0 10px;font-size:12px;line-height:1.55;color:#5d554b}
+      #v-am .amsrc p b{font-weight:800;color:#241c12}
+      #v-am .amsrctbl{width:100%;border-collapse:collapse;table-layout:fixed}
+      #v-am .amsrctbl th{font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a99c88;text-align:left;
+        padding:0 10px 7px;border-bottom:1px solid var(--line)}
+      #v-am .amsrctbl th.r{text-align:right}
+      #v-am .amsrctbl col.aml{width:44%}
+      #v-am .amsrctbl col.ama{width:16%}
+      #v-am .amsrctbl col.amc{width:18%}
+      #v-am .amsrctbl col.amg{width:22%}
+      #v-am .amsrctbl td{font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--line2);color:#5d554b;vertical-align:middle}
+      #v-am .amsrctbl th:first-child,#v-am .amsrctbl td:first-child{padding-left:0}
+      #v-am .amsrctbl th:last-child,#v-am .amsrctbl td:last-child{padding-right:0}
+      #v-am .amsrctbl td.r{text-align:right;font-variant-numeric:tabular-nums}
+      #v-am .amsrctbl tr:last-child td{border-bottom:0}
+      #v-am .amdot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:middle}
+      #v-am .amsrctbl .amwho{font-size:9.5px;color:#a99c88;display:block;margin-top:2px}
+      @media (max-width:900px){ #v-am .amcharts{grid-template-columns:minmax(0,1fr)} }
+      [data-theme="dark"] #v-am .amlead{color:#E8ECF2}
+      [data-theme="dark"] #v-am .amlead em{color:#9aa5b4}
+      [data-theme="dark"] #v-am .amtbl th{color:#E8ECF2;border-color:#2A3340}
+      [data-theme="dark"] #v-am .amtbl th i{color:#9aa5b4}
+      [data-theme="dark"] #v-am .amtbl td{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-am .amnm{color:#FFFFFF}
+      [data-theme="dark"] #v-am .amtlp{background:#1A212B;border-color:#1F2736;color:#E8ECF2}
+      [data-theme="dark"] #v-am .amtlp:hover{background:#222B37}
+      [data-theme="dark"] #v-am .amchip.ok{background:rgba(76,175,142,.12);border-color:rgba(76,175,142,.25);color:#4CAF8E}
+      [data-theme="dark"] #v-am .amchip.bad{background:rgba(224,108,108,.12);border-color:rgba(224,108,108,.25);color:#E06C6C}
+      [data-theme="dark"] #v-am .amtbl tfoot td{color:#E8ECF2}
+      [data-theme="dark"] #v-am .amtbl tfoot td.amlab{color:#9aa5b4}
+      [data-theme="dark"] #v-am .amtls td{background:#10151C}
+      [data-theme="dark"] #v-am .amtls td.l{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-am .amtls td.l b{color:#FFFFFF}
+      [data-theme="dark"] #v-am .amtls td.l:hover{background:#1A212B}
+      [data-theme="dark"] #v-am .amleg{color:#9aa5b4}
+      [data-theme="dark"] #v-am .amsrc p{color:#E8ECF2}
+      [data-theme="dark"] #v-am .amsrc p b{color:#FFFFFF}
+      [data-theme="dark"] #v-am .amsrctbl th{color:#9aa5b4;border-color:#232B36}
+      [data-theme="dark"] #v-am .amsrctbl td{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-am .amsrctbl .amwho{color:#9aa5b4}
+    </style>
+    <section class="card amcard">
+      <div class="hd"><h3>Account managers</h3><span class="hint" id="amHint"></span></div>
+      <p class="amlead" id="amLead"></p>
+      <table class="amtbl">
+        <colgroup><col class="amn"><col class="ama"><col class="amg"><col class="ams"><col class="amm"><col class="amc"></colgroup>
+        <thead><tr>
+          <th class="amn">Account manager</th>
+          <th class="r">AHT</th>
+          <th class="amg">GCA by brand</th>
+          <th class="r">ABS %<i>Target 5%</i></th>
+          <th class="r">OP mistakes direct</th>
+          <th class="r">OP mistakes cost<i>KWD</i></th>
+        </tr></thead>
+        <tbody id="amBody"></tbody>
+        <tfoot id="amFoot"></tfoot>
+      </table>
+    </section>
+    <div class="amcharts">
+      <section class="card amchart">
+        <div class="hd"><h3>AHT by day</h3><div class="amleg" id="amLegA"></div></div>
+        <div class="amplot" id="amTrend"></div>
+      </section>
+      <section class="card amchart">
+        <div class="hd"><h3>GCA by brand</h3><div class="amleg" id="amLegB"></div></div>
+        <div class="amplot" id="amGca"></div>
+      </section>
     </div>
-    <div class="kpis" id="akpis" style="grid-template-columns: repeat(5, minmax(0px, 1fr));">
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent"></span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-        
-      </div>
-      
+    <section class="card amsrc">
+      <div class="hd"><h3 id="amSrcTitle">Where the difference comes from</h3><span class="hint" id="amSrcHint"></span></div>
+      <div id="amSrcBody"></div>
     </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>GCA<span class="krng" data-span="sheet"></span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-        
-      </div>
-      
-    </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>Absence count<span class="krng" data-span="wf"></span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-        
-      </div>
-      
-    </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>Adherence<span class="krng" data-span="wf"></span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-        
-      </div>
-      
-    </section>
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"></span>Conformance<span class="krng" data-span="wf"></span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-        
-      </div>
-      
-    </section></div>
-    <div class="card" style="margin-top:13px">
-      <div class="hd"><h3>Team leaders under this account manager</h3><span class="hint"></span></div>
-      <div class="tscroll"><table class="tbl tblwide"><thead><tr><th style="min-width:150px">Team leader</th><th class="r" style="min-width:78px">Calls answered</th><th class="r" style="min-width:54px">AHT</th><th style="min-width:330px">GCA by brand</th><th class="r" style="min-width:64px">Absence count</th><th class="r" style="min-width:68px">Adherence</th><th class="r" style="min-width:76px">Conformance</th><th class="r" style="min-width:74px">Occupancy %</th><th class="r" style="min-width:76px">Utilization %</th><th class="r" style="min-width:64px">OP Mistakes</th><th class="r" style="min-width:86px">OP Mistakes amount</th><th class="r" style="min-width:68px">Short Call %</th><th class="r" style="min-width:58px">HOLD %</th></tr></thead>
-      <tbody id="amTlBody"></tbody></table></div>
-    </div>
   </section>
 
   <!-- TL -->
@@ -2385,11 +2454,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       holdSec += num(m2.hold_time_sec); loggedSec += num(m2.logged_in_sec);
       activeSec += num((m2.extra || {}).active_time_sec);
     }
-    var opCases = 0, opCost = 0;
+    var opCases = 0, opCost = 0, opDirect = 0;
     for(var j3 = 0; j3 < ops.length; j3++){
       var o = ops[j3];
       if(!set[o.agent_id]) continue;
       opCases += num(o.cases); opCost += num(o.op_cost);
+      /* his split, counted the way the Project tab counts it: the OB rows whose
+         Op Direct column carries 1 are the direct mistakes */
+      var oe = o.extra || {};
+      if(oe.direct_cases !== undefined && oe.direct_cases !== null) opDirect += num(oe.direct_cases);
+      else if(String(oe.direct) === '1') opDirect += num(o.cases);
     }
     var sch = 0, out = 0, abs = 0, n = 0, staff = 0, shift = 0;
     for(var k = 0; k < workforce.length; k++){
@@ -2412,7 +2486,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       idle += num(mm.idle_sec); logged += num(mm.logged_in_sec); notready += num(mm.not_ready_sec);
     }
     return {
-      answered: ans, offered: off, aht: calls ? talk / calls : null,
+      answered: ans, offered: off, aht: calls ? talk / calls : null, calls: calls, rows: n,
+      opDirect: opDirect,
       adherence: sch ? 100 * (1 - out / sch) : null,
       /* his conformance: SUM(Staff Time) / SUM(Sch) */
       conformance: sch ? 100 * staff / sch : null,
@@ -2545,20 +2620,432 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var BRAND_NAME = {'APB': 'APB & IHOP', 'KB&FF': 'KB & FF'};
   function brandName(k){ return BRAND_NAME[k] || k; }
 
-  function tlRows(amId){
-    var tlsHere = agents.filter(function(a){ return a.account_manager_id === amId && (kids[a.id] || []).length > 0; });
-    var body = document.getElementById('amTlBody');
+  /* ---- AM tab: both account managers on one page ---------------------------- */
+  /* one fixed colour per person, the same in the table, both charts and the
+     contribution block, taken from the managers' own order so it never moves */
+  var AM_COLORS = ['#e8792f', '#5aa89a', '#3b7ddd', '#b06ab3', '#8a6d3b', '#4f7f8a'];
+  var amOpen = {};            /* which account manager's team leaders are expanded */
+  function amShort(name){ var w = String(name || '').trim().split(/\s+/); return w.slice(0, 2).join(' '); }
+  function amFirst(name){ return String(name || '').trim().split(/\s+/)[0] || ''; }
+  function f2(v){ return Number(v).toFixed(2); }
+
+  /* the account managers that have people, in the managers table's own order */
+  function amList(){
+    var out = [], seen = {}, have = {}, i;
+    for(i = 0; i < agents.length; i++){
+      var a = agents[i];
+      if(a.account_manager_id) have[a.account_manager_id] = 1;
+    }
+    var list = (amRows || []).slice();
+    for(i = 0; i < list.length; i++){
+      var m = list[i];
+      if(!m || !m.id || seen[m.id] || !have[m.id]) continue;
+      var ids = agentsOf({ am: m.id });
+      if(!ids.length) continue;
+      seen[m.id] = 1;
+      out.push({ id: m.id, name: m.name || m.code || m.id, ids: ids });
+    }
+    /* a manager who is on a person but not in his managers table still gets a row:
+       nobody's people may vanish from the tab because a roster cell is empty */
+    for(var k in have){
+      if(seen[k]) continue;
+      var ids2 = agentsOf({ am: k });
+      if(!ids2.length) continue;
+      seen[k] = 1;
+      out.push({ id: k, name: (byId[k] && byId[k].name) || k, ids: ids2 });
+    }
+    for(i = 0; i < out.length; i++) out[i].color = AM_COLORS[i % AM_COLORS.length];
+    return out;
+  }
+
+  /* one account manager's figures: the same sums the team-leader table under him
+     carries, over the same people, so the row and the drill-down always agree */
+  function amFigure(am){
+    var d = scopeNumbers(am.ids);
+    var tls = agents.filter(function(a){ return a.account_manager_id === am.id && (kids[a.id] || []).length > 0; });
+    return {
+      id: am.id, name: am.name, color: am.color, ids: am.ids, tls: tls,
+      aht: d.aht, calls: d.calls, abs: d.rows ? 100 * d.absence / d.rows : null,
+      cases: d.opDirect, cost: d.opCost, brands: d.gcaBrands || {}, people: d.people,
+      rows: d.rows, absN: d.absence
+    };
+  }
+
+  /* every figure both are measured on, with the direction his page reads it in:
+     lower is better for AHT, ABS %, mistakes and cost; higher for GCA */
+  function amMetrics(A, B){
+    var out = [];
+    function add(key, label, a, b, dir, kind){
+      out.push({ key: key, label: label, a: a, b: b, dir: dir, kind: kind });
+    }
+    add('aht', 'AHT', A.aht, B.aht, 'low', 's1');
+    var keys = {}, i;
+    var ba = A.brands || {}, bb = B.brands || {};
+    for(var k in ba) keys[k] = 1;
+    for(var k2 in bb) keys[k2] = 1;
+    var order = Object.keys(keys).sort(function(x, y){
+      var vx = Math.max(num(ba[x]), num(bb[x])), vy = Math.max(num(ba[y]), num(bb[y]));
+      return vy - vx;
+    });
+    for(i = 0; i < order.length; i++){
+      var bk = order[i];
+      add('gca:' + bk, brandName(bk), (bk in ba) ? ba[bk] : null, (bk in bb) ? bb[bk] : null, 'high', 'f2');
+    }
+    add('abs', 'ABS %', A.abs, B.abs, 'low', 'pts');
+    add('cases', 'OP mistakes', A.cases, B.cases, 'low', 'int');
+    add('cost', 'OP cost', A.cost, B.cost, 'low', 'f2');
+    return out;
+  }
+  /* who leads, and by how much: null when neither has a figure, 0/1 for the side,
+     'tie' when both are level */
+  function amLead(m){
+    var a = m.a, b = m.b;
+    var na = (a === null || a === undefined || !isFinite(a)), nb = (b === null || b === undefined || !isFinite(b));
+    if(na && nb) return { win: null, gap: null };
+    if(na) return { win: 1, gap: null };
+    if(nb) return { win: 0, gap: null };
+    if(Number(a) === Number(b)) return { win: 'tie', gap: 0 };
+    var aWins = m.dir === 'low' ? a < b : a > b;
+    return { win: aWins ? 0 : 1, gap: Math.abs(a - b) };
+  }
+  function amGapText(m, gap){
+    if(m.kind === 's1') return Number(gap).toFixed(1) + 's';
+    if(m.kind === 'pts') return f2(gap) + ' pts';
+    if(m.kind === 'int') return int(gap);
+    return f2(gap);
+  }
+  function amChip(k, v){
+    var ok = Number(v) >= window.KFG_TARGET('gca');
+    return '<span class="amchip ' + (ok ? 'ok' : 'bad') + '">' + esc(brandName(k)) + ' ' + p2(v) + '</span>';
+  }
+  function amChips(g){
+    var keys = Object.keys(g || {}).sort(function(a, b){ return g[b] - g[a]; });
+    if(!keys.length) return '<span style="color:#a99c88">not attributed</span>';
+    return keys.map(function(k){ return amChip(k, g[k]); }).join('');
+  }
+  function amColour(ok){ return ok === null ? '' : ' style="color:' + (ok ? 'var(--ok)' : 'var(--bad)') + ';font-weight:700"'; }
+  function amDash(){ return '\u2014'; }
+
+  /* one account manager's row, then the team leaders under it when it is open */
+  function amRowHtml(f, fig){
+    var t = window.KFG_TARGET;
+    var ahtOk = f.aht === null ? null : f.aht <= t('aht');
+    var absOk = f.abs === null ? null : f.abs <= t('absenteeism');
+    var open = !!amOpen[f.id];
+    var n = f.tls.length;
+    var out = '<tr data-am="' + f.id + '">'
+      + '<td class="amnmc"><div class="amnm">' + esc(amShort(f.name)) + '</div>'
+      + (n ? '<button class="amtlp' + (open ? ' open' : '') + '" type="button" data-tls="' + f.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
+        + n + (n === 1 ? ' team leader' : ' team leaders') + ' <u>\u203a</u></button>' : '')
+      + '</td>'
+      + '<td class="r"><b' + amColour(ahtOk) + '>' + (f.aht === null ? amDash() : s1(f.aht)) + '</b></td>'
+      + '<td class="amgc">' + amChips(f.brands) + '</td>'
+      + '<td class="r"><b' + amColour(absOk) + '>' + (f.abs === null ? amDash() : p2(f.abs)) + '</b></td>'
+      + '<td class="r">' + (f.cases === null || f.cases === undefined ? amDash() : int(f.cases)) + '</td>'
+      + '<td class="r">' + Number(f.cost || 0).toFixed(2) + '</td></tr>';
+    if(open && n){
+      out += '<tr class="amtls"><td colspan="6"><table><tbody>' + f.tls.map(function(tl){
+        var d = scopeNumbers(agentsOf({ tl: tl.id }));
+        var abs = d.rows ? 100 * d.absence / d.rows : null;
+        return '<tr data-tl="' + tl.id + '"><td class="l amltl" style="cursor:pointer">' + esc(tl.name)
+          + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(tl.login_id || '') + '</span></td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums"><b' + amColour(d.aht === null ? null : d.aht <= t('aht')) + '>'
+          + (d.aht === null ? amDash() : s1(d.aht)) + '</b></td>'
+          + '<td class="l">' + amChips(d.gcaBrands || {}) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (abs === null ? amDash() : p2(abs)) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.opDirect) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + Number(d.opCost || 0).toFixed(2) + '</td></tr>';
+      }).join('') + '</tbody></table></td></tr>';
+    }
+    return out;
+  }
+
+  /* the Ahead row: who leads each column, in words, with the direction applied */
+  function amAheadHtml(A, B, mets){
+    var names = [amFirst(A.name), amFirst(B.name)];
+    function who(m){
+      var r = amLead(m);
+      if(r.win === null) return amDash();
+      if(r.win === 'tie') return 'Level';
+      if(r.gap === null) return names[r.win] + ' only';
+      return names[r.win] + ' by ' + amGapText(m, r.gap);
+    }
+    function cell(key){ for(var i = 0; i < mets.length; i++) if(mets[i].key === key) return who(mets[i]); return amDash(); }
+    /* GCA: every brand both carry, grouped by who leads it, and the brands only one
+       of them has, named under that person */
+    var sides = [[], []], only = [[], []];
+    for(var i = 0; i < mets.length; i++){
+      var m = mets[i];
+      if(m.key.indexOf('gca:') !== 0) continue;
+      var r = amLead(m);
+      if(r.win === null) continue;
+      if(r.win === 'tie'){ sides[0].push(m.label + ' level'); sides[1].push(m.label + ' level'); continue; }
+      if(r.gap === null){ only[r.win].push(m.label + ' only'); continue; }
+      sides[r.win].push(m.label + ' ' + f2(r.gap));
+    }
+    /* the side that leads more brands first, then the other, so the eye starts
+       with the larger part of the answer */
+    var rank = [sides[0].length + only[0].length, sides[1].length + only[1].length];
+    var seq = rank[1] > rank[0] ? [1, 0] : [0, 1];
+    var gl = [];
+    for(var q = 0; q < 2; q++){
+      var s = seq[q];
+      var bits = sides[s].concat(only[s]);
+      if(bits.length) gl.push('<div><b style="color:' + [A.color, B.color][s] + '">' + esc(names[s]) + ':</b> ' + bits.join(' \u00b7 ') + '</div>');
+    }
+    return '<tr>'
+      + '<td class="amlab">Ahead</td>'
+      + '<td class="r">' + cell('aht') + '</td>'
+      + '<td class="amgcell">' + (gl.length ? gl.join('') : amDash()) + '</td>'
+      + '<td class="r">' + cell('abs') + '</td>'
+      + '<td class="r">' + cell('cases') + '</td>'
+      + '<td class="r">' + cell('cost') + '</td></tr>';
+  }
+
+  /* one line above the table: how many of the compared metrics each one leads */
+  function amLeadLine(A, B, mets){
+    var wins = [0, 0], lead = [[], []], only = [[], []], ties = [], n = 0, i;
+    for(i = 0; i < mets.length; i++){
+      var r = amLead(mets[i]);
+      if(r.win === null) continue;
+      if(r.gap === null){ only[r.win].push(mets[i].label); continue; }
+      n++;
+      if(r.win === 'tie'){ ties.push(mets[i].label); continue; }
+      wins[r.win]++;
+      lead[r.win].push(mets[i].label);
+    }
+    if(!n) return '';
+    var nm = [amShort(A.name), amShort(B.name)];
+    var out = [];
+    for(var s = 0; s < 2; s++){
+      out.push('<b style="color:' + [A.color, B.color][s] + '">' + esc(nm[s]) + '</b> leads ' + wins[s] + ' of ' + n
+        + (lead[s].length ? ' (' + esc(lead[s].join(', ')) + ')' : ''));
+    }
+    var tail = [];
+    if(ties.length) tail.push('level on ' + esc(ties.join(', ')));
+    for(var q = 0; q < 2; q++) if(only[q].length) tail.push(esc(only[q].join(', ')) + ' is ' + esc(nm[q]) + "'s alone");
+    return out.join(' \u00b7 ') + (tail.length ? ' <em>\u00b7 ' + tail.join(' \u00b7 ') + '</em>' : '');
+  }
+  /* ---- the two charts: one fixed colour per person, the target drawn on ---- */
+  function amDayNums(days){
+    /* the day numbers his page prints: every fifth day, plus the first and last */
+    var out = [];
+    for(var i = 0; i < days.length; i++){
+      var n = Number(days[i].slice(8));
+      if(i === 0 || i === days.length - 1 || n % 5 === 0) out.push({ i: i, n: n });
+    }
+    return out;
+  }
+  function amTrendSvg(series, days){
+    if(!days.length) return '';
+    var W = 560, H = 200, X0 = 44, X1 = 548, Y0 = 168, Y1 = 18;
+    var lo = Infinity, hi = -Infinity, i, j;
+    for(i = 0; i < series.length; i++) for(j = 0; j < series[i].pts.length; j++){
+      lo = Math.min(lo, series[i].pts[j].v); hi = Math.max(hi, series[i].pts[j].v);
+    }
+    var tgt = window.KFG_TARGET('aht');
+    if(!isFinite(lo)) return '<div class="amnote">No calls in these days, so there is no AHT to draw.</div>';
+    lo = Math.min(tgt, Math.floor(lo) - 2); hi = Math.max(200, Math.ceil(hi) + 2);
+    var X = function(idx){ return X0 + (X1 - X0) * (days.length > 1 ? idx / (days.length - 1) : 0.5); };
+    var Y = function(v){ return Y0 - (Y0 - Y1) * (v - lo) / (hi - lo); };
+    var s = '';
+    var grid = [lo, Math.round((lo + hi) / 2 / 25) * 25, hi];
+    for(i = 0; i < grid.length; i++){
+      var gy = Y(grid[i]).toFixed(1);
+      s += '<line x1="' + X0 + '" y1="' + gy + '" x2="' + X1 + '" y2="' + gy + '" stroke="var(--track)" stroke-width="1"/>'
+         + '<text x="' + (X0 - 8) + '" y="' + (Number(gy) + 3.5) + '" text-anchor="end" font-size="10" fill="var(--chart-axis)">' + grid[i] + '</text>';
+    }
+    var ty = Y(tgt).toFixed(1);
+    s += '<line x1="' + X0 + '" y1="' + ty + '" x2="' + X1 + '" y2="' + ty + '" stroke="#b9a06a" stroke-width="1.3" stroke-dasharray="6 4"/>'
+       + '<text x="' + (X1 - 2) + '" y="' + (Number(ty) - 6) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#b9a06a">target ' + tgt + 's</text>';
+    var lab = amDayNums(days);
+    for(i = 0; i < lab.length; i++){
+      s += '<text x="' + X(lab[i].i).toFixed(1) + '" y="' + (Y0 + 17) + '" text-anchor="middle" font-size="10" fill="var(--chart-axis)">' + lab[i].n + '</text>';
+    }
+    for(i = 0; i < series.length; i++){
+      var pts = series[i].pts, pl = [];
+      for(j = 0; j < pts.length; j++){
+        var idx = days.indexOf(pts[j].d);
+        if(idx < 0) continue;
+        pl.push(X(idx).toFixed(1) + ',' + Y(pts[j].v).toFixed(1));
+      }
+      if(!pl.length) continue;
+      if(pl.length > 1) s += '<polyline points="' + pl.join(' ') + '" fill="none" stroke="' + series[i].color + '" stroke-width="2" stroke-linejoin="round"/>';
+      for(j = 0; j < pl.length; j++){
+        var xy = pl[j].split(',');
+        s += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="2.4" fill="' + series[i].color + '"/>';
+      }
+    }
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="AHT by day for both account managers">' + s + '</svg>';
+  }
+  function amGcaSvg(series, brands){
+    if(!brands.length) return '<div class="amnote">No brand figures for these days.</div>';
+    var W = 560, H = 200, X0 = 38, X1 = 502, Y0 = 160, Y1 = 22;
+    var max = 0, i, j;
+    for(i = 0; i < series.length; i++) for(j = 0; j < brands.length; j++){
+      var v = series[i].vals[brands[j]];
+      if(v !== undefined && v !== null) max = Math.max(max, v);
+    }
+    var hi = Math.max(110, Math.ceil((max + 8) / 10) * 10);
+    var Y = function(v){ return Y0 - (Y0 - Y1) * v / hi; };
+    var gw = (X1 - X0) / brands.length;
+    var bw = Math.min(16, gw * 0.2);
+    var s = '';
+    var grid = [0, 50, 100];
+    for(i = 0; i < grid.length; i++){
+      if(grid[i] > hi) continue;
+      var gy = Y(grid[i]).toFixed(1);
+      s += '<line x1="' + X0 + '" y1="' + gy + '" x2="' + X1 + '" y2="' + gy + '" stroke="var(--track)" stroke-width="1"/>'
+         + '<text x="' + (X0 - 8) + '" y="' + (Number(gy) + 3.5) + '" text-anchor="end" font-size="10" fill="var(--chart-axis)">' + grid[i] + '</text>';
+    }
+    var ty = Y(window.KFG_TARGET('gca')).toFixed(1);
+    s += '<line x1="' + X0 + '" y1="' + ty + '" x2="' + X1 + '" y2="' + ty + '" stroke="#b9a06a" stroke-width="1.3" stroke-dasharray="6 4"/>'
+       + '<text x="548" y="' + (Number(ty) - 6) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="#b9a06a">target ' + window.KFG_TARGET('gca') + '%</text>';
+    for(j = 0; j < brands.length; j++){
+      var cx = X0 + gw * (j + 0.5);
+      var n = series.length;
+      for(i = 0; i < n; i++){
+        var val = series[i].vals[brands[j]];
+        var x = cx - (n * bw + (n - 1) * 5) / 2 + i * (bw + 5);
+        if(val === undefined || val === null){
+          s += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (Y0 - 5) + '" text-anchor="middle" font-size="9" fill="var(--chart-axis)">\u2014</text>';
+          continue;
+        }
+        var y = Y(val);
+        s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (Y0 - y).toFixed(1) + '" rx="2" fill="' + series[i].color + '"/>'
+           + '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--chart-axis)">' + Number(val).toFixed(1) + '</text>';
+      }
+      s += '<text x="' + cx.toFixed(1) + '" y="' + (Y0 + 16) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink2)">' + esc(brandName(brands[j])) + '</text>';
+    }
+    s += '<line x1="' + X0 + '" y1="' + Y0 + '" x2="' + X1 + '" y2="' + Y0 + '" stroke="var(--track)" stroke-width="1"/>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="GCA by brand for both account managers">' + s + '</svg>';
+  }
+  function amLegend(host, figs){
+    if(!host) return;
+    host.innerHTML = figs.map(function(f){
+      return '<span><i style="background:' + f.color + '"></i>' + esc(amFirst(f.name).toUpperCase()) + '</span>';
+    }).join('');
+  }
+  /* ---- where the difference comes from: AHT, team leader by team leader ------ */
+  function amSources(figs){
+    var host = document.getElementById('amSrcBody');
+    var title = document.getElementById('amSrcTitle');
+    var hint = document.getElementById('amSrcHint');
+    if(!host) return;
+    var A = figs[0], B = figs[1];
+    if(!A || !B || A.aht === null || B.aht === null){
+      if(title) title.textContent = 'Where the difference comes from';
+      if(hint) hint.textContent = 'AHT only';
+      host.innerHTML = '<p>An AHT is needed on both rows to break the gap down. One of them has no calls in these days, so there is nothing to attribute.</p>';
+      return;
+    }
+    var fast = A.aht <= B.aht ? A : B, slow = fast === A ? B : A;
+    var gap = slow.aht - fast.aht;
+    if(title) title.textContent = 'Where the ' + gap.toFixed(1) + 's comes from';
+    if(hint) hint.textContent = 'AHT only';
+    /* each team leader's share: their calls' weight inside their own manager's
+       AHT, measured against the other manager's AHT. Each manager's team leaders
+       then add up to exactly the whole gap, which is why the rows are not summed
+       across the two managers. */
+    var rows = [];
+    [[fast, slow], [slow, fast]].forEach(function(pair){
+      var X = pair[0], O = pair[1], C = 0, list = [];
+      X.tls.forEach(function(tl){
+        var d = scopeNumbers(agentsOf({ tl: tl.id }));
+        list.push({ tl: tl, aht: d.aht, calls: d.calls });
+        C += d.calls || 0;
+      });
+      list.forEach(function(e){
+        if(e.aht === null || !e.calls || !C) return;
+        var share = e.calls / C;
+        var contrib = share * (X === fast ? (O.aht - e.aht) : (e.aht - O.aht));
+        rows.push({ name: e.tl.name, am: X, aht: e.aht, calls: e.calls, share: share, contrib: contrib });
+      });
+    });
+    rows.sort(function(a, b){ return b.contrib - a.contrib; });
+    var top = rows.slice(0, 3);
+    if(!top.length){
+      host.innerHTML = '<p>The team leaders carry no calls in these days, so the gap cannot be attributed.</p>';
+      return;
+    }
+    host.innerHTML = '<p><b style="color:' + fast.color + '">' + esc(amShort(fast.name)) + '</b> is <b>' + gap.toFixed(1) + 's</b> faster than '
+      + '<b style="color:' + slow.color + '">' + esc(amShort(slow.name)) + '</b>. These three team leaders account for most of it:</p>'
+      + '<table class="amsrctbl"><colgroup><col class="aml"><col class="ama"><col class="amc"><col class="amg"></colgroup><thead><tr><th>Team leader</th><th class="r">AHT</th><th class="r">Calls</th><th class="r">Of the ' + gap.toFixed(1) + 's</th></tr></thead><tbody>'
+      + top.map(function(r){
+          return '<tr><td><span class="amdot" style="background:' + r.am.color + '"></span>' + esc(r.name)
+            + '<span class="amwho">' + esc(amShort(r.am.name)) + '</span></td>'
+            + '<td class="r">' + s1(r.aht) + '</td>'
+            + '<td class="r">' + int(r.calls) + '</td>'
+            + '<td class="r"><b>' + r.contrib.toFixed(1) + 's</b></td></tr>';
+        }).join('')
+      + '</tbody></table>'
+      + '<p style="margin:10px 0 0;font-size:11px;color:#a99c88">Each share is that team leader\'s calls weighted inside their own manager\'s AHT and measured against the other manager\'s, so each manager\'s team leaders add up to the whole '
+      + gap.toFixed(1) + 's; the other ' + Math.max(0, rows.length - top.length) + ' team leaders account for the rest. AHT only: this block says nothing about GCA, ABS or the operator figures.</p>';
+  }
+
+  /* ---- the days behind the AHT line ---------------------------------------- */
+  var amDays = null, amDaysKey = null, amDaysBusy = false, amDaysFail = false;
+  function amDayRows(){
+    if(metrics.length && metrics[0].metric_date !== undefined) return metrics;
+    return amDays;
+  }
+  function amNeedDays(){
+    var key = wantKey();
+    if(amDaysKey === key || amDaysBusy) return;
+    var to = window.__KFG_DATA_TO;
+    amDaysBusy = true; amDaysKey = key;
+    if(!to){ amDays = []; amDaysFail = true; amDaysBusy = false; paintAm(); return; }
+    var sel = window.KFG_DAYS;
+    var qs = (sel && sel.size)
+      ? 'metric_date=in.(' + Array.prototype.slice.call(Array.from(sel)).sort().map(function(d){ return '"' + d + '"'; }).join(',') + ')'
+      : 'metric_date=gte.' + String(to).slice(0, 8) + '01&metric_date=lte.' + String(to).slice(0, 10);
+    /* four columns, once per visit: the line needs a day per person, and the
+       summary block carries the month, not the days */
+    get('daily_agent_metrics', '?select=metric_date,agent_id,aht_talk_sec,aht_calls&' + qs + '&order=id')
+      .then(function(rows){ amDays = rows || []; amDaysBusy = false; paintAm(); })
+      .catch(function(){ amDays = []; amDaysFail = true; amDaysBusy = false; paintAm(); });
+  }
+  function amSeries(figs, rows){
+    var amOf = {}, by = {}, days = {}, i;
+    figs.forEach(function(f){ f.ids.forEach(function(id){ amOf[id] = f.id; }); });
+    for(i = 0; i < rows.length; i++){
+      var r = rows[i], d = r.metric_date;
+      if(!d) continue;
+      var id = amOf[r.agent_id];
+      if(!id) continue;
+      days[d] = 1;
+      var m = by[id] || (by[id] = {});
+      var e = m[d] || (m[d] = { t: 0, c: 0 });
+      e.t += num(r.aht_talk_sec); e.c += num(r.aht_calls);
+    }
+    var order = Object.keys(days).sort();
+    return {
+      days: order,
+      series: figs.map(function(f){
+        var m = by[f.id] || {};
+        return { color: f.color, name: f.name, pts: order.filter(function(d){ return m[d] && m[d].c > 0; })
+          .map(function(d){ return { d: d, v: m[d].t / m[d].c }; }) };
+      })
+    };
+  }
+  /* ---- paint the whole tab -------------------------------------------------- */
+  function amWire(){
+    var body = document.getElementById('amBody');
     if(!body) return;
-    body.innerHTML = tlsHere.length ? tlsHere.map(function(tl){
-      var ids = agentsOf({ tl: tl.id });
-      return '<tr data-tl="' + tl.id + '" style="cursor:pointer">' + personCells(esc(tl.name), ids, scopeNumbers(ids)) + '</tr>';
-    }).join('') : '<tr><td class="none" colspan="12">No team leaders under this account manager.</td></tr>';
-    body.querySelectorAll('tr[data-tl]').forEach(function(tr){
-      tr.addEventListener('click', function(){
-        var id = tr.getAttribute('data-tl');
+    body.querySelectorAll('[data-tls]').forEach(function(btn){
+      btn.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var id = btn.getAttribute('data-tls');
+        amOpen[id] = !amOpen[id];
+        paintAm();
+      });
+    });
+    body.querySelectorAll('tr[data-tl]').forEach(function(row){
+      row.addEventListener('click', function(){
+        var id = row.getAttribute('data-tl');
         var tl = byId[id];
-        show('tl');
         if(!tl) return;
+        show('tl');
         if(tlSel){
           for(var i = 0; i < tlSel.options.length; i++){
             if(String(tlSel.options[i].value) === String(tl.login_id)){ tlSel.selectedIndex = i; break; }
@@ -2568,6 +3055,71 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       });
     });
   }
+  function paintAm(){
+    if(!agents.length) return;
+    var figs = amList().map(amFigure);
+    var A = figs[0], B = figs[1] || null;
+    var mets = (A && B) ? amMetrics(A, B) : [];
+    var sel = daysOn(), to = window.__KFG_DATA_TO;
+    var hint = document.getElementById('amHint');
+    if(hint) hint.textContent = (sel ? 'Selected days' : 'All days')
+      + (to ? ' \u00b7 data to ' + dnum(String(to)) + ' ' + dmon(String(to)) : '');
+    var lead = document.getElementById('amLead');
+    if(lead) lead.innerHTML = (A && B) ? amLeadLine(A, B, mets)
+      + (figs.length > 2 ? ' <em>\u00b7 the Ahead row compares the first two</em>' : '') : '';
+    var body = document.getElementById('amBody');
+    if(body) body.innerHTML = figs.length ? figs.map(function(f){ return amRowHtml(f); }).join('')
+      : '<tr><td colspan="6" class="none">No account managers with people in this period.</td></tr>';
+    var foot = document.getElementById('amFoot');
+    if(foot) foot.innerHTML = (A && B) ? amAheadHtml(A, B, mets) : '';
+    amLegend(document.getElementById('amLegA'), figs);
+    amLegend(document.getElementById('amLegB'), figs);
+    var host = document.getElementById('amTrend');
+    var rows = amDayRows();
+    if(!metrics.length){
+      if(host) host.innerHTML = '<div class="amnote">No rows for these days.</div>';
+    } else if(!rows){
+      if(host) host.innerHTML = '<div class="amnote">Reading the days\u2026</div>';
+      amNeedDays();
+    } else {
+      var s = amSeries(figs, rows);
+      if(host) host.innerHTML = s.days.length ? amTrendSvg(s.series, s.days)
+        : '<div class="amnote">' + (amDaysFail ? 'The day rows could not be read, so the line is missing. The figures above are unaffected.' : 'No calls in these days, so there is no AHT to draw.') + '</div>';
+    }
+    var gb = {};
+    figs.forEach(function(f){ Object.keys(f.brands || {}).forEach(function(k){ gb[k] = Math.max(num(gb[k]), num(f.brands[k])); }); });
+    var brands = Object.keys(gb).sort(function(x, y){ return gb[y] - gb[x]; });
+    var gc = document.getElementById('amGca');
+    if(gc) gc.innerHTML = amGcaSvg(figs.map(function(f){ return { color: f.color, vals: f.brands || {} }; }), brands);
+    amSources(figs);
+    amWire();
+    /* the same figures the rows print, plus their pooled total and the Project
+       tab's own figures beside it, so the comparison harness can prove the two
+       agree without reading the screen: if the managers did not add up to the
+       project, this is where it shows */
+    var pool = { calls: 0, talk: 0, cases: 0, cost: 0, abs: 0, rows: 0, people: 0 };
+    figs.forEach(function(f){
+      var c = num(f.calls);
+      pool.calls += c; pool.talk += (f.aht === null ? 0 : f.aht * c);
+      pool.cases += num(f.cases); pool.cost += num(f.cost);
+      pool.abs += num(f.absN); pool.rows += num(f.rows); pool.people += num(f.people);
+    });
+    var pd = window.__kfgData || null;
+    window.__kfgAmFigures = {
+      ams: figs.map(function(f){
+        return { id: f.id, name: f.name, aht: f.aht, calls: f.calls, abs: f.abs,
+                 cases: f.cases, cost: f.cost, brands: f.brands, people: f.people, tls: f.tls.length };
+      }),
+      pool: { calls: pool.calls, aht: pool.calls ? pool.talk / pool.calls : null,
+              cases: pool.cases, cost: +pool.cost.toFixed(2),
+              abs: pool.rows ? 100 * pool.abs / pool.rows : null, rows: pool.rows, people: pool.people },
+      project: pd ? { aht: pd.aht === undefined ? null : pd.aht,
+                      direct: pd.ops ? pd.ops.direct : null,
+                      cost: pd.ops ? pd.ops.cost : null,
+                      absenteeism: pd.wf ? pd.wf.absenteeism : null } : null
+    };
+  }
+
   function agentRows(tlId){
     var body = document.getElementById('tlAgentsBody');
     if(!body) return;
@@ -2649,7 +3201,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
        read their three tables the first time one of them is opened */
     if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsLoad) window.__kfgLevelsLoad();
     if(kind === 'tl') paintTl();
-    if(kind === 'am' && amSel && amSel.value){ fillKpis(document.getElementById('akpis'), scopeNumbers(agentsOf({ am: amSel.value }))); tlRows(amSel.value); }
+    if(kind === 'am') paintAm();
     if(kind === 'agent') paintAgent(agentPick && agentPick.value);
   }
   document.addEventListener('click', function(e){
@@ -2658,7 +3210,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }, true);
 
   /* ---- pickers ---- */
-  var amSel = null, tlSel = null, agentPick = null;
+  var tlSel = null, agentPick = null;
   function paintTl(){
     if(!tlSel || !tlSel.value) return;
     var tl = agents.filter(function(a){ return String(a.login_id) === String(tlSel.value); })[0];
@@ -2667,16 +3219,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(tl) agentRows(tl.id);
   }
   function wire(){
-    amSel = document.getElementById('amSelect');
     tlSel = document.getElementById('tlSelect');
     var search = document.getElementById('agentSearch');
     agentPick = document.getElementById('agentPick');
 
-    if(amSel) amSel.addEventListener('change', function(){
-      var ids = agentsOf({ am: amSel.value });
-      fillKpis(document.getElementById('akpis'), scopeNumbers(ids));
-      tlRows(amSel.value);
-    });
     if(tlSel && tls.length){
       var keep = tlSel.value;
       tlSel.innerHTML = tls.map(function(t){
@@ -2685,17 +3231,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(keep){
         for(var i2 = 0; i2 < tlSel.options.length; i2++){
           if(tlSel.options[i2].value === keep){ tlSel.selectedIndex = i2; break; }
-        }
-      }
-    }
-    if(amSel && amRows.length){
-      var keepAm = amSel.value;
-      amSel.innerHTML = amRows.map(function(m){
-        return '<option value="' + m.id + '">' + esc(m.name || m.code || m.id) + '</option>';
-      }).join('');
-      if(keepAm){
-        for(var i3 = 0; i3 < amSel.options.length; i3++){
-          if(amSel.options[i3].value === keepAm){ amSel.selectedIndex = i3; break; }
         }
       }
     }
@@ -2732,11 +3267,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   function paintLevels(){
     /* paint every level so no view is ever left with placeholder dashes */
-    if(amSel && amSel.value){
-      var amIds = agentsOf({ am: amSel.value });
-      fillKpis(document.getElementById('akpis'), scopeNumbers(amIds));
-      tlRows(amSel.value);
-    }
+    var amv = document.getElementById('v-am');
+    if(amv && !amv.classList.contains('hidden')) paintAm();
     paintTl();
     var av = document.getElementById('v-agent');
     if(agentPick && agentPick.value && av && !av.classList.contains('hidden')) paintAgent(agentPick.value);
@@ -3363,7 +3895,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 .dapb{margin-top:14px;padding:10px 12px;border-radius:10px;background:#f7f9fd;border:1px solid #e7edf6;font-size:11px;font-weight:700;color:#5a6a80;line-height:1.6}
 .dapb b{color:#16233a}
 </style><style>.dt td.dord{color:#243b55}</style>
-<style>.card.kpi{position:relative}.khead .ico svg{display:block}.waico{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.95}.qcell .qline{display:flex;align-items:center;justify-content:center;gap:6px}.fmet{font-size:8px;font-weight:800;letter-spacing:.07em;color:#137a4f;background:#e6f7ee;border:1px solid #bfe8d2;border-radius:999px;padding:2px 6px}.fmet.miss{color:#a8321f;background:#fdecea;border-color:#f6cfc7}.frail{height:5px;border-radius:3px;background:#efe7d7;margin:6px 0 2px;overflow:hidden}.frail i{display:block;height:100%;border-radius:3px;background:#2f8f5b}.db{margin-left:8px;border:1px solid #e6dcc6;background:#fffdf7;color:#7a6a4c;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:7px;cursor:pointer;vertical-align:2px}.db:hover{background:#f6efdf;color:#4a3f2c}.dwrap{display:flex;align-items:center;gap:18px;padding:6px 0 2px}.dsvg{flex:0 0 196px}.dlegend{flex:1;min-width:0}.dlrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#4a4034;font-weight:600;padding:5px 0}.dldot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}.dlname{flex:1}.dlnum{color:#8a7f6d;font-weight:700;margin-right:10px}.dlshare{font-weight:800;color:#241c12}.eik{position:relative;overflow:hidden;background:transparent;border:none;border-radius:12px;padding:2px 0 6px}.erow{position:relative;z-index:2;display:grid;grid-template-columns:1fr 34px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #f0e7d5}.erow:last-of-type{border-bottom:none}.eipill{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:999px}.eipill.crit{background:#fdecea;color:#c0331f;border:1px solid #f6cfc7}.eipill.attn{background:#fdf3e3;color:#b8720e;border:1px solid #f3ddb8}.ename{font-size:11px;font-weight:800;color:#4a4034;margin-top:4px}.efig{font-size:23px;font-weight:800;color:#241c12;margin-top:2px;letter-spacing:-.02em}.erow:nth-of-type(1) .efig{color:#c0331f}.erow:nth-of-type(2) .efig,.erow:nth-of-type(3) .efig{color:#b8720e}.eiwave{position:absolute;left:0;bottom:0;width:100%;height:40px;z-index:1;pointer-events:none;display:block}section.card,.card{border-radius:14px !important;border:1px solid #efe7d7 !important;background:#fff !important;box-shadow:0 1px 2px #3a2f1410 !important;padding:14px 16px !important}section.card>.hd,.card>.hd{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 12px !important;padding:0 !important;border:0 !important;text-align:left}.cih2{flex:0 0 15px;width:15px;height:15px;display:flex;align-items:center;justify-content:center}.cih2 svg{width:15px;height:15px;fill:none;stroke:#b08a2e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}section.card>.hd h3,.card>.hd h3{font-size:12.5px !important;font-weight:800 !important;letter-spacing:.02em;margin:0 !important;line-height:1.2;text-align:left}.wrow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #f2ead9}.wrow:last-child{border-bottom:none}.wname{font-size:11.5px;font-weight:800;color:#4a4034}.wval{font-size:17px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wtar{font-size:10px;font-weight:700;color:#a99c88;min-width:58px;text-align:right}.kval,.qv,.bval,.efig,.kn{font-variant-numeric:tabular-nums}.hd .db{margin-left:auto}[style*="align-items:start"]{align-items:stretch !important}[style*="grid-template-columns:1fr 1fr"]>section.card,[style*="minmax(0,1fr) minmax(0,1fr)"]>section.card,[style*="repeat(3,minmax(0,1fr))"]>section.card{height:100%;box-sizing:border-box}[style*="repeat(3,minmax(0,1fr))"] .wname{font-size:10.5px}[style*="repeat(3,minmax(0,1fr))"] .wval{font-size:15px}[style*="repeat(3,minmax(0,1fr))"] .wtar{min-width:0;white-space:nowrap}[style*="repeat(3,minmax(0,1fr))"] .bname{font-size:11px}[style*="repeat(3,minmax(0,1fr))"] .opline span{font-size:11px}section.card.eqcard{align-self:start;min-height:244px;box-sizing:border-box}.grid2{grid-template-columns:264px minmax(0,1fr) !important;align-items:stretch !important}.grid2>.col{display:flex;flex-direction:column}.grid2>.col:first-child{justify-content:space-between;gap:0 !important}.grid2>.col:first-child>*{margin:0 !important;flex:0 0 auto !important}section.card:has(#ahtBrand){display:flex;flex-direction:column}section.card:has(#gca){display:flex;flex-direction:column}#gca{margin-top:18px;flex:1 1 auto;min-height:0}#gca .gplot{position:relative;flex:0 0 auto;height:216px;display:flex;align-items:flex-end;justify-content:space-around;border-bottom:1px solid #e6dcc6}#gca .gplot::before{content:"";position:absolute;left:0;right:0;bottom:var(--gca-line,50%);border-top:1.4px dashed #b9a06a}#gca .gcol{position:relative;flex:0 0 40px;height:216px;display:flex;align-items:flex-end;justify-content:center}#gca .gcol i{display:block;width:40px;border-radius:3px}#gca .gval{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}#gca .gaxis{display:flex;justify-content:space-around;padding-top:6px}#gca .gaxis span{flex:0 0 40px;text-align:center;font-size:11px;font-weight:800;color:#4a4034;line-height:16px;white-space:nowrap}#ahtBrand{padding-bottom:22px}#trend .twrap{display:flex;gap:12px;align-items:stretch}#trend .tleft{flex:1 1 auto;min-width:0}#trend .tstats{flex:0 0 118px;display:flex;flex-direction:column;justify-content:center;gap:8px}#trend .tstat{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff}#trend .tstat-l{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700}#trend .tstat b{display:block;font-size:16px;margin-top:2px;letter-spacing:-.2px}#trend .tstat-d{display:block;font-size:9.5px;color:var(--ink3);margin-top:1px}#trend .tlegend{display:flex;gap:12px;justify-content:flex-end;font-size:9.5px;color:var(--ink2);margin-bottom:1px}#trend .tlegend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}#trend .tlegend .tl-a i{background:var(--acc)}#trend .tlegend .tl-t i{width:15px;height:0;border-radius:0;border-top:1.5px dashed #b9a06a}.brandlogos{display:flex;align-items:center;gap:14px}.lgplate{display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;height:auto;box-sizing:border-box;flex:0 0 auto}.lgplate img{display:block;height:22px;width:auto;max-width:none;object-fit:contain}.branddiv{width:1px;height:22px;background:var(--line);margin:0 2px}#ahtBrand{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:0}#ahtBrand .brow{padding:0;height:36px;grid-template-columns:88px 1fr 66px}#ahtBrand .btrack{height:18px;border-radius:6px}#ahtBrand .bfill{border-radius:6px;z-index:1}#ahtBrand .bname{font-size:12.5px;white-space:nowrap}#ahtBrand .bval{font-size:14px}#ahtBrand{position:relative;margin-top:18px}#ahtBrand .bmark{display:none}#ahtBrand::before{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(88px + 10px + (100% - 174px)/2);width:0;border-left:1.4px dashed #b9a06a;z-index:0}.grid2>.col:first-child>section.card{flex:1 1 auto;display:flex;flex-direction:column}.grid2>.col:first-child .eik{flex:0 0 auto}.dlegend .dlrow{padding:3px 0}.eipill.good{background:#e6f7ee;color:#137a4f;border:1px solid #bfe8d2}.eipill.ctx{background:#f3eee2;color:#7a6a4c;border:1px solid #e6dcc6}.dsvg{flex:0 0 176px}.dsvg svg{width:176px;height:176px}.grid2{grid-template-columns:minmax(0,1fr) !important}#ahtBrand{height:216px !important;padding-top:21px !important;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}#ahtBrand .brow{height:18px !important;padding:0 !important}.topgrid{display:grid;grid-template-columns:264px minmax(0,1fr);gap:13px;align-items:stretch;margin-bottom:13px}.toprail{display:flex;flex-direction:column;min-width:0}.toprail>section.card{height:100%;box-sizing:border-box;display:flex;flex-direction:column}.toprail #keyHigh{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 34px !important}.topmain{min-width:0;display:flex;flex-direction:column;justify-content:space-between}.topmain>*{margin-top:0 !important}.toprail #keyHigh .erow{padding:3px 0}.toprail #keyHigh .efig{font-size:17.5px}.toprail #keyHigh .ename{font-size:10px;margin-top:1px}.toprail #keyHigh .eipill{font-size:7.5px;padding:1px 6px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.wf1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 4px}.wf1cell{display:flex;flex-direction:column;gap:3px;min-width:0}.wf1name{font-size:10.5px;font-weight:800;color:#4a4034;letter-spacing:.01em}.wf1val{font-size:19px;font-weight:800;color:#241c12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wf1tgt{align-self:flex-start;font-size:8.5px;font-weight:800;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:1px 6px}.wf1 .wspark{width:100%;height:30px;margin-top:3px}.wf2{display:flex;flex-direction:column;padding:4px 0 0}.wf2row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px dashed #f2ead9}.wf2row:last-child{border-bottom:0}.wf2l{display:flex;align-items:baseline;gap:9px;min-width:0}.wf2name{font-size:11px;font-weight:800;color:#4a4034}.wf2l b{font-size:15px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wf2tgt{font-size:9px;font-weight:700;color:#a99c88;white-space:nowrap}.wf2 .wspark{width:150px;height:26px}.wf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 2px;justify-items:center}.wf3cell{display:flex;flex-direction:column;align-items:center;gap:2px}.wf3name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px}.wf3tgt{font-size:9px;font-weight:700;color:#a99c88}.opA{display:flex;align-items:center;gap:14px;padding:2px 0 0}.opAdonut{flex:0 0 128px}.opAlegend{flex:1 1 auto;min-width:0}.opArow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:11.5px;color:#4a4034;font-weight:700}.opArow .opAname{flex:1 1 auto;font-weight:800}.opArow b{font-size:13px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opArow .opApct{font-size:10.5px;color:#8a7f6d;font-weight:800;min-width:38px;text-align:right}.opAline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0 0;border-top:1px dashed #f0e7d5;margin-top:5px;font-size:11px;color:#4a4034;font-weight:700}.opAline b{font-size:13.5px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opAline b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.opB{display:flex;flex-direction:column;gap:9px;padding:6px 0 2px}.opBrow{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:10px}.opBname{font-size:11.5px;font-weight:800;color:#4a4034}.opBbar{height:10px;border-radius:5px;background:#f2ead9;overflow:hidden}.opBfill{height:100%;border-radius:5px}.opBval{font-size:13.5px;font-weight:800;color:#241c12;text-align:right;font-variant-numeric:tabular-nums}.opBcost{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed #f0e7d5;padding-top:8px;margin-top:2px;font-size:11.5px;font-weight:800;color:#4a4034}.opBcost b{font-size:14px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opBcost b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.row3 .wrow{display:grid;grid-template-columns:1fr 96px auto auto auto;align-items:center;gap:10px;padding:9px 0}.row3 .wspark{width:96px;height:26px;display:block}.row3 .wrow .wval{text-align:right}.row3 .wrow .wtar{min-width:0;text-align:right;white-space:nowrap}.row3>section.card,.row3>div.kpis>section.card{height:100%;box-sizing:border-box}.row3 section.card:has(#timeFloor){display:flex;flex-direction:column}.row3 #timeFloor{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}.row3>#opkpis{display:contents}.row3 #opkpis>*{grid-column:auto !important}.eqcard{align-self:stretch !important;width:100%}.card.kpi .khead{display:flex;align-items:center;gap:6px}.card.kpi .khead .db{margin-left:auto;font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0}.dpan table.dt2{width:100%}.tbl.tblwide th,.tbl.tblwide td{white-space:nowrap;padding:6px 7px !important}.tbl.tblwide thead th{text-align:center !important;font-weight:800 !important;color:#241c12 !important;font-size:10px !important;letter-spacing:.03em;vertical-align:middle;white-space:normal !important;line-height:1.15;border-bottom:1.5px solid #ddd0b4 !important}.gchip{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;margin:1px 3px 1px 0;white-space:nowrap;line-height:1.35}#akpis .khead,#tkpis .khead,#gkpis .khead{font-size:10.5px !important;font-weight:800 !important;color:#3f3220 !important;letter-spacing:.05em}.tbl.tblwide tbody td{text-align:right !important;font-size:11.5px}.tbl.tblwide tbody td.pname{text-align:left !important;font-weight:700;color:#241c12}.tbl.tblwide tbody td.gcell{text-align:left !important;font-size:9.5px;line-height:1.5;white-space:normal !important}.tbl.tblwide .gchip{font-size:9px;padding:1px 4px;margin:1px 2px 1px 0}.tbl.tblwide td.gcell .gb i{font-style:normal;color:#8a7f6d;font-weight:800;font-size:8.5px;margin-right:2px}.tbl.tblwide td.gcell .gna{color:#a99c88}.tbl.tblwide th:nth-child(2),.tbl.tblwide td:nth-child(2){min-width:62px !important}.tbl.tblwide td.gcell{white-space:normal;min-width:330px}.tbl.tblwide .chip{display:inline-block;margin:1px 2px}.tbl.tblwide td.pname{font-weight:700;color:#241c12}.tbl.tblwide td.r{font-variant-numeric:tabular-nums}</style><style>.row3 section.card:has(.wf4){display:flex;flex-direction:column;min-height:191px}.wf4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 auto;align-items:center;justify-items:center;padding:0}.g4cell{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}.g4svg{width:100%;max-width:132px;height:auto;display:block}.g4name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px;text-align:center}.g4tgt{font-size:8.5px;font-weight:800;color:#a99c88;margin-top:1px}</style><style>.opBrow{grid-template-columns:150px 1fr 34px 34px !important}.opBpct{font-size:10.5px;font-weight:800;color:#8a7f6d;text-align:right;font-variant-numeric:tabular-nums}</style><style>.erow:nth-of-type(3) .efig,.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.row3 .hd .db{font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0;min-width:72px;text-align:center}</style>
+<style>.card.kpi{position:relative}.khead .ico svg{display:block}.waico{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.95}.qcell .qline{display:flex;align-items:center;justify-content:center;gap:6px}.fmet{font-size:8px;font-weight:800;letter-spacing:.07em;color:#137a4f;background:#e6f7ee;border:1px solid #bfe8d2;border-radius:999px;padding:2px 6px}.fmet.miss{color:#a8321f;background:#fdecea;border-color:#f6cfc7}.frail{height:5px;border-radius:3px;background:#efe7d7;margin:6px 0 2px;overflow:hidden}.frail i{display:block;height:100%;border-radius:3px;background:#2f8f5b}.db{margin-left:8px;border:1px solid #e6dcc6;background:#fffdf7;color:#7a6a4c;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:7px;cursor:pointer;vertical-align:2px}.db:hover{background:#f6efdf;color:#4a3f2c}.dwrap{display:flex;align-items:center;gap:18px;padding:6px 0 2px}.dsvg{flex:0 0 196px}.dlegend{flex:1;min-width:0}.dlrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#4a4034;font-weight:600;padding:5px 0}.dldot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}.dlname{flex:1}.dlnum{color:#8a7f6d;font-weight:700;margin-right:10px}.dlshare{font-weight:800;color:#241c12}.eik{position:relative;overflow:hidden;background:transparent;border:none;border-radius:12px;padding:2px 0 6px}.erow{position:relative;z-index:2;display:grid;grid-template-columns:1fr 34px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #f0e7d5}.erow:last-of-type{border-bottom:none}.eipill{display:inline-block;font-size:8.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:999px}.eipill.crit{background:#fdecea;color:#c0331f;border:1px solid #f6cfc7}.eipill.attn{background:#fdf3e3;color:#b8720e;border:1px solid #f3ddb8}.ename{font-size:11px;font-weight:800;color:#4a4034;margin-top:4px}.efig{font-size:23px;font-weight:800;color:#241c12;margin-top:2px;letter-spacing:-.02em}.erow:nth-of-type(1) .efig{color:#c0331f}.erow:nth-of-type(2) .efig,.erow:nth-of-type(3) .efig{color:#b8720e}.eiwave{position:absolute;left:0;bottom:0;width:100%;height:40px;z-index:1;pointer-events:none;display:block}section.card,.card{border-radius:14px !important;border:1px solid #efe7d7 !important;background:#fff !important;box-shadow:0 1px 2px #3a2f1410 !important;padding:14px 16px !important}section.card>.hd,.card>.hd{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 12px !important;padding:0 !important;border:0 !important;text-align:left}.cih2{flex:0 0 15px;width:15px;height:15px;display:flex;align-items:center;justify-content:center}.cih2 svg{width:15px;height:15px;fill:none;stroke:#b08a2e;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}section.card>.hd h3,.card>.hd h3{font-size:12.5px !important;font-weight:800 !important;letter-spacing:.02em;margin:0 !important;line-height:1.2;text-align:left}.wrow{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #f2ead9}.wrow:last-child{border-bottom:none}.wname{font-size:11.5px;font-weight:800;color:#4a4034}.wval{font-size:17px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wtar{font-size:10px;font-weight:700;color:#a99c88;min-width:58px;text-align:right}.kval,.qv,.bval,.efig,.kn{font-variant-numeric:tabular-nums}.hd .db{margin-left:auto}[style*="align-items:start"]{align-items:stretch !important}[style*="grid-template-columns:1fr 1fr"]>section.card,[style*="minmax(0,1fr) minmax(0,1fr)"]>section.card,[style*="repeat(3,minmax(0,1fr))"]>section.card{height:100%;box-sizing:border-box}[style*="repeat(3,minmax(0,1fr))"] .wname{font-size:10.5px}[style*="repeat(3,minmax(0,1fr))"] .wval{font-size:15px}[style*="repeat(3,minmax(0,1fr))"] .wtar{min-width:0;white-space:nowrap}[style*="repeat(3,minmax(0,1fr))"] .bname{font-size:11px}[style*="repeat(3,minmax(0,1fr))"] .opline span{font-size:11px}section.card.eqcard{align-self:start;min-height:244px;box-sizing:border-box}.grid2{grid-template-columns:264px minmax(0,1fr) !important;align-items:stretch !important}.grid2>.col{display:flex;flex-direction:column}.grid2>.col:first-child{justify-content:space-between;gap:0 !important}.grid2>.col:first-child>*{margin:0 !important;flex:0 0 auto !important}section.card:has(#ahtBrand){display:flex;flex-direction:column}section.card:has(#gca){display:flex;flex-direction:column}#gca{margin-top:18px;flex:1 1 auto;min-height:0}#gca .gplot{position:relative;flex:0 0 auto;height:216px;display:flex;align-items:flex-end;justify-content:space-around;border-bottom:1px solid #e6dcc6}#gca .gplot::before{content:"";position:absolute;left:0;right:0;bottom:var(--gca-line,50%);border-top:1.4px dashed #b9a06a}#gca .gcol{position:relative;flex:0 0 40px;height:216px;display:flex;align-items:flex-end;justify-content:center}#gca .gcol i{display:block;width:40px;border-radius:3px}#gca .gval{position:absolute;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}#gca .gaxis{display:flex;justify-content:space-around;padding-top:6px}#gca .gaxis span{flex:0 0 40px;text-align:center;font-size:11px;font-weight:800;color:#4a4034;line-height:16px;white-space:nowrap}#ahtBrand{padding-bottom:22px}#trend .twrap{display:flex;gap:12px;align-items:stretch}#trend .tleft{flex:1 1 auto;min-width:0}#trend .tstats{flex:0 0 118px;display:flex;flex-direction:column;justify-content:center;gap:8px}#trend .tstat{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff}#trend .tstat-l{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700}#trend .tstat b{display:block;font-size:16px;margin-top:2px;letter-spacing:-.2px}#trend .tstat-d{display:block;font-size:9.5px;color:var(--ink3);margin-top:1px}#trend .tlegend{display:flex;gap:12px;justify-content:flex-end;font-size:9.5px;color:var(--ink2);margin-bottom:1px}#trend .tlegend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}#trend .tlegend .tl-a i{background:var(--acc)}#trend .tlegend .tl-t i{width:15px;height:0;border-radius:0;border-top:1.5px dashed #b9a06a}.brandlogos{display:flex;align-items:center;gap:14px}.lgplate{display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:0;padding:0;height:auto;box-sizing:border-box;flex:0 0 auto}.lgplate img{display:block;height:22px;width:auto;max-width:none;object-fit:contain}.branddiv{width:1px;height:22px;background:var(--line);margin:0 2px}#ahtBrand{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:0}#ahtBrand .brow{padding:0;height:36px;grid-template-columns:88px 1fr 66px}#ahtBrand .btrack{height:18px;border-radius:6px}#ahtBrand .bfill{border-radius:6px;z-index:1}#ahtBrand .bname{font-size:12.5px;white-space:nowrap}#ahtBrand .bval{font-size:14px}#ahtBrand{position:relative;margin-top:18px}#ahtBrand .bmark{display:none}#ahtBrand::before{content:"";position:absolute;top:-4px;bottom:-4px;left:calc(88px + 10px + (100% - 174px)/2);width:0;border-left:1.4px dashed #b9a06a;z-index:0}.grid2>.col:first-child>section.card{flex:1 1 auto;display:flex;flex-direction:column}.grid2>.col:first-child .eik{flex:0 0 auto}.dlegend .dlrow{padding:3px 0}.eipill.good{background:#e6f7ee;color:#137a4f;border:1px solid #bfe8d2}.eipill.ctx{background:#f3eee2;color:#7a6a4c;border:1px solid #e6dcc6}.dsvg{flex:0 0 176px}.dsvg svg{width:176px;height:176px}.grid2{grid-template-columns:minmax(0,1fr) !important}#ahtBrand{height:216px !important;padding-top:21px !important;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}#ahtBrand .brow{height:18px !important;padding:0 !important}.topgrid{display:grid;grid-template-columns:264px minmax(0,1fr);gap:13px;align-items:stretch;margin-bottom:13px}.toprail{display:flex;flex-direction:column;min-width:0}.toprail>section.card{height:100%;box-sizing:border-box;display:flex;flex-direction:column}.toprail #keyHigh{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 34px !important}.topmain{min-width:0;display:flex;flex-direction:column;justify-content:space-between}.topmain>*{margin-top:0 !important}.toprail #keyHigh .erow{padding:3px 0}.toprail #keyHigh .efig{font-size:17.5px}.toprail #keyHigh .ename{font-size:10px;margin-top:1px}.toprail #keyHigh .eipill{font-size:7.5px;padding:1px 6px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.wf1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:8px 0 4px}.wf1cell{display:flex;flex-direction:column;gap:3px;min-width:0}.wf1name{font-size:10.5px;font-weight:800;color:#4a4034;letter-spacing:.01em}.wf1val{font-size:19px;font-weight:800;color:#241c12;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wf1tgt{align-self:flex-start;font-size:8.5px;font-weight:800;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:1px 6px}.wf1 .wspark{width:100%;height:30px;margin-top:3px}.wf2{display:flex;flex-direction:column;padding:4px 0 0}.wf2row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:12px;padding:7px 0;border-bottom:1px dashed #f2ead9}.wf2row:last-child{border-bottom:0}.wf2l{display:flex;align-items:baseline;gap:9px;min-width:0}.wf2name{font-size:11px;font-weight:800;color:#4a4034}.wf2l b{font-size:15px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.wf2tgt{font-size:9px;font-weight:700;color:#a99c88;white-space:nowrap}.wf2 .wspark{width:150px;height:26px}.wf3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 2px;justify-items:center}.wf3cell{display:flex;flex-direction:column;align-items:center;gap:2px}.wf3name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px}.wf3tgt{font-size:9px;font-weight:700;color:#a99c88}.opA{display:flex;align-items:center;gap:14px;padding:2px 0 0}.opAdonut{flex:0 0 128px}.opAlegend{flex:1 1 auto;min-width:0}.opArow{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:11.5px;color:#4a4034;font-weight:700}.opArow .opAname{flex:1 1 auto;font-weight:800}.opArow b{font-size:13px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opArow .opApct{font-size:10.5px;color:#8a7f6d;font-weight:800;min-width:38px;text-align:right}.opAline{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0 0;border-top:1px dashed #f0e7d5;margin-top:5px;font-size:11px;color:#4a4034;font-weight:700}.opAline b{font-size:13.5px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opAline b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.opB{display:flex;flex-direction:column;gap:9px;padding:6px 0 2px}.opBrow{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:10px}.opBname{font-size:11.5px;font-weight:800;color:#4a4034}.opBbar{height:10px;border-radius:5px;background:#f2ead9;overflow:hidden}.opBfill{height:100%;border-radius:5px}.opBval{font-size:13.5px;font-weight:800;color:#241c12;text-align:right;font-variant-numeric:tabular-nums}.opBcost{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed #f0e7d5;padding-top:8px;margin-top:2px;font-size:11.5px;font-weight:800;color:#4a4034}.opBcost b{font-size:14px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums}.opBcost b i{font-style:normal;font-size:9px;color:#a99c88;font-weight:800}.row3 .wrow{display:grid;grid-template-columns:1fr 96px auto auto auto;align-items:center;gap:10px;padding:9px 0}.row3 .wspark{width:96px;height:26px;display:block}.row3 .wrow .wval{text-align:right}.row3 .wrow .wtar{min-width:0;text-align:right;white-space:nowrap}.row3>section.card,.row3>div.kpis>section.card{height:100%;box-sizing:border-box}.row3 section.card:has(#timeFloor){display:flex;flex-direction:column}.row3 #timeFloor{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}.row3>#opkpis{display:contents}.row3 #opkpis>*{grid-column:auto !important}.eqcard{align-self:stretch !important;width:100%}.card.kpi .khead{display:flex;align-items:center;gap:6px}.card.kpi .khead .db{margin-left:auto;font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0}.dpan table.dt2{width:100%}.tbl.tblwide th,.tbl.tblwide td{white-space:nowrap;padding:6px 7px !important}.tbl.tblwide thead th{text-align:center !important;font-weight:800 !important;color:#241c12 !important;font-size:10px !important;letter-spacing:.03em;vertical-align:middle;white-space:normal !important;line-height:1.15;border-bottom:1.5px solid #ddd0b4 !important}.gchip{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:6px;margin:1px 3px 1px 0;white-space:nowrap;line-height:1.35}#tkpis .khead,#gkpis .khead{font-size:10.5px !important;font-weight:800 !important;color:#3f3220 !important;letter-spacing:.05em}.tbl.tblwide tbody td{text-align:right !important;font-size:11.5px}.tbl.tblwide tbody td.pname{text-align:left !important;font-weight:700;color:#241c12}.tbl.tblwide tbody td.gcell{text-align:left !important;font-size:9.5px;line-height:1.5;white-space:normal !important}.tbl.tblwide .gchip{font-size:9px;padding:1px 4px;margin:1px 2px 1px 0}.tbl.tblwide td.gcell .gb i{font-style:normal;color:#8a7f6d;font-weight:800;font-size:8.5px;margin-right:2px}.tbl.tblwide td.gcell .gna{color:#a99c88}.tbl.tblwide th:nth-child(2),.tbl.tblwide td:nth-child(2){min-width:62px !important}.tbl.tblwide td.gcell{white-space:normal;min-width:330px}.tbl.tblwide .chip{display:inline-block;margin:1px 2px}.tbl.tblwide td.pname{font-weight:700;color:#241c12}.tbl.tblwide td.r{font-variant-numeric:tabular-nums}</style><style>.row3 section.card:has(.wf4){display:flex;flex-direction:column;min-height:191px}.wf4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 auto;align-items:center;justify-items:center;padding:0}.g4cell{display:flex;flex-direction:column;align-items:center;min-width:0;width:100%}.g4svg{width:100%;max-width:132px;height:auto;display:block}.g4name{font-size:10.5px;font-weight:800;color:#4a4034;margin-top:2px;text-align:center}.g4tgt{font-size:8.5px;font-weight:800;color:#a99c88;margin-top:1px}</style><style>.opBrow{grid-template-columns:150px 1fr 34px 34px !important}.opBpct{font-size:10.5px;font-weight:800;color:#8a7f6d;text-align:right;font-variant-numeric:tabular-nums}</style><style>.erow:nth-of-type(3) .efig,.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.erow:nth-of-type(4) .efig{color:#c0331f}</style><style>.row3 .hd .db{font-size:8px;letter-spacing:.07em;padding:2px 6px;border-radius:6px;vertical-align:0;min-width:72px;text-align:center}</style>
 <script>
 /* Daily detail is drawn only from the verified rows. */
 (function(){
@@ -3817,7 +4349,7 @@ html:not([data-live="on"]) #v-tl,html:not([data-live="on"]) #v-agent,
 html:not([data-level-live="on"]) #v-am,html:not([data-level-live="on"]) #v-tl,
 html:not([data-level-live="on"]) #v-agent{visibility:hidden !important}
 html:not([data-live="on"]) #pkpis .kval,html:not([data-live="on"]) #pkpis .kfoot,
-html:not([data-live="on"]) #akpis .kval,html:not([data-live="on"]) #tkpis .kval,
+html:not([data-live="on"]) #tkpis .kval,html:not([data-live="on"]) #tkpis .kval,
 html:not([data-live="on"]) #gkpis .kval,html:not([data-live="on"]) .efig,
 html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
 </style></body></html>
