@@ -87,6 +87,18 @@ function figDiff(a, b, path) {
   return (path || '(root)') + ': same keys, different order';
 }
 
+/* the same figure to six decimals: the two sources sum the same rows in a
+   different order, so the last digit of a percentage can move without the figure
+   moving at all */
+function sameFigures(a, b) {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-6;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Array.from(new Set(Object.keys(a).concat(Object.keys(b))));
+  return keys.every((k) => sameFigures(a[k], b[k]));
+}
+
 async function launch() {
   const attempts = [
     { channel: 'chrome' },
@@ -356,17 +368,17 @@ function mutateBroken(body) {
   const ref = results.find((r) => r.name === 'summary') || results[0];
   for (const r of results) {
     if (r.name === 'base') continue;
-    if (!same(ref.amFigures, r.amFigures)) problems.push('AM figures differ (' + r.name + '): ' + figDiff(ref.amFigures, r.amFigures));
+    if (!sameFigures(ref.amFigures, r.amFigures)) problems.push('AM figures differ (' + r.name + '): ' + figDiff(ref.amFigures, r.amFigures));
     const checks = [
       ['project figures', base.project.dataHash === r.project.dataHash],
       ['project after the per-agent tabs', base.projectAfterTabs.dataHash === r.projectAfterTabs.dataHash],
       ['one day selected', base.days.one.dataHash === r.days.one.dataHash],
       ['two non-consecutive days', base.days.two.dataHash === r.days.two.dataHash],
       ['project text', base.project.hash === r.project.hash],
-      ['AM tab figures', same(ref.amFigures, r.amFigures)],
-      ['AM tab figures, one day selected', same(ref.oneAmFigures, r.oneAmFigures)],
-      ['AM tab figures, two non-consecutive days', same(ref.twoAmFigures, r.twoAmFigures)],
-      ['AM tab figures after clearing the days', same(ref.afterAmFigures, r.afterAmFigures)],
+      ['AM tab figures', sameFigures(ref.amFigures, r.amFigures)],
+      ['AM tab figures, one day selected', sameFigures(ref.oneAmFigures, r.oneAmFigures)],
+      ['AM tab figures, two non-consecutive days', sameFigures(ref.twoAmFigures, r.twoAmFigures)],
+      ['AM tab figures after clearing the days', sameFigures(ref.afterAmFigures, r.afterAmFigures)],
       ['AM totals reconcile with the Project tab', rec(r.amFigures)],
       ['AM totals reconcile, one day selected', rec(r.oneAmFigures)],
       ['AM totals reconcile, two non-consecutive days', rec(r.twoAmFigures)],
