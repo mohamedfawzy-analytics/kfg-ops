@@ -113,6 +113,9 @@ async function openTab(page, kind) {
   if (kind !== 'project') {
     await page.waitForFunction(() => document.documentElement.getAttribute('data-level-live') === 'on', null, { timeout: 120000 }).catch(() => {});
   }
+  if (kind === 'am') {
+    await page.waitForFunction(() => window.__kfgAmReady === true, null, { timeout: 30000 }).catch(() => {});
+  }
   await page.waitForTimeout(kind === 'project' ? 600 : 1200);
 }
 
