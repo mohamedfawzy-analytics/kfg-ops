@@ -769,7 +769,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       </div>
       <div>
         <div class="wbrhead">
-          <div class="wbrtitle">KFG WBR · Dec 2026 · weeks 1-2</div>
+          <div class="wbrtitle">KFG WBR</div>
           <div class="wbrnav">
             <button id="wbrRefresh" type="button" title="Rebuild the deck from KFG_WBR_Data.xlsx">↻ Refresh</button>
             <button id="wbrPrev" type="button">‹ Prev</button>
@@ -1307,6 +1307,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return da + ' ' + ma + ' \u2013 ' + db + ' ' + mb;
   }
   window.kfgSpanLabel = spanLabel;
+  window.kfgMonthOf = monthOf;
 
   function compute(A, W, F, B, AB){
     var d = {};
@@ -1335,7 +1336,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     d.wa_first = waAvgFirst(W);
     d.wa_per_reply = waAvgPerReply(W);
     var ds = W.map(function(r){ return r.metric_date; }).sort();
-    d.wa_span = ds.length ? spanLabel(ds[0], ds[ds.length - 1]) : '';
+    d.wa_span = ds.length ? (Number(ds[0].slice(8)) + '\u2013' + Number(ds[ds.length - 1].slice(8)) + ' ' + monthOf(ds[ds.length - 1])) : '';
     var fq = {};
     for(var i = 0; i < F.length; i++){
       var q = F[i].queue; fq[q] = fq[q] || { p: 0, w: 0 };
@@ -2311,6 +2312,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   /* ---- the tree, straight from the database ---- */
   var agents = [], byId = {}, kids = {}, ams = [], tls = [];
   var metrics = [], workforce = [], brandAht = [], amRows = [], ops = [];
+  /* a name or a login is text from his sheet, never markup: it is escaped
+     wherever it is put inside HTML, and the span around it is added outside */
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; });
+  }
 
   function buildTree(){
     byId = {};
@@ -2545,7 +2551,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(!body) return;
     body.innerHTML = tlsHere.length ? tlsHere.map(function(tl){
       var ids = agentsOf({ tl: tl.id });
-      return '<tr data-tl="' + tl.id + '" style="cursor:pointer">' + personCells(tl.name, ids, scopeNumbers(ids)) + '</tr>';
+      return '<tr data-tl="' + tl.id + '" style="cursor:pointer">' + personCells(esc(tl.name), ids, scopeNumbers(ids)) + '</tr>';
     }).join('') : '<tr><td class="none" colspan="12">No team leaders under this account manager.</td></tr>';
     body.querySelectorAll('tr[data-tl]').forEach(function(tr){
       tr.addEventListener('click', function(){
@@ -2569,7 +2575,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     body.innerHTML = ids.length ? ids.map(function(id){
       var a = byId[id]; if(!a) return '';
       return '<tr data-agent="' + id + '" style="cursor:pointer">'
-        + personCells(a.name + ' <span style="color:#a99c88">' + (a.login_id || '') + '</span>', [id], scopeNumbers([id]))
+        + personCells(esc(a.name) + ' <span style="color:#a99c88">' + esc(a.login_id) + '</span>', [id], scopeNumbers([id]))
         + '</tr>';
     }).join('') : '<tr><td class="none" colspan="12">No agents under this team leader.</td></tr>';
     body.querySelectorAll('tr[data-agent]').forEach(function(tr){
@@ -2593,7 +2599,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     fillKpis(document.getElementById('gkpis'), d);
     var rb = document.getElementById('agentRowBody');
     if(rb){
-      rb.innerHTML = '<tr>' + personCells((a.name || '') + ' <span style="color:#a99c88">' + (a.login_id || '') + '</span>', [id], d) + '</tr>';
+      rb.innerHTML = '<tr>' + personCells(esc(a.name) + ' <span style="color:#a99c88">' + esc(a.login_id) + '</span>', [id], d) + '</tr>';
     }
     var db = document.getElementById('agentDailyBody');
     if(db){
@@ -2622,7 +2628,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var keys = Object.keys(days).sort();
       db.innerHTML = keys.length ? keys.map(function(k){
         var v = days[k];
-        return '<tr><td class="r">' + k.slice(8) + ' Dec</td>'
+        return '<tr><td class="r">' + Number(k.slice(8)) + ' ' + window.kfgMonthOf(k) + '</td>'
           + '<td class="r">' + int(v.ans) + '</td>'
           + '<td class="r">' + (v.calls ? s1(v.talk / v.calls) : '\u2014') + '</td>'
           + '<td class="r">' + (v.sch ? p2(100 * (1 - v.out / v.sch)) : '\u2014') + '</td></tr>';
@@ -2674,7 +2680,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(tlSel && tls.length){
       var keep = tlSel.value;
       tlSel.innerHTML = tls.map(function(t){
-        return '<option value="' + (t.login_id || '') + '">' + t.name + (t.login_id ? ' \u00b7 ' + t.login_id : '') + '</option>';
+        return '<option value="' + esc(t.login_id) + '">' + esc(t.name) + (t.login_id ? ' \u00b7 ' + esc(t.login_id) : '') + '</option>';
       }).join('');
       if(keep){
         for(var i2 = 0; i2 < tlSel.options.length; i2++){
@@ -2685,7 +2691,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(amSel && amRows.length){
       var keepAm = amSel.value;
       amSel.innerHTML = amRows.map(function(m){
-        return '<option value="' + m.id + '">' + (m.name || m.code || m.id) + '</option>';
+        return '<option value="' + m.id + '">' + esc(m.name || m.code || m.id) + '</option>';
       }).join('');
       if(keepAm){
         for(var i3 = 0; i3 < amSel.options.length; i3++){
@@ -2702,7 +2708,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         }).slice(0, 40);
         agentPick.disabled = !list.length;
         agentPick.innerHTML = list.length
-          ? list.map(function(a){ return '<option value="' + a.id + '">' + a.name + ' \u00b7 ' + (a.login_id || '') + '</option>'; }).join('')
+          ? list.map(function(a){ return '<option value="' + a.id + '">' + esc(a.name) + ' \u00b7 ' + esc(a.login_id) + '</option>'; }).join('')
           : '<option value="">No match</option>';
         paintAgent(list.length ? list[0].id : null);
       };
