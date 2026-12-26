@@ -1,0 +1,63 @@
+name: prove-insert
+
+# Manual only, and it never touches his tables: it runs the three batched
+# importers against a copy schema that the project's SQL editor built from the
+# live tables with one day removed. A green run proves the insert path creates
+# the missing day, that the gate passes on what it wrote, and that the sums come
+# out the same - before his first real upload depends on any of it.
+on:
+  workflow_dispatch:
+    inputs:
+      schema:
+        description: 'Copy schema to run against (never public)'
+        required: false
+        default: 'kfg_copy'
+
+concurrency:
+  group: kfg-prove-insert
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    name: Insert path on the copy schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+      KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+      KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+      KFG_PROVE_SCHEMA: ${{ inputs.schema }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      - name: Refuse to run against the live schema
+        run: |
+          set -euo pipefail
+          if [ "$KFG_PROVE_SCHEMA" = "public" ] || [ -z "$KFG_PROVE_SCHEMA" ]; then
+            echo "::error title=Copy schema::this run writes only to a copy schema, never to public"
+            exit 1
+          fi
+          echo "running against $KFG_PROVE_SCHEMA only"
+
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: python pull/fetch_workbook.py /tmp/KFG.xlsx
+
+      - name: Run the three importers against the copy
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: python monitor/prove_insert_copy.py
+
+      - name: Remove the workbook from the runner
+        if: always()
+        run: rm -f /tmp/KFG.xlsx
