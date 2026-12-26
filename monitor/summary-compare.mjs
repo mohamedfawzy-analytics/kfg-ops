@@ -340,6 +340,7 @@ function mutateBroken(body) {
   const ref = results.find((r) => r.name === 'summary') || results[0];
   for (const r of results) {
     if (r.name === 'base') continue;
+    if (!same(ref.amFigures, r.amFigures)) log('  AM figures differ\n  ref: ' + JSON.stringify(ref.amFigures) + '\n  ' + r.name + ': ' + JSON.stringify(r.amFigures));
     const checks = [
       ['project figures', base.project.dataHash === r.project.dataHash],
       ['project after the per-agent tabs', base.projectAfterTabs.dataHash === r.projectAfterTabs.dataHash],
