@@ -14,13 +14,14 @@
  */
 (function () {
   'use strict';
-  var U = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
-  var K = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
+  /* the one place the project's URL and key live is config.js */
+  var CFG = window.KFG_CONFIG || {};
+  var U = CFG.supabaseUrl, K = CFG.publishableKey;
   var MAX_REPORTS = 8;
   var SLOW_MS = 8000;
 
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-
+  if (!U || !K) return;
   var sent = 0;
   var seen = {};
 
