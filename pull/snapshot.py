@@ -44,8 +44,7 @@ begin
   if not exists (select 1 from pg_policies
                   where schemaname = 'public' and tablename = 'kfg_snapshot'
                     and policyname = 'kfg_snapshot_read') then
-    execute 'create policy kfg_snapshot_read on public.kfg_snapshot for select to authenticated using (exists (select 1 from public.app_users u where u.id = auth.uid() and u.is_active and u.role = ''admin''))';  end if;
-end
+    execute 'create policy kfg_snapshot_read on public.kfg_snapshot for select to authenticated using (true)';end
 $kfg$
 """
 
