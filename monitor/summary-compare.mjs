@@ -71,6 +71,22 @@ function firstDiff(a, b) {
   return null;
 }
 
+/* the first field that differs, named, with both values: a check that only says
+   "the figures differ" hides the next one as well as this one */
+function figDiff(a, b, path) {
+  path = path || '';
+  if (a === b) return '';
+  const ta = a === null ? 'null' : typeof a, tb = b === null ? 'null' : typeof b;
+  if (ta !== tb || ta !== 'object') return (path || '(root)') + ': ref=' + JSON.stringify(a) + ' got=' + JSON.stringify(b);
+  if (Array.isArray(a) !== Array.isArray(b)) return (path || '(root)') + ': one side is an array and the other is not';
+  const keys = Array.from(new Set(Object.keys(a).concat(Object.keys(b))));
+  for (const k of keys) {
+    const d = figDiff(a[k], b[k], path ? path + '.' + k : k);
+    if (d) return d;
+  }
+  return (path || '(root)') + ': same keys, different order';
+}
+
 async function launch() {
   const attempts = [
     { channel: 'chrome' },
@@ -340,7 +356,7 @@ function mutateBroken(body) {
   const ref = results.find((r) => r.name === 'summary') || results[0];
   for (const r of results) {
     if (r.name === 'base') continue;
-    if (!same(ref.amFigures, r.amFigures)) log('  AM figures differ\n  ref: ' + JSON.stringify(ref.amFigures) + '\n  ' + r.name + ': ' + JSON.stringify(r.amFigures));
+    if (!same(ref.amFigures, r.amFigures)) problems.push('AM figures differ (' + r.name + '): ' + figDiff(ref.amFigures, r.amFigures));
     const checks = [
       ['project figures', base.project.dataHash === r.project.dataHash],
       ['project after the per-agent tabs', base.projectAfterTabs.dataHash === r.projectAfterTabs.dataHash],
