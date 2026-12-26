@@ -3063,7 +3063,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var sel = daysOn(), to = window.__KFG_DATA_TO;
     var hint = document.getElementById('amHint');
     if(hint) hint.textContent = (sel ? 'Selected days' : 'All days')
-      + (to ? ' \u00b7 data to ' + dnum(String(to)) + ' ' + dmon(String(to)) : '');
+      + (to ? ' \u00b7 data to ' + Number(String(to).slice(8)) + ' ' + window.kfgMonthOf(String(to)) : '');
     var lead = document.getElementById('amLead');
     if(lead) lead.innerHTML = (A && B) ? amLeadLine(A, B, mets)
       + (figs.length > 2 ? ' <em>\u00b7 the Ahead row compares the first two</em>' : '') : '';
