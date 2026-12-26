@@ -769,7 +769,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       </div>
       <div>
         <div class="wbrhead">
-          <div class="wbrtitle">KFG WBR · Dec 2026 · weeks 1-2</div>
+          <div class="wbrtitle">KFG WBR</div>
           <div class="wbrnav">
             <button id="wbrRefresh" type="button" title="Rebuild the deck from KFG_WBR_Data.xlsx">↻ Refresh</button>
             <button id="wbrPrev" type="button">‹ Prev</button>
@@ -816,11 +816,12 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   });
 })();
 </script>
+<script src="config.js?v=dbd13022"></script>
 <script>
 /* Live dashboard figures are drawn only from verified Supabase reads. */
 (function(){
-  var U = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
-  var K = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
+  var cfg = window.KFG_CONFIG || {};
+  var U = cfg.supabaseUrl, K = cfg.publishableKey;
   var http = location.protocol === 'http:' || location.protocol === 'https:';
   if(!http){ document.getElementById('banner').style.display = ''; document.getElementById('bannerText').textContent = 'Dashboard not live. Open the signed-in website for current figures.'; document.getElementById('kfgBoot').className = 'gone'; return; }
   var S = null;
@@ -1291,20 +1292,41 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return out;
   }
 
+  /* a date range as he writes it: "1–22 Dec", "28 Dec – 3 Jan". The month is
+     read from the dates, never typed in, so the January workbook says Jan. */
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function monthOf(iso){
+    var m = Number(String(iso).slice(5, 7));
+    return MONTHS[m - 1] || '';
+  }
+  function spanLabel(a, b){
+    var da = Number(String(a).slice(8)), db = Number(String(b).slice(8));
+    var ma = monthOf(a), mb = monthOf(b);
+    if(a === b) return da + ' ' + ma;
+    if(ma === mb) return da + '\u2013' + db + ' ' + ma;
+    return da + ' ' + ma + ' \u2013 ' + db + ' ' + mb;
+  }
+  window.kfgSpanLabel = spanLabel;
+  window.kfgMonthOf = monthOf;
+
   function compute(A, W, F, B, AB){
     var d = {};
     d.offered = sum(A, function(r){ return num(r.calls_offered); });
     d.answered = sum(A, function(r){ return num(r.calls_answered); });
     var talk = sum(A, function(r){ return num(r.aht_talk_sec); });
     var calls = sum(A, function(r){ return num(r.aht_calls); });
-    d.aht = +(talk / (calls || 1)).toFixed(2);
+    /* no calls is no AHT: a dash, never 0.0s - the AM, TL and Agent tabs
+       already return null here */
+    d.aht = calls > 0 ? +(talk / calls).toFixed(2) : null;
     d.short = sum(A, function(r){ return num((r.extra || {}).short_calls); });
     var hold = sum(A, function(r){ return num(r.hold_time_sec); });
     /* his HOLD %: Hold Time over Active Time, both from the HOLD tab. Logged In
        Time is not the denominator - that reads 0.13% where he reads 0.74%. */
     var act = sum(A, function(r){ return num((r.extra || {}).active_time_sec); });
     var log = sum(A, function(r){ return num(r.logged_in_sec); });
-    d.hold_pct = +(hold / (act || log || 1) * 100).toFixed(2);
+    /* active time only: logged-in time is not the denominator, so falling back
+       to it prints a number he reads as wrong with nothing marking it */
+    d.hold_pct = act > 0 ? +(hold / act * 100).toFixed(2) : null;
     d.talk_total = sum(A, function(r){ return num(r.talk_time_sec) + num(r.dn_talk_sec); });
     d.idle = sum(A, function(r){ return num(r.idle_sec); });
     d.logged = log;
@@ -1314,7 +1336,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     d.wa_first = waAvgFirst(W);
     d.wa_per_reply = waAvgPerReply(W);
     var ds = W.map(function(r){ return r.metric_date; }).sort();
-    d.wa_span = ds.length ? (Number(ds[0].slice(8)) + '\u2013' + Number(ds[ds.length - 1].slice(8)) + ' Dec') : '';
+    d.wa_span = ds.length ? (Number(ds[0].slice(8)) + '\u2013' + Number(ds[ds.length - 1].slice(8)) + ' ' + monthOf(ds[ds.length - 1])) : '';
     var fq = {};
     for(var i = 0; i < F.length; i++){
       var q = F[i].queue; fq[q] = fq[q] || { p: 0, w: 0 };
@@ -1347,11 +1369,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   function computeWorkforce(W){
     if(!W.length) return null;
-    var st = 0, out = 0, sch = 0, conf = 0, abs = 0, n = 0, shift = 0;
+    var st = 0, out = 0, sch = 0, abs = 0, n = 0, shift = 0;
     for(var i = 0; i < W.length; i++){
       var r = W[i];
       st += num(r.staff_time); out += num(r.out_of_adherence); sch += num(r.scheduled);
-      conf += num(r.conformance) * num(r.scheduled); abs += num(r.abs_flag); n++;
+      abs += num(r.abs_flag); n++;
       /* his absence rate: ABS rows over ABS rows plus shift rows */
       if(!num(r.abs_flag)) shift++;
     }
@@ -1420,13 +1442,13 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function apply(d){
     put(kpiCard('offered calls'), int(d.offered));
     put(kpiCard('answered'), int(d.answered), d.offered ? (d.answered / d.offered * 100).toFixed(1) + '% of offered' : '');
-    put(kpiCard('aht'), big(s1(d.aht), d.aht > thresholds.aht ? BAD : OK), 'Target ' + thresholds.aht + 's');
+    put(kpiCard('aht'), big(d.aht == null ? '\u2014' : s1(d.aht), d.aht == null ? 'var(--ink3)' : (d.aht > thresholds.aht ? BAD : OK)), 'Target ' + thresholds.aht + 's');
     put(kpiCard('short calls'), int(d.short), d.answered ? (d.short / d.answered * 100).toFixed(2) + '% of answered' : '');
-    put(kpiCard('hold'), big(p2(d.hold_pct), d.hold_pct > thresholds.hold ? BAD : OK), 'Target ' + thresholds.hold + '%');
+    put(kpiCard('hold'), big(d.hold_pct == null ? '\u2014' : p2(d.hold_pct), d.hold_pct == null ? 'var(--ink3)' : (d.hold_pct > thresholds.hold ? BAD : OK)), 'Target ' + thresholds.hold + '%');
 
     put(waCard('whatsapp answered'), int(d.wa_answered), 'of ' + int(d.wa_offered) + ' offered');
-    put(waCard('avg responded per reply'), big(s2(d.wa_per_reply), d.wa_per_reply > thresholds.wa_reply ? BAD : OK, 800), 'Target ' + thresholds.wa_reply + 's');
-    put(waCard('avg first respond'), big(s2(d.wa_first), d.wa_first > thresholds.wa_first ? BAD : OK, 800), 'Target ' + thresholds.wa_first + 's');
+    put(waCard('avg responded per reply'), big(d.wa_per_reply == null ? '\u2014' : s2(d.wa_per_reply), d.wa_per_reply == null ? 'var(--ink3)' : (d.wa_per_reply > thresholds.wa_reply ? BAD : OK), 800), 'Target ' + thresholds.wa_reply + 's');
+    put(waCard('avg first respond'), big(d.wa_first == null ? '\u2014' : s2(d.wa_first), d.wa_first == null ? 'var(--ink3)' : (d.wa_first > thresholds.wa_first ? BAD : OK), 800), 'Target ' + thresholds.wa_first + 's');
 
     var qs = document.querySelectorAll('#fte .qcell');
     for(var i = 0; i < qs.length; i++){
@@ -1502,9 +1524,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(name.indexOf('weakest brand') >= 0) fig.textContent = weakest === null ? '\u2014' : weakest + ' ' + p2(d.gca[weakest]);
       else if(name.indexOf('brands at or above') >= 0){
         erows[m].querySelector('.ename').textContent = 'Brands at or above ' + thresholds.gca + '%';
-        fig.textContent = at + ' of 6';
+        fig.textContent = at + ' of ' + Object.keys(d.gca).length;
       }
-      else if(name.indexOf('aht against target') >= 0) fig.textContent = s1(d.aht) + ' vs target ' + thresholds.aht + 's \u00b7 ' + Math.abs(d.aht - thresholds.aht).toFixed(1) + 's ' + (d.aht > thresholds.aht ? 'over' : 'under');
+      else if(name.indexOf('aht against target') >= 0) fig.textContent = d.aht == null ? '\u2014'
+        : (s1(d.aht) + ' vs target ' + thresholds.aht + 's \u00b7 ' + Math.abs(d.aht - thresholds.aht).toFixed(1) + 's ' + (d.aht > thresholds.aht ? 'over' : 'under'));
     }
     /* time on the floor: his definitions */
     var floor = document.querySelectorAll('#timeFloor .brow');
@@ -2247,8 +2270,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 /* level views: AM / TL / Agent, read from the same tables as the project page.
    Every number here is filtered to the people in scope, never invented. */
 (function(){
-  var U = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
-  var K = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
+  var cfg = window.KFG_CONFIG || {};
+  var U = cfg.supabaseUrl, K = cfg.publishableKey;
   var http = location.protocol === 'http:' || location.protocol === 'https:';
   if(!http) return;
   var S = null;
@@ -2289,6 +2312,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   /* ---- the tree, straight from the database ---- */
   var agents = [], byId = {}, kids = {}, ams = [], tls = [];
   var metrics = [], workforce = [], brandAht = [], amRows = [], ops = [];
+  /* a name or a login is text from his sheet, never markup: it is escaped
+     wherever it is put inside HTML, and the span around it is added outside */
+  function esc(v){
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; });
+  }
 
   function buildTree(){
     byId = {};
@@ -2363,12 +2391,12 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       if(!set[o.agent_id]) continue;
       opCases += num(o.cases); opCost += num(o.op_cost);
     }
-    var sch = 0, out = 0, conf = 0, abs = 0, n = 0, staff = 0, shift = 0;
+    var sch = 0, out = 0, abs = 0, n = 0, staff = 0, shift = 0;
     for(var k = 0; k < workforce.length; k++){
       var w = workforce[k];
       if(!set[w.agent_id]) continue;
       sch += num(w.scheduled); out += num(w.out_of_adherence);
-      conf += num(w.conformance) * num(w.scheduled); abs += num(w.abs_flag);
+      abs += num(w.abs_flag);
       /* a row that stands for many rows carries how many, and how many of those
          were not absence rows: the rates below count rows, so an aggregate has to
          bring its own count or the rates would be computed over the wrong base */
@@ -2394,15 +2422,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       shortPct: ans ? 100 * shortCalls / ans : null,
       holdPct: (activeSec || loggedSec) ? 100 * holdSec / (activeSec || loggedSec) : null,
       opCases: opCases, opCost: opCost,
-      gca: (function(){ var g = gcaOf(ids); return g.overall; })(),
       gcaBrands: gcaOf(ids).brands
     };
   }
   /* His column list, one row, every level. The GCA column carries the brand
      chips, so the separate GCA panel that used to sit under the AM and TL
      tables is folded in here instead of being drawn twice. */
-  /* the overall GCA first, then every brand on one line in smaller type, all of
-     them visible without a hover or a click */
+  /* every brand on one line in smaller type, all of them visible without a hover
+     or a click. There is no overall GCA here: his rule is per brand only. */
   function gcaInline(g){
     /* per brand only: his rule, GCA never collapses to one figure */
     var keys = Object.keys(g.brands || {}).sort(function(a, b){ return g.brands[b] - g.brands[a]; });
@@ -2469,27 +2496,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
   }
 
-  function brandAhtOf(ids){
-    var set = {}; for(var i = 0; i < ids.length; i++) set[ids[i]] = 1;
-    var agg = {};
-    for(var j = 0; j < brandAht.length; j++){
-      var r = brandAht[j];
-      if(!set[r.agent_id]) continue;
-      var b = r.brand; agg[b] = agg[b] || { t: 0, c: 0 };
-      agg[b].t += num(r.aht_talk_sec); agg[b].c += num(r.aht_calls);
-    }
-    var out = {};
-    for(var k in agg) if(agg[k].c) out[k] = agg[k].t / agg[k].c;
-    return out;
-  }
-  function chips(obj){
-    var keys = Object.keys(obj).sort(function(a, b){ return obj[a] - obj[b]; });
-    if(!keys.length) return '<span class="chip na">\u2014</span>';
-    return keys.map(function(k){
-      var v = obj[k];
-      return '<span class="chip ' + (v <= window.KFG_TARGET('aht') ? 'ok' : 'bad') + '">' + k + ' ' + v.toFixed(1) + 's</span>';
-    }).join(' ');
-  }
 
   /* ---- GCA per person: order weighted, from agent_gca ---- */
   function gcaOf(ids){
@@ -2524,39 +2530,20 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var b = agg[r.brand] || (agg[r.brand] = { o: 0, s: 0 });
       b.o += num(r.orders); b.s += num(r.sales);
     }
-    var out = {}, wsum = 0, ssum = 0;
+    var out = {}, wsum = 0;
     for(var k in agg){
       var a = agg[k], tv = tgt[k];
       if(!a.o || !tv || !tv.n) continue;
       var pct = (a.s / a.o) / (tv.s / tv.n) * 100;
       out[k] = pct;
-      wsum += a.o; ssum += a.o * pct;
+      wsum += a.o;
     }
-    return { brands: out, overall: wsum ? ssum / wsum : null, orders: wsum };
+    return { brands: out, orders: wsum };
   }
   /* one brand, one wording everywhere: the data key stays APB, the page says
      APB & IHOP exactly as his sheet does */
   var BRAND_NAME = {'APB': 'APB & IHOP', 'KB&FF': 'KB & FF'};
   function brandName(k){ return BRAND_NAME[k] || k; }
-  function gcaChips(obj){
-    var keys = Object.keys(obj).sort(function(a, b){ return obj[b] - obj[a]; });
-    if(!keys.length) return '<span class="chip na">not attributed</span>';
-    return keys.map(function(k){
-      var v = obj[k];
-      return '<span class="chip ' + (v >= window.KFG_TARGET('gca') ? 'ok' : 'bad') + '">' + brandName(k) + ' ' + v.toFixed(2) + '%</span>';
-    }).join(' ');
-  }
-  function gcaPanel(elId, ids){
-    var el = document.getElementById(elId);
-    if(!el) return;
-    var g = gcaOf(ids);
-    if(!Object.keys(g.brands).length){
-      var card = el.closest ? el.closest('.card') : null;
-      if(card) card.parentNode.removeChild(card);
-      return;
-    }
-    el.innerHTML = '<div class="chips" style="padding:4px 0 2px">' + gcaChips(g.brands) + '</div>';
-  }
 
   function tlRows(amId){
     var tlsHere = agents.filter(function(a){ return a.account_manager_id === amId && (kids[a.id] || []).length > 0; });
@@ -2564,7 +2551,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(!body) return;
     body.innerHTML = tlsHere.length ? tlsHere.map(function(tl){
       var ids = agentsOf({ tl: tl.id });
-      return '<tr data-tl="' + tl.id + '" style="cursor:pointer">' + personCells(tl.name, ids, scopeNumbers(ids)) + '</tr>';
+      return '<tr data-tl="' + tl.id + '" style="cursor:pointer">' + personCells(esc(tl.name), ids, scopeNumbers(ids)) + '</tr>';
     }).join('') : '<tr><td class="none" colspan="12">No team leaders under this account manager.</td></tr>';
     body.querySelectorAll('tr[data-tl]').forEach(function(tr){
       tr.addEventListener('click', function(){
@@ -2588,7 +2575,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     body.innerHTML = ids.length ? ids.map(function(id){
       var a = byId[id]; if(!a) return '';
       return '<tr data-agent="' + id + '" style="cursor:pointer">'
-        + personCells(a.name + ' <span style="color:#a99c88">' + (a.login_id || '') + '</span>', [id], scopeNumbers([id]))
+        + personCells(esc(a.name) + ' <span style="color:#a99c88">' + esc(a.login_id) + '</span>', [id], scopeNumbers([id]))
         + '</tr>';
     }).join('') : '<tr><td class="none" colspan="12">No agents under this team leader.</td></tr>';
     body.querySelectorAll('tr[data-agent]').forEach(function(tr){
@@ -2612,7 +2599,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     fillKpis(document.getElementById('gkpis'), d);
     var rb = document.getElementById('agentRowBody');
     if(rb){
-      rb.innerHTML = '<tr>' + personCells((a.name || '') + ' <span style="color:#a99c88">' + (a.login_id || '') + '</span>', [id], d) + '</tr>';
+      rb.innerHTML = '<tr>' + personCells(esc(a.name) + ' <span style="color:#a99c88">' + esc(a.login_id) + '</span>', [id], d) + '</tr>';
     }
     var db = document.getElementById('agentDailyBody');
     if(db){
@@ -2641,7 +2628,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var keys = Object.keys(days).sort();
       db.innerHTML = keys.length ? keys.map(function(k){
         var v = days[k];
-        return '<tr><td class="r">' + k.slice(8) + ' Dec</td>'
+        return '<tr><td class="r">' + k.slice(8) + ' ' + window.kfgMonthOf(k) + '</td>'
           + '<td class="r">' + int(v.ans) + '</td>'
           + '<td class="r">' + (v.calls ? s1(v.talk / v.calls) : '\u2014') + '</td>'
           + '<td class="r">' + (v.sch ? p2(100 * (1 - v.out / v.sch)) : '\u2014') + '</td></tr>';
@@ -2693,7 +2680,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(tlSel && tls.length){
       var keep = tlSel.value;
       tlSel.innerHTML = tls.map(function(t){
-        return '<option value="' + (t.login_id || '') + '">' + t.name + (t.login_id ? ' \u00b7 ' + t.login_id : '') + '</option>';
+        return '<option value="' + esc(t.login_id) + '">' + esc(t.name) + (t.login_id ? ' \u00b7 ' + esc(t.login_id) : '') + '</option>';
       }).join('');
       if(keep){
         for(var i2 = 0; i2 < tlSel.options.length; i2++){
@@ -2704,7 +2691,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(amSel && amRows.length){
       var keepAm = amSel.value;
       amSel.innerHTML = amRows.map(function(m){
-        return '<option value="' + m.id + '">' + (m.name || m.code || m.id) + '</option>';
+        return '<option value="' + m.id + '">' + esc(m.name || m.code || m.id) + '</option>';
       }).join('');
       if(keepAm){
         for(var i3 = 0; i3 < amSel.options.length; i3++){
@@ -2721,7 +2708,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         }).slice(0, 40);
         agentPick.disabled = !list.length;
         agentPick.innerHTML = list.length
-          ? list.map(function(a){ return '<option value="' + a.id + '">' + a.name + ' \u00b7 ' + (a.login_id || '') + '</option>'; }).join('')
+          ? list.map(function(a){ return '<option value="' + a.id + '">' + esc(a.name) + ' \u00b7 ' + esc(a.login_id) + '</option>'; }).join('')
           : '<option value="">No match</option>';
         paintAgent(list.length ? list[0].id : null);
       };
@@ -2964,8 +2951,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   ];
   var tabsEl = document.getElementById('wbrTabs');
   var railEl = document.getElementById('wbrGroups');
-  var RU = 'https://lwoysbznsqjebkwpwjvb.supabase.co';
-  var RK = 'sb_publishable_Zks0TPoQBCq1EIQFtyBrhw_7QioZEMU';
+  var cfgW = window.KFG_CONFIG || {};
+  var RU = cfgW.supabaseUrl, RK = cfgW.publishableKey;
 
   var CSS = ''
   + '#v-wbr{padding:0 24px}'
@@ -3530,7 +3517,7 @@ window.paintAhtExtra = function(){
   var rng = '';
   if(ex.days && ex.days.length){
     var a = ex.days[0], b = ex.days[ex.days.length - 1];
-    rng = ' \u00b7 ' + Number(a.slice(8)) + (a === b ? '' : '\u2013' + Number(b.slice(8))) + ' Dec';
+    rng = ' \u00b7 ' + window.kfgSpanLabel(a, b);
   }
   var txt = 'AHT CDM ' + f(ex.cdm) + ' \u00b7 AHT OB ' + f(ex.ob) + rng;
   if(el.textContent !== txt) el.textContent = txt;
@@ -3544,9 +3531,8 @@ function liveWf(){
   var by = {};
   for(var i = 0; i < W.length; i++){
     var d = isoOf(W[i]); if(!d) continue;
-    var a = by[d] || (by[d] = {sch: 0, out: 0, conf: 0, abs: 0, n: 0, st: 0, shift: 0});
+    var a = by[d] || (by[d] = {sch: 0, out: 0, abs: 0, n: 0, st: 0, shift: 0});
     a.sch += num(W[i].scheduled); a.out += num(W[i].out_of_adherence);
-    a.conf += num(W[i].conformance) * num(W[i].scheduled);
     a.abs += num(W[i].abs_flag); a.n++; a.st += num(W[i].staff_time);
     if(!num(W[i].abs_flag)) a.shift++;
   }

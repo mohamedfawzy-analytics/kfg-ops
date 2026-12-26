@@ -39,9 +39,9 @@ tab exists but is incomplete or invalid, the pull stops and names the problem.
 
 ## Where the pull comes from
 
-`.github/workflows/pull.yml` runs every ten minutes. It fetches the workbook from
-Drive and then runs one job per table, each with its own timeout, so a slow table
-can only fail itself. Each importer lives in `pull/`:
+`.github/workflows/pull.yml` runs when he asks for it: his Refresh button dispatches
+it, and nothing else does. It fetches the workbook from Drive and then runs one job
+per table, each with its own timeout, so a slow table can only fail itself. Each importer lives in `pull/`:
 
 | Table | Importer | Sheet tab |
 | --- | --- | --- |
