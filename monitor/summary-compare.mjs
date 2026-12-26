@@ -76,6 +76,9 @@ function firstDiff(a, b) {
 function figDiff(a, b, path) {
   path = path || '';
   if (a === b) return '';
+  /* a difference this small is the same figure summed in another order, and
+     reporting it hides the real difference further down the object */
+  if (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6) return '';
   const ta = a === null ? 'null' : typeof a, tb = b === null ? 'null' : typeof b;
   if (ta !== tb || ta !== 'object') return (path || '(root)') + ': ref=' + JSON.stringify(a) + ' got=' + JSON.stringify(b);
   if (Array.isArray(a) !== Array.isArray(b)) return (path || '(root)') + ': one side is an array and the other is not';
