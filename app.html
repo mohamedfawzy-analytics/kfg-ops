@@ -273,7 +273,7 @@ th.sortable:hover{color:var(--ink)}
 th.sortable::after{display:inline-block;margin-left:4px;font-size:8.5px;opacity:.55;content:"\25C6"}
 th[data-sort="asc"]::after{content:"\25B2";opacity:.9}
 th[data-sort="desc"]::after{content:"\25BC";opacity:.9}
-.tfind{min-width:170px;padding:6px 9px;border:1px solid #ded3bd;border-radius:8px;font:inherit;font-size:12px;background:#fffdf8;color:var(--ink)}
+.tfind{min-width:150px;padding:6px 9px;border:1px solid #ded3bd;border-radius:8px;font:inherit;font-size:12px;background:#fffdf8;color:var(--ink)}
 [data-theme="dark"] .tfind{background:#1d1a16;border-color:#3a332a;color:#efe6d6}
 </style>
 </style>
@@ -780,7 +780,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       
     </section></div>
     <div class="card" style="margin-top:13px">
-      <div class="hd"><h3>Agents under you</h3><input id="tlFind" class="tfind" placeholder="Find an agent by name or login" autocomplete="off"><span class="hint"></span></div>
+      <div class="hd"><h3>Agents under you</h3><input id="tlFind" class="tfind" placeholder="Find an agent" autocomplete="off"><span class="hint"></span></div>
       <div class="tscroll"><table class="tbl tblwide"><thead><tr><th class="sortable" data-s="name" style="min-width:150px">Agent</th><th class="sortable r" data-s="answered" style="min-width:78px">Calls answered</th><th class="sortable r" data-s="aht" style="min-width:54px">AHT</th><th style="min-width:330px">GCA by brand</th><th class="sortable r" data-s="absence" style="min-width:64px">Absence count</th><th class="sortable r" data-s="adherence" style="min-width:68px">Adherence</th><th class="sortable r" data-s="conformance" style="min-width:76px">Conformance</th><th class="sortable r" data-s="occ" style="min-width:74px">Occupancy %</th><th class="sortable r" data-s="util" style="min-width:76px">Utilization %</th><th class="sortable r" data-s="opCases" style="min-width:64px">OP Mistakes</th><th class="sortable r" data-s="opCost" style="min-width:86px">OP Mistakes amount</th><th class="sortable r" data-s="shortPct" style="min-width:68px">Short Call %</th><th class="sortable r" data-s="holdPct" style="min-width:58px">HOLD %</th></tr></thead>
       <tbody id="tlAgentsBody"></tbody></table></div>
     </div>
