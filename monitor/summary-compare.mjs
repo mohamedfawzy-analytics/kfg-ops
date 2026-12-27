@@ -93,13 +93,17 @@ function figDiff(a, b, path) {
 /* the same figure to six decimals: the two sources sum the same rows in a
    different order, so the last digit of a percentage can move without the figure
    moving at all */
+function canon(v) {
+  if (v === null || typeof v !== 'object') return typeof v === 'number' ? Number(v.toFixed(6)) : v;
+  if (Array.isArray(v)) return v.map(canon);
+  const out = {};
+  for (const k of Object.keys(v).sort()) out[k] = canon(v[k]);
+  return out;
+}
+/* the same figures: numbers to six decimals and keys in one order, so neither a
+   last-digit difference nor the order of an object can fail a check */
 function sameFigures(a, b) {
-  if (a === b) return true;
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-6;
-  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const keys = Array.from(new Set(Object.keys(a).concat(Object.keys(b))));
-  return keys.every((k) => sameFigures(a[k], b[k]));
+  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 }
 
 async function launch() {
@@ -371,7 +375,7 @@ function mutateBroken(body) {
   const ref = results.find((r) => r.name === 'summary') || results[0];
   for (const r of results) {
     if (r.name === 'base') continue;
-    if (!sameFigures(ref.amFigures, r.amFigures)) problems.push('AM figures differ (' + r.name + '): ' + figDiff(ref.amFigures, r.amFigures));
+    if (!sameFigures(ref.amFigures, r.amFigures)) problems.push('AM figures differ (' + r.name + '): ' + figDiff(ref.amFigures, r.amFigures) + ' | ref=' + JSON.stringify(canon(ref.amFigures)).slice(0, 700) + ' | got=' + JSON.stringify(canon(r.amFigures)).slice(0, 700));
     const checks = [
       ['project figures', base.project.dataHash === r.project.dataHash],
       ['project after the per-agent tabs', base.projectAfterTabs.dataHash === r.projectAfterTabs.dataHash],
