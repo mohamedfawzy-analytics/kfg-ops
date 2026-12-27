@@ -63,7 +63,8 @@ K = {'a': D1, 'b': D2}
 agent = [
     {'d': r[0], 'off': int(r[1]), 'ans': int(r[2]), 'talk': int(r[3]), 'calls': int(r[4]),
      'short': int(r[5]), 'hold': int(r[6]), 'logged': int(r[7]), 'active': int(r[8]),
-     'talk_all': int(r[9]), 'dn': int(r[10]), 'idle': int(r[11]), 'notready': int(r[12])}
+     'talk_all': int(r[9]), 'dn': int(r[10]), 'idle': int(r[11]), 'notready': int(r[12]),
+     'dnc': int(r[13])}
     for r in rows("""
         select metric_date::text,
                coalesce(sum(calls_offered),0)::bigint, coalesce(sum(calls_answered),0)::bigint,
@@ -72,7 +73,8 @@ agent = [
                coalesce(sum(hold_time_sec),0)::bigint, coalesce(sum(logged_in_sec),0)::bigint,
                coalesce(sum((extra->>'active_time_sec')::numeric),0)::bigint,
                coalesce(sum(talk_time_sec),0)::bigint, coalesce(sum(dn_talk_sec),0)::bigint,
-               coalesce(sum(idle_sec),0)::bigint, coalesce(sum(not_ready_sec),0)::bigint
+               coalesce(sum(idle_sec),0)::bigint, coalesce(sum(not_ready_sec),0)::bigint,
+               coalesce(sum((extra->>'dn_calls')::numeric),0)::bigint
           from public.daily_agent_metrics where """ + W + """
          group by 1 order by 1""", **K)]
 
@@ -197,7 +199,8 @@ pa = rows("""
            coalesce(sum(talk_time_sec),0)::bigint, coalesce(sum(dn_talk_sec),0)::bigint,
            coalesce(sum(idle_sec),0)::bigint, coalesce(sum(not_ready_sec),0)::bigint,
            coalesce(sum((extra->>'short_calls')::numeric),0)::bigint,
-           coalesce(sum((extra->>'active_time_sec')::numeric),0)::bigint
+           coalesce(sum((extra->>'active_time_sec')::numeric),0)::bigint,
+           coalesce(sum((extra->>'dn_calls')::numeric),0)::bigint
       from public.daily_agent_metrics where """ + W + """ group by 1""", **K)
 pw = rows("""
     select agent_id::text, coalesce(sum(scheduled),0)::numeric,
@@ -227,7 +230,8 @@ for r in pa:
     q = person(r[0])
     q.update({'of': int(r[1]), 'an': int(r[2]), 'tk': int(r[3]), 'cl': int(r[4]),
               'ho': int(r[5]), 'lg': int(r[6]), 'ta': int(r[7]), 'dn': int(r[8]),
-              'id': int(r[9]), 'nr': int(r[10]), 'sc': int(r[11]), 'ac': int(r[12])})
+              'id': int(r[9]), 'nr': int(r[10]), 'sc': int(r[11]), 'ac': int(r[12]),
+              'dc': int(r[13])})
 for r in pw:
     q = person(r[0])
     q.update({'sch': round(float(r[1]), 2), 'out': round(float(r[2]), 2),

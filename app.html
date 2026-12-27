@@ -1735,7 +1735,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               aht_talk_sec: r.talk, aht_calls: r.calls, hold_time_sec: r.hold,
               logged_in_sec: r.logged, talk_time_sec: r.talk_all, dn_talk_sec: r.dn,
               idle_sec: r.idle, not_ready_sec: r.notready,
-              extra: {short_calls: r.short, active_time_sec: r.active}});
+              extra: {short_calls: r.short, active_time_sec: r.active, dn_calls: r.dnc}});
     });
     (p.wa || []).forEach(function(r){
       W.push({metric_date: r.d, answered: r.ans, assigned: r.off,
@@ -3429,7 +3429,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       A.push({agent_id: q.a, calls_offered: q.of, calls_answered: q.an, aht_talk_sec: q.tk,
               aht_calls: q.cl, hold_time_sec: q.ho, logged_in_sec: q.lg,
               talk_time_sec: q.ta, dn_talk_sec: q.dn, idle_sec: q.id, not_ready_sec: q.nr,
-              extra: {short_calls: q.sc, active_time_sec: q.ac}});
+              extra: {short_calls: q.sc, active_time_sec: q.ac, dn_calls: q.dc}});
       WF.push({agent_id: q.a, scheduled: q.sch, out_of_adherence: q.out,
                conformance: num(q.sch) ? num(q.cf) / num(q.sch) : 0, staff_time: q.st,
                abs_flag: q.ab, n: q.n, shift: q.sh});
