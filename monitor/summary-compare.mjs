@@ -18,6 +18,12 @@
  * with one day selected and with two. The three fallbacks prove that a summary
  * that is absent or does not match the marker leaves the page exactly as it is
  * today. Nothing here writes to the database.
+ *
+ * The AM tab is the one view whose text is not compared: its two rows were
+ * replaced, with the owner's approval, by the account-manager comparison. Its
+ * FIGURES are compared instead, and reconciled against the Project tab's own
+ * totals for the same days - so the redesign cannot move a number, and the two
+ * managers still have to add up to the project.
  */
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -65,6 +71,41 @@ function firstDiff(a, b) {
   return null;
 }
 
+/* the first field that differs, named, with both values: a check that only says
+   "the figures differ" hides the next one as well as this one */
+function figDiff(a, b, path) {
+  path = path || '';
+  if (a === b) return '';
+  /* a difference this small is the same figure summed in another order, and
+     reporting it hides the real difference further down the object */
+  if (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-6) return '';
+  const ta = a === null ? 'null' : typeof a, tb = b === null ? 'null' : typeof b;
+  if (ta !== tb || ta !== 'object') return (path || '(root)') + ': ref=' + JSON.stringify(a) + ' got=' + JSON.stringify(b);
+  if (Array.isArray(a) !== Array.isArray(b)) return (path || '(root)') + ': one side is an array and the other is not';
+  const keys = Array.from(new Set(Object.keys(a).concat(Object.keys(b))));
+  for (const k of keys) {
+    const d = figDiff(a[k], b[k], path ? path + '.' + k : k);
+    if (d) return d;
+  }
+  return (path || '(root)') + ': same keys, different order';
+}
+
+/* the same figure to six decimals: the two sources sum the same rows in a
+   different order, so the last digit of a percentage can move without the figure
+   moving at all */
+function canon(v) {
+  if (v === null || typeof v !== 'object') return typeof v === 'number' ? Number(v.toFixed(6)) : v;
+  if (Array.isArray(v)) return v.map(canon);
+  const out = {};
+  for (const k of Object.keys(v).sort()) out[k] = canon(v[k]);
+  return out;
+}
+/* the same figures: numbers to six decimals and keys in one order, so neither a
+   last-digit difference nor the order of an object can fail a check */
+function sameFigures(a, b) {
+  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+}
+
 async function launch() {
   const attempts = [
     { channel: 'chrome' },
@@ -93,7 +134,10 @@ async function readState(page, kind) {
     levelsStale: window.__kfgLevelsStale === true,
     summary: !!window.__kfgSummary,
   })).catch(() => ({}));
-  return { view: norm(view), hash: sha(norm(view)), data: d, dataHash: sha(stable(d)), flags };
+  /* the AM tab's own figures, as the tab computes them, plus the Project tab's
+     totals beside them: the reconciliation is checked in the browser */
+  const figures = await page.evaluate(() => (window.__kfgAmFigures || null)).catch(() => null);
+  return { view: norm(view), hash: sha(norm(view)), data: d, dataHash: sha(stable(d)), flags, figures };
 }
 
 async function openTab(page, kind) {
@@ -103,6 +147,9 @@ async function openTab(page, kind) {
   }, kind);
   if (kind !== 'project') {
     await page.waitForFunction(() => document.documentElement.getAttribute('data-level-live') === 'on', null, { timeout: 120000 }).catch(() => {});
+  }
+  if (kind === 'am') {
+    await page.waitForFunction(() => window.__kfgAmReady === true, null, { timeout: 30000 }).catch(() => {});
   }
   await page.waitForTimeout(kind === 'project' ? 600 : 1200);
 }
@@ -204,6 +251,7 @@ async function runVariant(browser, variant) {
     await openTab(page, kind);
     const st = await readState(page, kind);
     out.tabs[kind] = { hash: st.hash, view: st.view, flags: st.flags };
+    if (kind === 'am') out.amFigures = st.figures;
     /* what it costs to open one level tab, measured from the moment it is clicked */
     if (kind === 'am') out.openAm = tally();
   }
@@ -219,6 +267,7 @@ async function runVariant(browser, variant) {
   out.days.one = await readState(page, 'project');
   await openTab(page, 'am');
   out.days.oneAm = await readState(page, 'am');
+  out.oneAmFigures = out.days.oneAm.figures;
   const afterDay = tally();
   out.dayPick = { bytes: afterDay.bytes - beforeDay.bytes, requests: afterDay.requests - beforeDay.requests };
   await pickDays(page, [DAY_B]);
@@ -226,9 +275,11 @@ async function runVariant(browser, variant) {
   out.days.two = await readState(page, 'project');
   await openTab(page, 'am');
   out.days.twoAm = await readState(page, 'am');
+  out.twoAmFigures = out.days.twoAm.figures;
   await clearDays(page);
   await openTab(page, 'am');
   out.days.afterAm = await readState(page, 'am');
+  out.afterAmFigures = out.days.afterAm.figures;
 
   const byTable = {};
   for (const r of reqs) {
@@ -300,23 +351,45 @@ function mutateBroken(body) {
     projectDataHash: r.project.dataHash, projectAfterTabsDataHash: r.projectAfterTabs.dataHash,
     dayOneDataHash: r.days.one.dataHash, dayTwoDataHash: r.days.two.dataHash,
     dayOneAmHash: r.days.oneAm.hash, dayTwoAmHash: r.days.twoAm.hash, afterAmHash: r.days.afterAm.hash,
+    amFigures: r.amFigures || null, oneAmFigures: r.oneAmFigures || null,
+    twoAmFigures: r.twoAmFigures || null, afterAmFigures: r.afterAmFigures || null,
+    amReconciles: [rec(r.amFigures), rec(r.oneAmFigures), rec(r.twoAmFigures), rec(r.afterAmFigures)],
     errors: r.errors.slice(0, 5),
   })), checks: [], problems: problems.slice() };
 
+  /* the two managers, pooled, against the Project tab's own totals for the same
+     days: the same arithmetic the page does, so a drift is a real drift */
+  function rec(f) {
+    if (!f || !f.pool || !f.project) return false;
+    const near = (a, b, tol) => (a === null || b === null || a === undefined || b === undefined)
+      ? (a === b) : Math.abs(Number(a) - Number(b)) <= tol;
+    return near(f.pool.aht, f.project.aht, 0.02)
+      && Number(f.pool.cases) === Number(f.project.direct)
+      && near(f.pool.cost, f.project.cost, 0.02)
+      && near(f.pool.abs, f.project.absenteeism, 0.02);
+  }
   /* every variant against base, on every measurement */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /* the redesigned AM tab has no counterpart in base: its figures are compared
+     with the summary variant's, and each one reconciles with the project */
+  const ref = results.find((r) => r.name === 'summary') || results[0];
   for (const r of results) {
     if (r.name === 'base') continue;
+    if (!sameFigures(ref.amFigures, r.amFigures)) problems.push('AM figures differ (' + r.name + '): ' + figDiff(ref.amFigures, r.amFigures) + ' | ref=' + JSON.stringify(canon(ref.amFigures)).slice(0, 700) + ' | got=' + JSON.stringify(canon(r.amFigures)).slice(0, 700));
     const checks = [
       ['project figures', base.project.dataHash === r.project.dataHash],
       ['project after the per-agent tabs', base.projectAfterTabs.dataHash === r.projectAfterTabs.dataHash],
       ['one day selected', base.days.one.dataHash === r.days.one.dataHash],
-      ['one day selected, AM tab', base.days.oneAm.hash === r.days.oneAm.hash],
       ['two non-consecutive days', base.days.two.dataHash === r.days.two.dataHash],
-      ['two non-consecutive days, AM tab', base.days.twoAm.hash === r.days.twoAm.hash],
-      ['AM tab after clearing the days', base.days.afterAm.hash === r.days.afterAm.hash],
       ['project text', base.project.hash === r.project.hash],
-      ['AM tab', base.tabs.am.hash === r.tabs.am.hash],
+      ['AM tab figures', sameFigures(ref.amFigures, r.amFigures)],
+      ['AM tab figures, one day selected', sameFigures(ref.oneAmFigures, r.oneAmFigures)],
+      ['AM tab figures, two non-consecutive days', sameFigures(ref.twoAmFigures, r.twoAmFigures)],
+      ['AM tab figures after clearing the days', sameFigures(ref.afterAmFigures, r.afterAmFigures)],
+      ['AM totals reconcile with the Project tab', rec(r.amFigures)],
+      ['AM totals reconcile, one day selected', rec(r.oneAmFigures)],
+      ['AM totals reconcile, two non-consecutive days', rec(r.twoAmFigures)],
+      ['AM totals reconcile after clearing the days', rec(r.afterAmFigures)],
       ['TL tab', base.tabs.tl.hash === r.tabs.tl.hash],
       ['Agent tab', base.tabs.agent.hash === r.tabs.agent.hash],
     ];
@@ -327,6 +400,8 @@ function mutateBroken(body) {
         if (label === 'project figures') {
           const diff = firstDiff(JSON.stringify(base.project.data), JSON.stringify(r.project.data));
           if (diff) log('  project figures differ at ' + diff.at + '\n   base: ' + diff.a + '\n   ' + r.name + ': ' + diff.b);
+        } else if (label.indexOf('reconcile') >= 0) {
+          log('  ' + label + ': ' + JSON.stringify((r.amFigures && r.amFigures.pool) || null) + ' vs ' + JSON.stringify((r.amFigures && r.amFigures.project) || null));
         } else if (label.indexOf('text') >= 0 || label.indexOf('tab') >= 0) {
           const which = label === 'project text' ? 'project' : (label === 'AM tab' ? 'am' : label === 'TL tab' ? 'tl' : 'agent');
           const diff = firstDiff(base.tabs[which] ? (base.tabs[which].view || '') : '', r.tabs[which].view || '');
