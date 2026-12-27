@@ -264,7 +264,18 @@
   .foot{font-size:8.5px}
   .acctpop{left:8px;right:8px;width:auto}
 }
-<style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}</style>
+<style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}
+/* sort and find: a header sorts its table when it is clicked, and the card above
+   it can narrow the rows to what he types. The arrow is generated content, so no
+   cell text changes and the comparison harness still reads the same table. */
+th.sortable{cursor:pointer;-webkit-user-select:none;user-select:none}
+th.sortable:hover{color:var(--ink)}
+th.sortable::after{display:inline-block;margin-left:4px;font-size:8.5px;opacity:.55;content:"\25C6"}
+th[data-sort="asc"]::after{content:"\25B2";opacity:.9}
+th[data-sort="desc"]::after{content:"\25BC";opacity:.9}
+.tfind{min-width:170px;padding:6px 9px;border:1px solid #ded3bd;border-radius:8px;font:inherit;font-size:12px;background:#fffdf8;color:var(--ink)}
+[data-theme="dark"] .tfind{background:#1d1a16;border-color:#3a332a;color:#efe6d6}
+</style>
 </style>
 <style>/* ---------- phones: single column, nothing wider than the screen ---------- */
 @media (max-width:640px){
@@ -769,8 +780,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       
     </section></div>
     <div class="card" style="margin-top:13px">
-      <div class="hd"><h3>Agents under you</h3><span class="hint"></span></div>
-      <div class="tscroll"><table class="tbl tblwide"><thead><tr><th style="min-width:150px">Agent</th><th class="r" style="min-width:78px">Calls answered</th><th class="r" style="min-width:54px">AHT</th><th style="min-width:330px">GCA by brand</th><th class="r" style="min-width:64px">Absence count</th><th class="r" style="min-width:68px">Adherence</th><th class="r" style="min-width:76px">Conformance</th><th class="r" style="min-width:74px">Occupancy %</th><th class="r" style="min-width:76px">Utilization %</th><th class="r" style="min-width:64px">OP Mistakes</th><th class="r" style="min-width:86px">OP Mistakes amount</th><th class="r" style="min-width:68px">Short Call %</th><th class="r" style="min-width:58px">HOLD %</th></tr></thead>
+      <div class="hd"><h3>Agents under you</h3><input id="tlFind" class="tfind" placeholder="Find an agent by name or login" autocomplete="off"><span class="hint"></span></div>
+      <div class="tscroll"><table class="tbl tblwide"><thead><tr><th class="sortable" data-s="name" style="min-width:150px">Agent</th><th class="sortable r" data-s="answered" style="min-width:78px">Calls answered</th><th class="sortable r" data-s="aht" style="min-width:54px">AHT</th><th style="min-width:330px">GCA by brand</th><th class="sortable r" data-s="absence" style="min-width:64px">Absence count</th><th class="sortable r" data-s="adherence" style="min-width:68px">Adherence</th><th class="sortable r" data-s="conformance" style="min-width:76px">Conformance</th><th class="sortable r" data-s="occ" style="min-width:74px">Occupancy %</th><th class="sortable r" data-s="util" style="min-width:76px">Utilization %</th><th class="sortable r" data-s="opCases" style="min-width:64px">OP Mistakes</th><th class="sortable r" data-s="opCost" style="min-width:86px">OP Mistakes amount</th><th class="sortable r" data-s="shortPct" style="min-width:68px">Short Call %</th><th class="sortable r" data-s="holdPct" style="min-width:58px">HOLD %</th></tr></thead>
       <tbody id="tlAgentsBody"></tbody></table></div>
     </div>
   </section>
@@ -825,7 +836,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     </div>
     <div class="card" style="margin-top:13px">
       <div class="hd"><h3>Your day by day</h3></div>
-      <div class="tscroll"><table class="tbl"><thead><tr><th>Date</th><th class="r">Calls answered</th><th class="r">AHT</th><th class="r">Addh</th></tr></thead>
+      <div class="tscroll"><table class="tbl"><thead><tr><th class="sortable" data-s="day">Date</th><th class="sortable r" data-s="calls">Calls answered</th><th class="sortable r" data-s="aht">AHT</th><th class="sortable r" data-s="adh">Addh</th></tr></thead>
       <tbody id="agentDailyBody"><tr><td class="none" colspan="4">No agent picked yet.</td></tr></tbody></table></div>
     </div>
   </section>
@@ -3202,16 +3213,44 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     };
   }
 
+  /* the agents table sorts on a header and narrows to what he types. Sorting and
+     filtering happen on the rows, never on the figures: every cell is still the
+     same scopeNumbers() answer for that person, so a sort cannot move a number. */
+  var tlSort = { k: null, d: 1 }, tlFind = '';
   function agentRows(tlId){
     var body = document.getElementById('tlAgentsBody');
     if(!body) return;
-    var ids = (kids[tlId] || []);
-    body.innerHTML = ids.length ? ids.map(function(id){
-      var a = byId[id]; if(!a) return '';
-      return '<tr data-agent="' + id + '" style="cursor:pointer">'
-        + personCells(esc(a.name) + ' <span style="color:#a99c88">' + esc(a.login_id) + '</span>', [id], scopeNumbers([id]))
+    var rows = (kids[tlId] || []).map(function(id){
+      var a = byId[id]; if(!a) return null;
+      return { id: id, a: a, d: scopeNumbers([id]) };
+    }).filter(Boolean);
+    var q = (tlFind || '').toLowerCase().trim();
+    if(q) rows = rows.filter(function(r){
+      return (r.a.name || '').toLowerCase().indexOf(q) >= 0 || String(r.a.login_id || '').toLowerCase().indexOf(q) >= 0;
+    });
+    if(tlSort.k){
+      var k = tlSort.k, dir = tlSort.d;
+      rows.sort(function(x, y){
+        if(k === 'name'){
+          var n1 = (x.a.name || '').toLowerCase(), n2 = (y.a.name || '').toLowerCase();
+          return n1 < n2 ? -dir : n1 > n2 ? dir : 0;
+        }
+        var v1 = x.d[k], v2 = y.d[k];
+        /* a dash is not a zero: a row with no figure stays at the bottom both ways */
+        var m1 = v1 === null || v1 === undefined || isNaN(Number(v1));
+        var m2 = v2 === null || v2 === undefined || isNaN(Number(v2));
+        if(m1 && m2) return 0;
+        if(m1) return 1;
+        if(m2) return -1;
+        return (Number(v1) - Number(v2)) * dir;
+      });
+    }
+    body.innerHTML = rows.length ? rows.map(function(r){
+      return '<tr data-agent="' + r.id + '" style="cursor:pointer">'
+        + personCells(esc(r.a.name) + ' <span style="color:#a99c88">' + esc(r.a.login_id) + '</span>', [r.id], r.d)
         + '</tr>';
-    }).join('') : '<tr><td class="none" colspan="12">No agents under this team leader.</td></tr>';
+    }).join('') : '<tr><td class="none" colspan="12">'
+      + (q ? 'No agent matches that.' : 'No agents under this team leader.') + '</td></tr>';
     body.querySelectorAll('tr[data-agent]').forEach(function(tr){
       tr.addEventListener('click', function(){
         var id = tr.getAttribute('data-agent');
@@ -3224,6 +3263,53 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         paintAgent(id);
       });
     });
+  }
+  /* the agent's days, in the order he asks for: the date runs oldest first as it
+     always did, and any other column starts high to low */
+  var daySort = { k: null, d: 1 }, dayView = null;
+  function renderDays(){
+    var db = document.getElementById('agentDailyBody');
+    if(!db || !dayView) return;
+    var keys = Object.keys(dayView).sort();
+    if(daySort.k){
+      var k = daySort.k, dir = daySort.d;
+      keys.sort(function(a, b){
+        var x = dayView[a], y = dayView[b];
+        if(k === 'day') return a < b ? -dir : a > b ? dir : 0;
+        var v = function(o){ return k === 'calls' ? o.ans : k === 'aht' ? (o.calls ? o.talk / o.calls : null) : (o.sch ? 100 * (1 - o.out / o.sch) : null); };
+        var v1 = v(x), v2 = v(y);
+        var m1 = v1 === null || v1 === undefined || isNaN(Number(v1));
+        var m2 = v2 === null || v2 === undefined || isNaN(Number(v2));
+        if(m1 && m2) return 0;
+        if(m1) return 1;
+        if(m2) return -1;
+        return (Number(v1) - Number(v2)) * dir;
+      });
+    }
+    db.innerHTML = keys.length ? keys.map(function(k){
+      var v = dayView[k];
+      return '<tr><td class="r">' + k.slice(8) + ' ' + window.kfgMonthOf(k) + '</td>'
+        + '<td class="r">' + int(v.ans) + '</td>'
+        + '<td class="r">' + (v.calls ? s1(v.talk / v.calls) : '\u2014') + '</td>'
+        + '<td class="r">' + (v.sch ? p2(100 * (1 - v.out / v.sch)) : '\u2014') + '</td></tr>';
+    }).join('') : '<tr><td class="none" colspan="4">No daily rows for this agent.</td></tr>';
+  }
+  /* one click sorts, a second click turns it round; the arrow is generated
+     content on the header, so the table's text is exactly what it was */
+  function wireSort(scope, pick){
+    if(!scope) return;
+    var ths = scope.querySelectorAll('th.sortable');
+    for(var i = 0; i < ths.length; i++){
+      (function(th){
+        th.addEventListener('click', function(){
+          var dir = pick(th.getAttribute('data-s'));
+          var table = th.closest('table');
+          var all = table ? table.querySelectorAll('th.sortable') : [];
+          for(var j = 0; j < all.length; j++) all[j].removeAttribute('data-sort');
+          th.setAttribute('data-sort', dir);
+        });
+      })(ths[i]);
+    }
   }
   function paintAgent(id){
     if(!id) return;
@@ -3259,14 +3345,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         var t2 = days[w.metric_date] || (days[w.metric_date] = { ans: 0, talk: 0, calls: 0, sch: 0, out: 0 });
         t2.sch += num(w.scheduled); t2.out += num(w.out_of_adherence);
       }
-      var keys = Object.keys(days).sort();
-      db.innerHTML = keys.length ? keys.map(function(k){
-        var v = days[k];
-        return '<tr><td class="r">' + k.slice(8) + ' ' + window.kfgMonthOf(k) + '</td>'
-          + '<td class="r">' + int(v.ans) + '</td>'
-          + '<td class="r">' + (v.calls ? s1(v.talk / v.calls) : '\u2014') + '</td>'
-          + '<td class="r">' + (v.sch ? p2(100 * (1 - v.out / v.sch)) : '\u2014') + '</td></tr>';
-      }).join('') : '<tr><td class="none" colspan="4">No daily rows for this agent.</td></tr>';
+      dayView = days;
+      renderDays();
     }
   }
 
@@ -3317,6 +3397,21 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       }
     }
     if(tlSel) tlSel.addEventListener('change', paintTl);
+    var find = document.getElementById('tlFind');
+    if(find){
+      find.addEventListener('input', function(){ tlFind = find.value; paintTl(); });
+      find.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ find.value = ''; tlFind = ''; paintTl(); } });
+    }
+    wireSort(document.getElementById('v-tl'), function(k){
+      if(tlSort.k === k) tlSort.d = -tlSort.d; else { tlSort.k = k; tlSort.d = 1; }
+      paintTl();
+      return tlSort.d === 1 ? 'asc' : 'desc';
+    });
+    wireSort(document.getElementById('v-agent'), function(k){
+      if(daySort.k === k) daySort.d = -daySort.d; else { daySort.k = k; daySort.d = 1; }
+      renderDays();
+      return daySort.d === 1 ? 'asc' : 'desc';
+    });
     if(search && agentPick){
       var render = function(){
         var q = (search.value || '').toLowerCase().trim();
