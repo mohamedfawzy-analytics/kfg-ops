@@ -813,15 +813,10 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       [data-theme="dark"] #v-tl .tlobtot{color:#FFFFFF}
       [data-theme="dark"] #v-tl .tlobchip{background:#1A212B;border-color:#232B36;color:#E8ECF2}
       [data-theme="dark"] #v-tl .tlobchip b{color:#FFFFFF}
-      #v-tl .amtbl tbody tr.tlqbest td{border-bottom:0;padding:9px 10px 2px;font-size:11.5px;line-height:1.6;color:#5d554b;white-space:nowrap;vertical-align:top}
-      #v-tl .amtbl tbody tr.tlqbest td:first-child{padding-left:0}
-      #v-tl .amtbl tbody tr.tlqbest td.amlab{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a99c88}
       #v-tl #tlCBlocks .amcard + .amcard{margin-top:14px}
       @media (max-width:900px){ #v-tl .amcharts{grid-template-columns:minmax(0,1fr)} }
       [data-theme="dark"] #v-tl .tlqhd2 .tlqnm{color:#FFFFFF}
       [data-theme="dark"] #v-tl .tlqhd2 .tlqct{color:#9aa5b4}
-      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td{color:#E8ECF2}
-      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td.amlab{color:#9aa5b4}
       [data-theme="dark"] #v-tl .amlead{color:#E8ECF2}
       [data-theme="dark"] #v-tl .amlead em{color:#9aa5b4}
       [data-theme="dark"] #v-tl .amtbl th{color:#E8ECF2;border-color:#2A3340}
@@ -3715,51 +3710,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     });
     return { order: order, groups: groups, tot: tot };
   }
-  function tlQBest(g){
-    function pick(key, dir, need){
-      var b = null;
-      g.forEach(function(f){
-        if(need && !(num(f[need]) > 0)) return;
-        var v = f[key];
-        if(v === null || v === undefined || isNaN(Number(v))) return;
-        v = Number(v);
-        if(b === null || (dir === 'low' ? v < b.v : v > b.v)) b = { f: f, v: v };
-      });
-      return b;
-    }
-    function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
-    var bits = [];
-    g.forEach(function(f){ Object.keys(f.brands || {}).forEach(function(k){ bits.push(k); }); });
-    var brandBits = [];
-    bits.filter(function(k, i){ return bits.indexOf(k) === i; }).sort().forEach(function(k){
-      var b2 = null;
-      g.forEach(function(f){ var v = (f.brands || {})[k]; if(v === undefined || v === null) return; v = Number(v); if(b2 === null || v > b2.v) b2 = { f: f, v: v }; });
-      if(b2) brandBits.push('<b>' + esc(brandName(k)) + '</b> ' + esc(amShort(b2.f.name)) + ' ' + p2(b2.v));
-    });
-    return '<tr class="tlqbest"><td class="amlab">Best</td>'
-      + '<td class="r">' + cell(pick('callsIn', 'high', null), int) + '</td>'
-      + '<td class="r">' + cell(pick('ahtIn', 'low', 'callsIn'), s1) + '</td>'
-      + '<td class="amgcell" style="white-space:normal">' + (brandBits.join(' \u00b7 ') || amDash()) + '</td>'
-      + '<td class="r">' + cell(pick('abs', 'low', null), p2) + '</td>'
-      + '<td class="r">' + cell(pick('cases', 'low', null), int) + '</td></tr>';
-  }
-  function tlQWaBest(g){
-    function pick(key, dir, need){
-      var b = null;
-      g.forEach(function(f){
-        if(need && !(num(f[need]) > 0)) return;
-        var v = f[key];
-        if(v === null || v === undefined || isNaN(Number(v))) return;
-        v = Number(v);
-        if(b === null || (dir === 'low' ? v < b.v : v > b.v)) b = { f: f, v: v };
-      });
-      return b;
-    }
-    function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
-    return '<tr class="tlqbest"><td class="amlab">Best</td>'
-      + '<td class="r">' + cell(pick('waReply', 'low', 'waAnswered'), ws2) + '</td>'
-      + '<td class="r">' + cell(pick('waFirst', 'low', 'waAnswered'), ws2) + '</td></tr>';
-  }
   function tlQCdmRow(f){
     var t = window.KFG_TARGET;
     var key = f.id + '|' + f.q;
@@ -3790,25 +3740,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       }).join('') + '</tbody></table></td></tr>';
     }
     return out;
-  }
-  function tlQCdmBest(g){
-    function pick(key, dir, need){
-      var b = null;
-      g.forEach(function(f){
-        if(need && !(num(f[need]) > 0)) return;
-        var v = f[key];
-        if(v === null || v === undefined || isNaN(Number(v))) return;
-        v = Number(v);
-        if(b === null || (dir === 'low' ? v < b.v : v > b.v)) b = { f: f, v: v };
-      });
-      return b;
-    }
-    function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
-    return '<tr class="tlqbest"><td class="amlab">Best</td>'
-      + '<td class="r">' + cell(pick('ahtIn', 'low', 'callsIn'), s1) + '</td>'
-      + '<td class="r">' + cell(pick('abs', 'low', null), p2) + '</td>'
-      + '<td class="r">' + cell(pick('adherence', 'high', null), p2) + '</td>'
-      + '<td class="r">' + cell(pick('conformance', 'high', null), p2) + '</td></tr>';
   }
   function tlQRow(f){
     var t = window.KFG_TARGET;
@@ -3871,7 +3802,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         ? '<colgroup><col class="amn"><col class="ama"><col class="ams"><col class="amm"><col class="amm"></colgroup>'
         : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="amg"><col class="ams"><col class="amm"></colgroup>';
     return '<div class="card amcard">' + head + '<table class="amtbl">' + colgroup + thead + '<tbody>'
-      + g.map(cdm ? tlQCdmRow : tlQRow).join('') + (wa ? tlQWaBest(g) : cdm ? tlQCdmBest(g) : tlQBest(g)) + '</tbody></table>'
+      + g.map(cdm ? tlQCdmRow : tlQRow).join('') + '</tbody></table>'
       + (isObQ(q) ? tlObFoot() : '') + '</div>';
   }
   /* a team leader's own calls belong to no queue: he is not one of his agents */
@@ -3897,7 +3828,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var lead = document.getElementById('tlCLead');
     if(lead) lead.innerHTML = figs.length
       ? 'One block per queue. A team leader appears in every queue he has agents in, and his row in a block is those agents only. '
-        + 'The queue with the most work comes first, and each block marks its own best.'
+        + 'The queue with the most work comes first.'
       : 'No team leader has people in these days.';
     obPublish();
     var host = document.getElementById('tlCBlocks');
