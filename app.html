@@ -806,7 +806,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       #v-tl .tlobfoot{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px}
       #v-tl .tlobhd{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a99c88;margin:0 0 6px}
       #v-tl .tlobtot{font-size:20px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums;line-height:1.2}
-      #v-tl .tlobtot i{font-style:normal;font-size:10.5px;font-weight:700;color:#a99c88;margin:0 8px 0 4px}
+      #v-tl .tlobtot i{font-style:normal;font-size:10.5px;font-weight:700;color:#a99c88;margin:0 5px}
       #v-tl .tlobchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
       #v-tl .tlobchip{font-size:11px;font-weight:700;color:#5d554b;background:#fff;border:1px solid var(--line2);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
       #v-tl .tlobchip b{font-weight:800;color:#241c12;margin-right:4px}
@@ -3635,7 +3635,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return '<div class="tlobfoot" id="tlObCard" data-ob-total="' + s.orders + '|' + Number(s.amount).toFixed(3) + '">'
       + '<div class="tlobhd">Outbound sales \u00b7 ' + esc(obSpan())
       + ' \u00b7 Call Center (Default) \u00b7 Closed orders \u00b7 Force Closed out</div>'
-      + '<div class="tlobtot">' + int(s.orders) + '<i>orders</i>\u00b7' + money3(s.amount) + '<i>KWD</i></div>'
+      + '<div class="tlobtot">' + int(s.orders) + '<i>orders</i>\u00b7 ' + money3(s.amount) + '<i>KWD</i></div>'
       + '<div class="tlobchips">' + chips + '</div></div>';
   }
   /* his AHT for outbound: DN talk time over DN calls, the division the Project tab
