@@ -261,6 +261,50 @@ roster = [{'i': r[0], 'n': r[1] or '', 'l': r[2] or '',
 managers_list = [{'i': r[0], 'n': r[1] or '', 'c': r[2] or ''}
                  for r in rows("""select id::text, name, code from public.account_managers""")]
 
+# ---- which queue each person works ----------------------------------------------
+# His Master Sheet carries one Queue column, and the roster in the database has no
+# queue field: the pull's database user cannot add one, and a schema change on a live
+# table is not something a nightly read should need. So the queue travels in the same
+# per-agent summary the level tabs already read, login -> queue exactly as the sheet
+# spells it. The page groups team leaders by it, and it follows the sheet on every
+# pull like every other figure.
+#
+# Only people who report to a team leader carry a queue. The sheet also fills that
+# column for some leaders, QA and TR staff with a language or role word instead of a
+# queue, and those rows are not queue members: counting them would invent queues
+# nobody works. They are counted in the log, never dropped silently.
+agent_logins = set(str(r['l']).strip() for r in roster if r['t'])
+queue_map = {}
+not_a_member = 0
+try:
+    import openpyxl
+    xlq = os.environ.get('KFG_XL') or '/tmp/KFG.xlsx'
+    if not os.path.exists(xlq):
+        print('page summary: the workbook is not at %s, so no queue map was written' % xlq)
+    else:
+        wbq = openpyxl.load_workbook(xlq, data_only=True, read_only=True)
+        if 'Master Sheet' not in wbq.sheetnames:
+            print('page summary: the workbook has no Master Sheet, so no queue map was written')
+        else:
+            for r in wbq['Master Sheet'].iter_rows(min_row=2, values_only=True):
+                if not r or r[0] is None:
+                    continue
+                login = r[1] if len(r) > 1 and r[1] is not None else r[0]
+                login = str(int(login)) if isinstance(login, (int, float)) else str(login).strip()
+                q = '' if len(r) < 9 or r[8] is None else str(r[8]).strip()
+                if not login or not q:
+                    continue
+                if login in agent_logins:
+                    queue_map[login] = q
+                else:
+                    not_a_member += 1
+        wbq.close()
+except Exception as e:
+    print('page summary: the queue map could not be read:', str(e)[:140])
+print('page summary: %d people carry a queue, across %d queues; %d rows in the sheet '
+      'name a role or language and are not queue members'
+      % (len(queue_map), len(set(queue_map.values())), not_a_member))
+
 payload = {
     'run': RUN,
     'data_to': D2,
@@ -273,7 +317,8 @@ body = json.dumps(payload, separators=(',', ':'))
 people_body = json.dumps({'run': RUN, 'data_to': D2,
                           'built_at': datetime.datetime.utcnow().isoformat() + 'Z',
                           'people': people_list, 'roster': roster,
-                          'managers': managers_list}, separators=(',', ':'))
+                          'managers': managers_list, 'queue': queue_map},
+                         separators=(',', ':'))
 con.run("""
     insert into public.kfg_pull_status (source, ok, note, ran_at, workbook_through)
     values ('page-summary', true, :n, now(), cast(:t as date))
