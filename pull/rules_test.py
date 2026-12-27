@@ -497,9 +497,18 @@ def check_fte(ctx):
 
 @rule('GCA is per brand, never one overall figure')
 def check_gca_per_brand(ctx):
-    """He has said this more than once: GCA belongs to a brand. There is no
-    overall GCA, so no card and no table cell may lead with one figure for all
-    brands together - only the brands, each with its own value."""
+    """He has said this more than once: GCA belongs to a brand. No card, no cell and
+    no column may lead with one figure for all brands together - only the brands,
+    each with its own value, each printed as a chip that carries the brand's name
+    beside its number.
+
+    This used to also demand exactly three `>GCA<` cards, one per level. That count
+    was our condition, not his: the AM level was redesigned with his approval into
+    the comparison table, which carries the brands as chips instead of a card, so a
+    card count would have failed a layout he asked for. What is checked now is what
+    he actually asked for, and it is stricter than the count was: no overall figure
+    anywhere, every GCA number printed by a chip that names its brand, and every chip
+    value taken from the brand map rather than from a scalar."""
     r = ctx['rule']
     app = ctx['app']
     if app is None:
@@ -509,10 +518,41 @@ def check_gca_per_brand(ctx):
         r.fail('a card prints one overall GCA figure; GCA is per brand only')
     if 'gtot' in app:
         r.fail('the GCA by brand column leads with one overall figure; GCA is per brand only')
-    if app.count('>GCA<') != 3:
-        r.fail('expected the GCA card on the AM, TL and Agent levels (3 cards), found %d'
-               % app.count('>GCA<'))
-    r.note('no overall GCA anywhere; the three level cards and the table column carry the brands only')
+    # every GCA percentage is printed by a chip that names its brand
+    for fn, label in (('function gcaChip(', 'gcaChip'), ('function amChip(', 'amChip')):
+        if fn not in app:
+            r.fail('%s is gone, so a GCA figure is no longer printed as a brand chip' % label)
+            continue
+        start = app.index(fn)
+        body = app[start:start + 900]
+        cut = body.find('\n  }')
+        if cut > 0:
+            body = body[:cut]
+        if 'brandName(' not in body:
+            r.fail('%s prints a GCA figure without the brand name beside it' % label)
+        if 'p2(' not in body:
+            r.fail('%s prints no GCA percentage' % label)
+    # and every chip value comes from the brand map, never from a single figure
+    if 'gcaChip(keys[i], g.brands[keys[i]])' not in app:
+        r.fail('the inline GCA chips no longer read their value from the brand map')
+    if 'amChip(k, g[k])' not in app:
+        r.fail('the table GCA chips no longer read their value from the brand map')
+    con = ctx['con']
+    if con is None:
+        r.note('database not checked (no connection)')
+        return
+    a = str(ctx['window'][0])
+    b = str(ctx['window'][1])
+    brands = sorted({str(x) for (x,) in db(
+        con, "select distinct brand from daily_brand_metrics "
+             "where metric_date between cast(:a as date) and cast(:b as date)", a=a, b=b) if x})
+    unnamed = [x for x in brands
+               if ("'%s'" % x) not in app and ('"%s"' % x) not in app]
+    if unnamed:
+        r.fail('brands that carry GCA in the data and the page cannot name: %s'
+               % ', '.join(unnamed[:6]))
+    r.note('no overall GCA anywhere; %d brands carry GCA in the data and every one of '
+           'them is named by a chip' % len(brands))
 
 
 @rule('A brand with no calls on a day shows a dash, never the previous day\u2019s number')
