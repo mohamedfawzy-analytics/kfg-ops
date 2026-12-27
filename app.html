@@ -800,7 +800,19 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       #v-tl .tlsrctbl tr:last-child td{border-bottom:0}
       #v-tl .tldot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:middle}
       #v-tl .tlsrctbl .tlwho{font-size:9.5px;color:#a99c88;display:block;margin-top:2px}
+      #v-tl .amtbl tbody tr.tlqhd td{padding:18px 10px 8px;border-bottom:1px solid var(--line);background:transparent}
+      #v-tl .amtbl tbody tr.tlqhd td:first-child{padding-left:0}
+      #v-tl .amtbl tbody tr.tlqhd .tlqnm{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#241c12}
+      #v-tl .amtbl tbody tr.tlqhd .tlqct{float:right;font-size:10.5px;font-weight:700;color:#a99c88}
+      #v-tl .amtbl tbody tr.tlqbest td{border-bottom:1px solid var(--line);padding:9px 10px 14px;font-size:11.5px;line-height:1.6;color:#5d554b;white-space:nowrap;vertical-align:top}
+      #v-tl .amtbl tbody tr.tlqbest td:first-child{padding-left:0}
+      #v-tl .amtbl tbody tr.tlqbest td.amlab{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a99c88}
       @media (max-width:900px){ #v-tl .amcharts{grid-template-columns:minmax(0,1fr)} }
+      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqhd td{border-color:#232B36}
+      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqhd .tlqnm{color:#FFFFFF}
+      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqhd .tlqct{color:#9aa5b4}
+      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td.amlab{color:#9aa5b4}
       [data-theme="dark"] #v-tl .amlead{color:#E8ECF2}
       [data-theme="dark"] #v-tl .amlead em{color:#9aa5b4}
       [data-theme="dark"] #v-tl .amtbl th{color:#E8ECF2;border-color:#2A3340}
@@ -3539,22 +3551,73 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var b = tlCBest(figs, m);
       if(b) brandBits.push('<b>' + esc(m.label) + '</b> ' + esc(amShort(b.f.name)) + ' ' + p2(b.v));
     });
-    return '<tr><td class="amlab">Best</td>'
+    return '<tr class="tlqbest"><td class="amlab">Best</td>'
       + '<td class="r">' + byKey('aht') + '</td>'
       + '<td class="amgcell" style="white-space:normal">' + (brandBits.join(' \u00b7 ') || amDash()) + '</td>'
       + '<td class="r">' + byKey('abs') + '</td>'
       + '<td class="r">' + byKey('cases') + '</td>'
       + '<td class="r">' + byKey('cost') + '</td></tr>';
   }
+  /* the queue a team leader is registered on, from the Master Sheet's Queue column
+     (column I). The sheet carries it for the team leader's own row and for nobody
+     else, and the roster in the database has no queue field, so the eight leaders
+     are listed here by login and by name. Everything else on this tab is still
+     computed from the rows; only the grouping label is fixed. */
+  var TL_QUEUE = {
+    '844240': 'English', '844490': 'QA', '844765': 'Arabic', '844840': 'Arabic',
+    '844902': 'English', '840048': 'Arabic', '845475': 'English', '845334': 'Arabic'
+  };
+  var TL_QUEUE_NAME = {
+    'makarious shahata shohdy bekheet': 'English',
+    'martin nabil zakaria zaki': 'QA',
+    'mina rafet fayez': 'Arabic',
+    'doha mohammed aboelabas mohammed': 'Arabic',
+    'keroles estasy gad': 'English',
+    'joseph moner thbet sedhom': 'Arabic',
+    'mohamed hamdy abdelhamid hamed': 'English',
+    'youssef essam tadrous': 'Arabic'
+  };
+  var TL_QORDER = ['Arabic', 'English', 'QA'];
+  function tlCQueue(f){
+    var login = String(f.login || '').trim();
+    if(TL_QUEUE[login]) return TL_QUEUE[login];
+    var key = String(f.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    if(TL_QUEUE_NAME[key]) return TL_QUEUE_NAME[key];
+    return 'No queue';
+  }
+  function tlCBlocks(figs){
+    var groups = {}, order = [];
+    figs.forEach(function(f){
+      var q = tlCQueue(f);
+      if(!groups[q]){ groups[q] = []; order.push(q); }
+      groups[q].push(f);
+    });
+    order.sort(function(a, b){
+      var ia = TL_QORDER.indexOf(a), ib = TL_QORDER.indexOf(b);
+      if(ia < 0) ia = 90; if(ib < 0) ib = 90;
+      return ia - ib || a.localeCompare(b);
+    });
+    return order.map(function(q){
+      var g = groups[q], calls = 0;
+      g.forEach(function(f){ calls += num(f.calls); });
+      return '<tr class="tlqhd"><td colspan="6"><span class="tlqnm">' + esc(q) + '</span>'
+        + '<span class="tlqct">' + g.length + (g.length === 1 ? ' team leader' : ' team leaders')
+        + ' \u00b7 ' + int(calls) + ' calls</span></td></tr>'
+        + g.map(tlCRow).join('')
+        + tlCAhead(g);
+    }).join('');
+  }
   function paintTlC(){
     var figs = tlCList();
     var lead = document.getElementById('tlCLead');
     if(lead) lead.innerHTML = figs.length ? tlCLeadLine(figs) : 'No team leader has people in these days.';
     var body = document.getElementById('tlCBody');
-    if(body) body.innerHTML = figs.length ? figs.map(tlCRow).join('')
+    if(body) body.innerHTML = figs.length ? tlCBlocks(figs)
       : '<tr><td colspan="6" class="none">No team leaders with people in this period.</td></tr>';
+    /* each queue block carries its own Best row, so the single footer row is gone:
+       a best across two different queues compares work that is not the same work */
     var foot = document.getElementById('tlCFoot');
-    if(foot) foot.innerHTML = figs.length ? tlCAhead(figs) : '';
+    if(foot) foot.innerHTML = '';
     amLegend(document.getElementById('tlCLegA'), figs.slice(0, 6));
     amLegend(document.getElementById('tlCLegB'), figs.slice(0, 6));
     var rows = amDayRows();
