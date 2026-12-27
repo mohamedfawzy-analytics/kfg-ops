@@ -3473,7 +3473,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     figs.forEach(function(f){ if(count[f.id] && (!top || count[f.id] > count[top.id])) top = f; });
     if(!top) return 'No figure is set for these team leaders in these days.';
     var fastest = null;
-    figs.forEach(function(f){ if(f.aht !== null && f.aht !== undefined && !fastest) fastest = f; });
+    figs.forEach(function(f){ if(f.aht !== null && f.aht !== undefined && num(f.calls) > 0 && !fastest) fastest = f; });
     var out = '';
     if(fastest) out += '<b>' + esc(amShort(fastest.name)) + '</b> has the fastest AHT at <b>' + s1(fastest.aht) + '</b>. ';
     out += '<b>' + esc(amShort(top.name)) + '</b> leads ' + count[top.id] + ' of ' + mets.length + ' (' + top.leads.slice(0, 4).join(', ')
@@ -3485,13 +3485,13 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function tlCRow(f){
     var t = window.KFG_TARGET;
     var open = !!tlCOpen[f.id];
-    var ahtOk = f.aht === null || f.aht === undefined ? null : f.aht <= t('aht');
+    var ahtOk = (f.aht === null || f.aht === undefined || !(num(f.calls) > 0)) ? null : f.aht <= t('aht');
     var absOk = f.abs === null || f.abs === undefined ? null : f.abs <= t('absenteeism');
     var out = '<tr data-tlc="' + f.id + '" style="cursor:pointer">'
       + '<td class="amnmc"><div class="amnm"><span class="tldot" style="background:' + f.color + '"></span>' + esc(amShort(f.name)) + '</div>'
       + '<span class="amtlp' + (open ? ' open' : '') + '">' + f.ids.length + (f.ids.length === 1 ? ' agent' : ' agents')
       + ' <u>' + (open ? '\u02c4' : '\u203a') + '</u></span></td>'
-      + '<td class="r"><b' + amColour(ahtOk) + '>' + (f.aht === null || f.aht === undefined ? amDash() : s1(f.aht)) + '</b></td>'
+      + '<td class="r"><b' + amColour(ahtOk) + '>' + (f.aht === null || f.aht === undefined || !(num(f.calls) > 0) ? amDash() : s1(f.aht)) + '</b></td>'
       + '<td class="amgc">' + amChips(f.brands) + '</td>'
       + '<td class="r"><b' + amColour(absOk) + '>' + (f.abs === null || f.abs === undefined ? amDash() : p2(f.abs)) + '</b></td>'
       + '<td class="r">' + (f.cases === null || f.cases === undefined ? amDash() : int(f.cases)) + '</td>'
@@ -3505,7 +3505,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         return '<tr><td class="l amltl">' + esc(a.name)
           + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(a.login_id || '') + '</span></td>'
           + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.answered) + '</td>'
-          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null ? amDash() : s1(d.aht)) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null || !(num(d.answered) > 0) ? amDash() : s1(d.aht)) + '</td>'
           + '<td class="l">' + amChips(d.gcaBrands || {}) + '</td>'
           + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (ab === null ? amDash() : p2(ab)) + '</td>'
           + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (amOpsKnown() ? int(d.opDirect) : amDash()) + '</td>'
