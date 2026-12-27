@@ -840,13 +840,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     <div class="card amcard" style="margin-top:16px">
       <p class="amlead" id="tlWLead"></p>
       <table class="amtbl">
-        <colgroup><col class="amn"><col class="ama"><col class="ama"><col class="ama"><col class="ama"></colgroup>
+        <colgroup><col class="amn"><col class="ama"><col class="ama"></colgroup>
         <thead><tr>
           <th>Team leader</th>
           <th class="r">Calls in</th>
           <th class="r">AHT in<i>Target 150s</i></th>
-          <th class="r">Calls out</th>
-          <th class="r">AHT out</th>
         </tr></thead>
         <tbody id="tlWBody"></tbody>
       </table>
@@ -3615,6 +3613,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         (groups[q] = groups[q] || []).push({
           id: t.id, q: q, name: t.name, login: t.login_id, ids: ids,
           callsIn: d.answered, ahtIn: d.aht, callsOut: ob.calls, ahtOut: ob.aht,
+          brands: d.gcaBrands || {}, abs: amAbs(ids),
+          cases: amOpsKnown() ? d.opDirect : null,
           waAnswered: wa.answered, waReply: wa.reply, waFirst: wa.first
         });
         tot[q] = tot[q] || { calls: 0, agents: 0, wa: 0 };
@@ -3655,11 +3655,20 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       return b;
     }
     function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
+    var bits = [];
+    g.forEach(function(f){ Object.keys(f.brands || {}).forEach(function(k){ bits.push(k); }); });
+    var brandBits = [];
+    bits.filter(function(k, i){ return bits.indexOf(k) === i; }).sort().forEach(function(k){
+      var b2 = null;
+      g.forEach(function(f){ var v = (f.brands || {})[k]; if(v === undefined || v === null) return; v = Number(v); if(b2 === null || v > b2.v) b2 = { f: f, v: v }; });
+      if(b2) brandBits.push('<b>' + esc(brandName(k)) + '</b> ' + esc(amShort(b2.f.name)) + ' ' + p2(b2.v));
+    });
     return '<tr class="tlqbest"><td class="amlab">Best</td>'
       + '<td class="r">' + cell(pick('callsIn', 'high', null), int) + '</td>'
       + '<td class="r">' + cell(pick('ahtIn', 'low', 'callsIn'), s1) + '</td>'
-      + '<td class="r">' + cell(pick('callsOut', 'high', null), int) + '</td>'
-      + '<td class="r">' + cell(pick('ahtOut', 'low', 'callsOut'), s1) + '</td></tr>';
+      + '<td class="amgcell" style="white-space:normal">' + (brandBits.join(' \u00b7 ') || amDash()) + '</td>'
+      + '<td class="r">' + cell(pick('abs', 'low', null), p2) + '</td>'
+      + '<td class="r">' + cell(pick('cases', 'low', null), int) + '</td></tr>';
   }
   function tlQWaBest(g){
     function pick(key, dir, need){
@@ -3694,24 +3703,27 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         + '<td class="r"><b' + amColour(rOk) + '>' + (f.waReply === null || f.waReply === undefined ? amDash() : ws2(f.waReply)) + '</b></td>'
         + '<td class="r"><b' + amColour(fOk) + '>' + (f.waFirst === null || f.waFirst === undefined ? amDash() : ws2(f.waFirst)) + '</b></td></tr>';
     } else {
+      var absOk = f.abs === null || f.abs === undefined ? null : f.abs <= t('absenteeism');
       out = '<tr data-tlc="' + key + '" style="cursor:pointer">' + name
         + '<td class="r">' + int(f.callsIn) + '</td>'
         + '<td class="r"><b' + amColour(inOk) + '>' + (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0) ? amDash() : s1(f.ahtIn)) + '</b></td>'
-        + '<td class="r">' + int(f.callsOut) + '</td>'
-        + '<td class="r">' + (f.ahtOut === null || f.ahtOut === undefined || !(num(f.callsOut) > 0) ? amDash() : s1(f.ahtOut)) + '</td></tr>';
+        + '<td class="amgc">' + amChips(f.brands) + '</td>'
+        + '<td class="r"><b' + amColour(absOk) + '>' + (f.abs === null || f.abs === undefined ? amDash() : p2(f.abs)) + '</b></td>'
+        + '<td class="r">' + (f.cases === null || f.cases === undefined ? amDash() : int(f.cases)) + '</td></tr>';
     }
     if(open){
       var list = f.ids.map(function(id){ return byId[id]; }).filter(Boolean);
       list.sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || '')); });
-      out += '<tr class="amtls"><td colspan="' + (isWaQ(f.q) ? 3 : 5) + '"><table><tbody>' + list.map(function(a){
+      out += '<tr class="amtls"><td colspan="' + (isWaQ(f.q) ? 3 : 6) + '"><table><tbody>' + list.map(function(a){
         var d = scopeNumbers([a.id]), ob = obNumbers([a.id]), wa = waNumbers([a.id]);
         var cells = isWaQ(f.q)
           ? '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.reply === null || wa.reply === undefined ? amDash() : ws2(wa.reply)) + '</td>'
             + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.first === null || wa.first === undefined ? amDash() : ws2(wa.first)) + '</td>'
           : '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.answered) + '</td>'
             + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null || !(num(d.answered) > 0) ? amDash() : s1(d.aht)) + '</td>'
-            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(ob.calls) + '</td>'
-            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (ob.aht === null || !(num(ob.calls) > 0) ? amDash() : s1(ob.aht)) + '</td>';
+            + '<td class="l">' + amChips(d.gcaBrands || {}) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (amAbs([a.id]) === null ? amDash() : p2(amAbs([a.id]))) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (amOpsKnown() ? int(d.opDirect) : amDash()) + '</td>';
         return '<tr><td class="l amltl">' + esc(a.name)
           + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(a.login_id || '') + '</span></td>'
           + cells + '</tr>';
@@ -3723,14 +3735,14 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var wa = isWaQ(q);
     var cols = wa
       ? ['Team leader', 'Avg responded per reply<i>Target 100s</i>', 'Avg first respond<i>Target 30s</i>']
-      : ['Team leader', 'Calls in', 'AHT in<i>Target 150s</i>', 'Calls out', 'AHT out'];
+      : ['Team leader', 'Calls in', 'AHT in<i>Target 150s</i>', 'GCA by brand', 'ABS %<i>Target 5%</i>', 'OP mistakes direct'];
     var head = '<div class="tlqhd2"><span class="tlqnm">' + esc(q) + '</span><span class="tlqct">'
       + g.length + (g.length === 1 ? ' team leader' : ' team leaders') + ' \u00b7 ' + int(tot.agents) + ' agents'
       + (wa ? '' : ' \u00b7 ' + int(tot.calls) + ' calls') + '</span></div>';
     var thead = '<thead><tr>' + cols.map(function(c, i){ return '<th' + (i ? ' class="r"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead>';
     var colgroup = wa
       ? '<colgroup><col class="amn"><col class="ama"><col class="amg"></colgroup>'
-      : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="ama"><col class="ama"></colgroup>';
+      : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="amg"><col class="ams"><col class="amm"></colgroup>';
     return '<div class="card amcard">' + head + '<table class="amtbl">' + colgroup + thead + '<tbody>'
       + g.map(tlQRow).join('') + (wa ? tlQWaBest(g) : tlQBest(g)) + '</tbody></table></div>';
   }
@@ -3748,9 +3760,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var inOk = (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0)) ? null : f.ahtIn <= t('aht');
     return '<tr><td class="amnmc"><div class="amnm">' + esc(amShort(f.name)) + '</div></td>'
       + '<td class="r">' + int(f.callsIn) + '</td>'
-      + '<td class="r"><b' + amColour(inOk) + '>' + (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0) ? amDash() : s1(f.ahtIn)) + '</b></td>'
-      + '<td class="r">' + int(f.callsOut) + '</td>'
-      + '<td class="r">' + (f.ahtOut === null || f.ahtOut === undefined || !(num(f.callsOut) > 0) ? amDash() : s1(f.ahtOut)) + '</td></tr>';
+      + '<td class="r"><b' + amColour(inOk) + '>' + (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0) ? amDash() : s1(f.ahtIn)) + '</b></td></tr>';
   }
   function paintTlC(){
     var blk = tlQBlocks();
@@ -3769,7 +3779,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     if(wlead) wlead.innerHTML = 'The team leader\u2019s own calls: he is not one of his agents, so they belong to no queue and sit here on their own.';
     var wbody = document.getElementById('tlWBody');
     if(wbody) wbody.innerHTML = own.length ? own.map(tlOwnRow).join('')
-      : '<tr><td colspan="5" class="none">No team leader took calls in these days.</td></tr>';
+      : '<tr><td colspan="3" class="none">No team leader took calls in these days.</td></tr>';
     amLegend(document.getElementById('tlCLegA'), figs.slice(0, 6));
     amLegend(document.getElementById('tlCLegB'), figs.slice(0, 6));
     var rows = amDayRows();
