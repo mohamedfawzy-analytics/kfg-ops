@@ -803,6 +803,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       #v-tl .tlqhd2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
       #v-tl .tlqhd2 .tlqnm{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#241c12}
       #v-tl .tlqhd2 .tlqct{font-size:10.5px;font-weight:700;color:#a99c88}
+      #v-tl .tlobfoot{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line2);border-radius:10px}
+      #v-tl .tlobhd{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a99c88;margin:0 0 6px}
+      #v-tl .tlobtot{font-size:20px;font-weight:800;color:#241c12;font-variant-numeric:tabular-nums;line-height:1.2}
+      #v-tl .tlobtot i{font-style:normal;font-size:10.5px;font-weight:700;color:#a99c88;margin:0 8px 0 4px}
+      #v-tl .tlobchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+      #v-tl .tlobchip{font-size:11px;font-weight:700;color:#5d554b;background:#fff;border:1px solid var(--line2);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
+      #v-tl .tlobchip b{font-weight:800;color:#241c12;margin-right:4px}
+      [data-theme="dark"] #v-tl .tlobtot{color:#FFFFFF}
+      [data-theme="dark"] #v-tl .tlobchip{background:#1A212B;border-color:#232B36;color:#E8ECF2}
+      [data-theme="dark"] #v-tl .tlobchip b{color:#FFFFFF}
       #v-tl .amtbl tbody tr.tlqbest td{border-bottom:0;padding:9px 10px 2px;font-size:11.5px;line-height:1.6;color:#5d554b;white-space:nowrap;vertical-align:top}
       #v-tl .amtbl tbody tr.tlqbest td:first-child{padding-left:0}
       #v-tl .amtbl tbody tr.tlqbest td.amlab{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a99c88}
@@ -3567,6 +3577,67 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function ws2(v){ return Number(v).toFixed(2) + 's'; }
   function isWaQ(q){ return /whatsapp/i.test(String(q || '')); }
   function isCdmQ(q){ return /^cdm$/i.test(String(q || '').trim()); }
+  /* ---- outbound sales -----------------------------------------------------
+     No table holds the OB orders: the brand import reads the OB tabs only to take
+     their order ids out of GCA, so the pull carries them in the per-agent summary
+     instead, one row per person per brand under the two conditions the owner
+     confirmed - SRC_NAME = 'Call Center (Default)' and a Closed order, Force
+     Closed out. These are the sheet's own numbers, summed, never re-derived. */
+  var OB_BY_AGENT = {};
+  var OB_LABEL = {PH: 'PH', BK: 'BK', SW: 'Sub', TB: 'TB', KB: 'KB'};
+  var OB_ORDER = ['PH', 'BK', 'SW', 'TB', 'KB'];
+  function obSales(ids){
+    var out = {orders: 0, amount: 0, brands: {}};
+    var keys = ids || Object.keys(OB_BY_AGENT);
+    for(var i = 0; i < keys.length; i++){
+      var per = OB_BY_AGENT[keys[i]];
+      if(!per) continue;
+      for(var b in per){
+        if(!per.hasOwnProperty(b)) continue;
+        var c = per[b], t = out.brands[b] || (out.brands[b] = {n: 0, amt: 0});
+        t.n += c.n; t.amt += c.amt;
+        out.orders += c.n; out.amount += c.amt;
+      }
+    }
+    return out;
+  }
+  function money3(v){ return Number(v).toLocaleString('en-US', {minimumFractionDigits: 3, maximumFractionDigits: 3}); }
+  function isObQ(q){ return /^ob\s*sales$/i.test(String(q || '').trim()); }
+  function obSpanLabel(lo, hi){
+    var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    function d(x){ var q = String(x).split('-'); return Number(q[2]) + ' ' + (M[Number(q[1]) - 1] || ''); }
+    return lo === hi ? d(hi) : d(lo) + ' \u2013 ' + d(hi);
+  }
+  function obSpan(){
+    return window.__kfgObSpan || 'MTD';
+  }
+  /* the card's own arithmetic, exposed for the harness: the total, the chips under
+     it and the summary's rows have to be the same numbers, to the fils */
+  function obPublish(){
+    var s = obSales(null), rows = [];
+    Object.keys(s.brands).sort().forEach(function(b){
+      rows.push([b, s.brands[b].n, +Number(s.brands[b].amt).toFixed(3)]);
+    });
+    window.__kfgObRows = rows;
+    window.__kfgObTotal = [s.orders, +Number(s.amount).toFixed(3)];
+  }
+  function tlObFoot(){
+    var s = obSales(null);
+    var brands = OB_ORDER.filter(function(b){ return s.brands[b]; })
+      .concat(Object.keys(s.brands).filter(function(b){ return OB_ORDER.indexOf(b) < 0; }));
+    if(!brands.length) return '';
+    var chips = brands.map(function(b){
+      var c = s.brands[b];
+      return '<span class="tlobchip" data-ob-brand="' + esc(b) + '" data-ob-orders="' + c.n
+        + '" data-ob-amount="' + Number(c.amt).toFixed(3) + '">'
+        + '<b>' + esc(OB_LABEL[b] || b) + '</b>' + int(c.n) + ' \u00b7 ' + money3(c.amt) + '</span>';
+    }).join('');
+    return '<div class="tlobfoot" id="tlObCard" data-ob-total="' + s.orders + '|' + Number(s.amount).toFixed(3) + '">'
+      + '<div class="tlobhd">Outbound sales \u00b7 ' + esc(obSpan())
+      + ' \u00b7 Call Center (Default) \u00b7 Closed orders \u00b7 Force Closed out</div>'
+      + '<div class="tlobtot">' + int(s.orders) + '<i>orders</i>\u00b7' + money3(s.amount) + '<i>KWD</i></div>'
+      + '<div class="tlobchips">' + chips + '</div></div>';
+  }
   /* his AHT for outbound: DN talk time over DN calls, the division the Project tab
      uses for AHT OB */
   function obNumbers(ids){
@@ -3800,7 +3871,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         ? '<colgroup><col class="amn"><col class="ama"><col class="ams"><col class="amm"><col class="amm"></colgroup>'
         : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="amg"><col class="ams"><col class="amm"></colgroup>';
     return '<div class="card amcard">' + head + '<table class="amtbl">' + colgroup + thead + '<tbody>'
-      + g.map(cdm ? tlQCdmRow : tlQRow).join('') + (wa ? tlQWaBest(g) : cdm ? tlQCdmBest(g) : tlQBest(g)) + '</tbody></table></div>';
+      + g.map(cdm ? tlQCdmRow : tlQRow).join('') + (wa ? tlQWaBest(g) : cdm ? tlQCdmBest(g) : tlQBest(g)) + '</tbody></table>'
+      + (isObQ(q) ? tlObFoot() : '') + '</div>';
   }
   /* a team leader's own calls belong to no queue: he is not one of his agents */
   function tlOwnRows(){
@@ -3827,6 +3899,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       ? 'One block per queue. A team leader appears in every queue he has agents in, and his row in a block is those agents only. '
         + 'The queue with the most work comes first, and each block marks its own best.'
       : 'No team leader has people in these days.';
+    obPublish();
     var host = document.getElementById('tlCBlocks');
     if(host) host.innerHTML = blk.order.length
       ? blk.order.map(function(q){ return tlQCard(q, blk.groups[q], blk.tot[q]); }).join('')
@@ -4046,6 +4119,11 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         AB.push({agent_id: q.a, brand: b.b, orders: b.o, sales: b.s,
                  aht_talk_sec: b.at, aht_calls: b.ac});
       });
+      (q.ob || []).forEach(function(o){
+        var per = OB_BY_AGENT[q.a] || (OB_BY_AGENT[q.a] = {});
+        var cell = per[o[0]] || (per[o[0]] = {n: 0, amt: 0});
+        cell.n += num(o[1]); cell.amt += num(o[2]);
+      });
       if(num(q.ca) || num(q.co)) O.push({agent_id: q.a, cases: q.ca, op_cost: q.co});
     });
     return [A, null, null, null, AB, WF, O];
@@ -4093,6 +4171,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         if(!p || String(p.run) !== String(String(window.__kfgRunStamp || '').split('|')[0])) throw new Error('the per-agent summary names another run');
         if(String(p.data_to) !== hi) throw new Error('the per-agent summary is for another period');
         if(!p.people || !p.people.length) throw new Error('the per-agent summary is empty');
+        window.__kfgObSpan = obSpanLabel(lo, hi);
         if(p.roster && p.roster.length){
           var rr = rosterRows(p);
           rosterCache = {people: rr.people, managers: rr.managers};
