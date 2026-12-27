@@ -3566,6 +3566,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   }
   function ws2(v){ return Number(v).toFixed(2) + 's'; }
   function isWaQ(q){ return /whatsapp/i.test(String(q || '')); }
+  function isCdmQ(q){ return /^cdm$/i.test(String(q || '').trim()); }
   /* his AHT for outbound: DN talk time over DN calls, the division the Project tab
      uses for AHT OB */
   function obNumbers(ids){
@@ -3614,6 +3615,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           id: t.id, q: q, name: t.name, login: t.login_id, ids: ids,
           callsIn: d.answered, ahtIn: d.aht, callsOut: ob.calls, ahtOut: ob.aht,
           brands: d.gcaBrands || {}, abs: amAbs(ids),
+          adherence: d.adherence, conformance: d.conformance,
           cases: amOpsKnown() ? d.opDirect : null,
           waAnswered: wa.answered, waReply: wa.reply, waFirst: wa.first
         });
@@ -3687,6 +3689,56 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       + '<td class="r">' + cell(pick('waReply', 'low', 'waAnswered'), ws2) + '</td>'
       + '<td class="r">' + cell(pick('waFirst', 'low', 'waAnswered'), ws2) + '</td></tr>';
   }
+  function tlQCdmRow(f){
+    var t = window.KFG_TARGET;
+    var key = f.id + '|' + f.q;
+    var open = !!tlCOpen[key];
+    var ahtOk = (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0)) ? null : f.ahtIn <= t('aht');
+    var absOk = f.abs === null || f.abs === undefined ? null : f.abs <= t('absenteeism');
+    var adOk = f.adherence === null || f.adherence === undefined ? null : f.adherence >= t('adherence');
+    var cfOk = f.conformance === null || f.conformance === undefined ? null : f.conformance >= t('conformance');
+    var out = '<tr data-tlc="' + key + '" style="cursor:pointer">'
+      + '<td class="amnmc"><div class="amnm">' + esc(amShort(f.name)) + '</div>'
+      + '<span class="amtlp' + (open ? ' open' : '') + '">' + f.ids.length + (f.ids.length === 1 ? ' agent in this queue' : ' agents in this queue')
+      + ' <u>' + (open ? '\u02c4' : '\u203a') + '</u></span></td>'
+      + '<td class="r"><b' + amColour(ahtOk) + '>' + (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0) ? amDash() : s1(f.ahtIn)) + '</b></td>'
+      + '<td class="r"><b' + amColour(absOk) + '>' + (f.abs === null || f.abs === undefined ? amDash() : p2(f.abs)) + '</b></td>'
+      + '<td class="r"><b' + amColour(adOk) + '>' + (f.adherence === null || f.adherence === undefined ? amDash() : p2(f.adherence)) + '</b></td>'
+      + '<td class="r"><b' + amColour(cfOk) + '>' + (f.conformance === null || f.conformance === undefined ? amDash() : p2(f.conformance)) + '</b></td></tr>';
+    if(open){
+      var list = f.ids.map(function(id){ return byId[id]; }).filter(Boolean);
+      list.sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || '')); });
+      out += '<tr class="amtls"><td colspan="5"><table><tbody>' + list.map(function(a){
+        var d = scopeNumbers([a.id]), ab = amAbs([a.id]);
+        return '<tr><td class="l amltl">' + esc(a.name)
+          + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(a.login_id || '') + '</span></td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null || !(num(d.answered) > 0) ? amDash() : s1(d.aht)) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (ab === null ? amDash() : p2(ab)) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.adherence === null || d.adherence === undefined ? amDash() : p2(d.adherence)) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.conformance === null || d.conformance === undefined ? amDash() : p2(d.conformance)) + '</td></tr>';
+      }).join('') + '</tbody></table></td></tr>';
+    }
+    return out;
+  }
+  function tlQCdmBest(g){
+    function pick(key, dir, need){
+      var b = null;
+      g.forEach(function(f){
+        if(need && !(num(f[need]) > 0)) return;
+        var v = f[key];
+        if(v === null || v === undefined || isNaN(Number(v))) return;
+        v = Number(v);
+        if(b === null || (dir === 'low' ? v < b.v : v > b.v)) b = { f: f, v: v };
+      });
+      return b;
+    }
+    function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
+    return '<tr class="tlqbest"><td class="amlab">Best</td>'
+      + '<td class="r">' + cell(pick('ahtIn', 'low', 'callsIn'), s1) + '</td>'
+      + '<td class="r">' + cell(pick('abs', 'low', null), p2) + '</td>'
+      + '<td class="r">' + cell(pick('adherence', 'high', null), p2) + '</td>'
+      + '<td class="r">' + cell(pick('conformance', 'high', null), p2) + '</td></tr>';
+  }
   function tlQRow(f){
     var t = window.KFG_TARGET;
     var key = f.id + '|' + f.q;
@@ -3732,19 +3784,23 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     return out;
   }
   function tlQCard(q, g, tot){
-    var wa = isWaQ(q);
+    var wa = isWaQ(q), cdm = isCdmQ(q);
     var cols = wa
       ? ['Team leader', 'Avg responded per reply<i>Target 100s</i>', 'Avg first respond<i>Target 30s</i>']
-      : ['Team leader', 'Calls in', 'AHT in<i>Target 150s</i>', 'GCA by brand', 'ABS %<i>Target 5%</i>', 'OP mistakes direct'];
+      : cdm
+        ? ['Team leader', 'AHT<i>Target 150s</i>', 'ABS %<i>Target 5%</i>', 'Adherence<i>Target 95%</i>', 'Conformance<i>Target 99%</i>']
+        : ['Team leader', 'Calls in', 'AHT in<i>Target 150s</i>', 'GCA by brand', 'ABS %<i>Target 5%</i>', 'OP mistakes direct'];
     var head = '<div class="tlqhd2"><span class="tlqnm">' + esc(q) + '</span><span class="tlqct">'
       + g.length + (g.length === 1 ? ' team leader' : ' team leaders') + ' \u00b7 ' + int(tot.agents) + ' agents'
       + (wa ? '' : ' \u00b7 ' + int(tot.calls) + ' calls') + '</span></div>';
     var thead = '<thead><tr>' + cols.map(function(c, i){ return '<th' + (i ? ' class="r"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead>';
     var colgroup = wa
       ? '<colgroup><col class="amn"><col class="ama"><col class="amg"></colgroup>'
-      : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="amg"><col class="ams"><col class="amm"></colgroup>';
+      : cdm
+        ? '<colgroup><col class="amn"><col class="ama"><col class="ams"><col class="amm"><col class="amm"></colgroup>'
+        : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="amg"><col class="ams"><col class="amm"></colgroup>';
     return '<div class="card amcard">' + head + '<table class="amtbl">' + colgroup + thead + '<tbody>'
-      + g.map(tlQRow).join('') + (wa ? tlQWaBest(g) : tlQBest(g)) + '</tbody></table></div>';
+      + g.map(cdm ? tlQCdmRow : tlQRow).join('') + (wa ? tlQWaBest(g) : cdm ? tlQCdmBest(g) : tlQBest(g)) + '</tbody></table></div>';
   }
   /* a team leader's own calls belong to no queue: he is not one of his agents */
   function tlOwnRows(){
