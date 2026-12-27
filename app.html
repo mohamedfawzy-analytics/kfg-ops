@@ -264,7 +264,16 @@
   .foot{font-size:8.5px}
   .acctpop{left:8px;right:8px;width:auto}
 }
-<style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}</style>
+<style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}/* status marks: a glyph beside every figure the page colours, so a state never
+   rests on colour alone. The glyph is generated content, so no figure, no label
+   and no cell text changes - only what the eye sees. Sizes are relative to the
+   number they sit beside, so a card figure and a table figure both read. */
+[data-st]{white-space:nowrap}
+[data-st]::after{display:inline-block;line-height:1;margin-left:3px;font-weight:700;opacity:.9}
+[data-st="ok"]::after{content:"\2713";font-size:.62em;vertical-align:.06em}
+[data-st="bad"]::after{content:"\25B2";font-size:.44em;vertical-align:.26em}
+.chip[data-st]::after,.gchip[data-st]::after{font-size:9px;margin-left:3px;vertical-align:.05em;opacity:.8}
+</style>
 </style>
 <style>/* ---------- phones: single column, nothing wider than the screen ---------- */
 @media (max-width:640px){
@@ -718,22 +727,131 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   </section>
 
   <!-- TL -->
+  <!-- TL: the team leaders on one page, the same shape as the AM comparison.
+       Every cell is scopeNumbers() over the people under that team leader, the ABS
+       comes from the same workforce rows, and the drill-down under a row lists the
+       very agents those figures were summed over. -->
   <section id="v-tl" class="view hidden">
-    <div class="amhead">
-      <label for="tlSelect">Team leader</label>
-      <select id="tlSelect"><option value="">Loading…</option></select>
-      <span class="amhint" id="tlHint"></span>
+<style>
+      #v-tl .amcard{padding:14px 16px}
+      #v-tl .amlead{margin:0 0 12px;font-size:12px;line-height:1.55;color:#5d554b}
+      #v-tl .amlead b{font-weight:800}
+      #v-tl .amlead em{font-style:normal;color:#a99c88}
+      #v-tl .amtbl{width:100%;border-collapse:collapse;table-layout:fixed}
+      #v-tl .amtbl th{font-size:10.5px;font-weight:800;letter-spacing:.05em;color:#241c12;text-transform:uppercase;
+        text-align:left;padding:0 10px 9px 0;border-bottom:1.5px solid #ddd0b4;vertical-align:bottom;line-height:1.2;white-space:normal}
+      #v-tl .amtbl th.r{text-align:right}
+      #v-tl .amtbl th i{display:block;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.02em;color:#a99c88;text-transform:none;margin-top:3px}
+      #v-tl .amtbl td{font-size:12.5px;padding:11px 10px;border-bottom:1px solid var(--line2);color:#5d554b;vertical-align:middle}
+      #v-tl .amtbl td.amnmc,#v-tl .amtbl td.amgc{padding-left:0}
+      #v-tl .amtbl th:first-child,#v-tl .amtbl td:first-child{padding-left:0}
+      #v-tl .amtbl td.r{text-align:right;font-variant-numeric:tabular-nums}
+      #v-tl .amtbl col.amn{width:19%}
+      #v-tl .amtbl col.ama{width:9%}
+      #v-tl .amtbl col.amg{width:38%}
+      #v-tl .amtbl col.ams{width:11%}
+      #v-tl .amtbl col.amm{width:13%}
+      #v-tl .amtbl col.amc{width:10%}
+      #v-tl .amtbl td.amgc{line-height:1.9}
+      #v-tl .amnm{font-size:12.5px;font-weight:800;color:#241c12;line-height:1.25}
+      #v-tl .amtlp{display:inline-flex;align-items:center;gap:4px;margin-top:5px;font-size:8.5px;font-weight:800;letter-spacing:.06em;
+        text-transform:uppercase;color:#8a7f6d;background:#f6efdf;border:1px solid #e6dcc6;border-radius:999px;padding:2px 7px;cursor:pointer}
+      #v-tl .amtlp:hover{background:#efe4cd;color:#4a3f2c}
+      #v-tl .amtlp u{text-decoration:none;font-size:10px;line-height:1;transform:translateY(-.5px)}
+      #v-tl .amtlp.open u{transform:rotate(90deg)}
+      #v-tl .amchip{display:inline-block;font-size:8.5px;font-weight:700;padding:1px 4px;border-radius:5px;margin:1px 2px 1px 0;white-space:nowrap;line-height:1.45}
+      #v-tl .amchip.ok{background:#e6f7ee;border:1px solid #bfe8d2;color:#137a4f}
+      #v-tl .amchip.bad{background:#fdecea;border:1px solid #f6cfc7;color:#a8321f}
+      #v-tl .amtbl tfoot td{white-space:normal;border-bottom:0;padding:11px 10px 2px;font-size:11.5px;line-height:1.6;color:#5d554b;vertical-align:top;white-space:nowrap}
+      #v-tl .amtbl tfoot td:first-child{padding-left:0}
+      #v-tl .amtbl tfoot td.amgcell{white-space:normal}
+      #v-tl .amtbl tfoot td.amlab{font-size:11.5px;font-weight:800;color:#8a7f6d}
+      #v-tl .amtbl tfoot td.r{text-align:right}
+      #v-tl .amtls td{background:#fbf7ee;padding:0 10px 0 0}
+      #v-tl .amtls table{width:100%;border-collapse:collapse}
+      #v-tl .amtls td.l{font-size:11.5px;padding:7px 10px 7px 10px;border-bottom:1px solid #f2ead9;color:#5d554b}
+      #v-tl .amtls td.l b{color:#241c12;font-weight:700}
+      #v-tl .amtls td.l:hover{background:#f6efdf}
+      #v-tl .amtls tr:last-child td.l{border-bottom:0}
+      #v-tl .amtls .amltl{font-size:11.5px;font-weight:700;color:#241c12}
+      #v-tl .amcharts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:13px}
+      #v-tl .amchart{display:flex;flex-direction:column}
+      #v-tl .amleg{display:flex;gap:12px;font-size:9px;font-weight:800;letter-spacing:.07em;color:#8a7f6d;margin-left:auto}
+      #v-tl .amleg span{white-space:nowrap}
+      #v-tl .amleg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+      #v-tl .amplot{margin-top:2px}
+      #v-tl .amplot svg{width:100%;height:auto;display:block;overflow:visible}
+      #v-tl .amnote{font-size:11px;color:#a99c88;padding:22px 0 10px}
+      #v-tl .tlsrc{margin-top:13px}
+      #v-tl .tlsrc p{margin:0 0 10px;font-size:12px;line-height:1.55;color:#5d554b}
+      #v-tl .tlsrc p b{font-weight:800;color:#241c12}
+      #v-tl .tlsrctbl{width:100%;border-collapse:collapse;table-layout:fixed}
+      #v-tl .tlsrctbl th{font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a99c88;text-align:left;
+        padding:0 10px 7px;border-bottom:1px solid var(--line)}
+      #v-tl .tlsrctbl th.r{text-align:right}
+      #v-tl .tlsrctbl col.aml{width:44%}
+      #v-tl .tlsrctbl col.ama{width:16%}
+      #v-tl .tlsrctbl col.amc{width:18%}
+      #v-tl .tlsrctbl col.amg{width:22%}
+      #v-tl .tlsrctbl td{font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--line2);color:#5d554b;vertical-align:middle}
+      #v-tl .tlsrctbl th:first-child,#v-tl .tlsrctbl td:first-child{padding-left:0}
+      #v-tl .tlsrctbl th:last-child,#v-tl .tlsrctbl td:last-child{padding-right:0}
+      #v-tl .tlsrctbl td.r{text-align:right;font-variant-numeric:tabular-nums}
+      #v-tl .tlsrctbl tr:last-child td{border-bottom:0}
+      #v-tl .tldot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:middle}
+      #v-tl .tlsrctbl .tlwho{font-size:9.5px;color:#a99c88;display:block;margin-top:2px}
+      @media (max-width:900px){ #v-tl .amcharts{grid-template-columns:minmax(0,1fr)} }
+      [data-theme="dark"] #v-tl .amlead{color:#E8ECF2}
+      [data-theme="dark"] #v-tl .amlead em{color:#9aa5b4}
+      [data-theme="dark"] #v-tl .amtbl th{color:#E8ECF2;border-color:#2A3340}
+      [data-theme="dark"] #v-tl .amtbl th i{color:#9aa5b4}
+      [data-theme="dark"] #v-tl .amtbl td{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-tl .amnm{color:#FFFFFF}
+      [data-theme="dark"] #v-tl .amtlp{background:#1A212B;border-color:#1F2736;color:#E8ECF2}
+      [data-theme="dark"] #v-tl .amtlp:hover{background:#222B37}
+      [data-theme="dark"] #v-tl .amchip.ok{background:rgba(76,175,142,.12);border-color:rgba(76,175,142,.25);color:#4CAF8E}
+      [data-theme="dark"] #v-tl .amchip.bad{background:rgba(224,108,108,.12);border-color:rgba(224,108,108,.25);color:#E06C6C}
+      [data-theme="dark"] #v-tl .amtbl tfoot td{color:#E8ECF2}
+      [data-theme="dark"] #v-tl .amtbl tfoot td.amlab{color:#9aa5b4}
+      [data-theme="dark"] #v-tl .amtls td{background:#10151C}
+      [data-theme="dark"] #v-tl .amtls td.l{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-tl .amtls td.l b{color:#FFFFFF}
+      [data-theme="dark"] #v-tl .amtls td.l:hover{background:#1A212B}
+      [data-theme="dark"] #v-tl .amleg{color:#9aa5b4}
+      [data-theme="dark"] #v-tl .tlsrc p{color:#E8ECF2}
+      [data-theme="dark"] #v-tl .tlsrc p b{color:#FFFFFF}
+      [data-theme="dark"] #v-tl .tlsrctbl th{color:#9aa5b4;border-color:#232B36}
+      [data-theme="dark"] #v-tl .tlsrctbl td{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-tl .tlsrctbl .tlwho{color:#9aa5b4}
+    </style>
+    <div class="card amcard">
+      <p class="amlead" id="tlCLead"></p>
+      <table class="amtbl">
+        <colgroup><col class="amn"><col class="ama"><col class="amg"><col class="ams"><col class="amm"><col class="amc"></colgroup>
+        <thead><tr>
+          <th>Team leader</th>
+          <th class="r">AHT</th>
+          <th>GCA by brand</th>
+          <th class="r">ABS %<i>Target 5%</i></th>
+          <th class="r">OP mistakes direct</th>
+          <th class="r">OP mistakes cost<i>KWD</i></th>
+        </tr></thead>
+        <tbody id="tlCBody"></tbody>
+        <tfoot id="tlCFoot"></tfoot>
+      </table>
     </div>
-    <div class="kpis" id="tkpis" style="grid-template-columns: repeat(5, minmax(0px, 1fr));">
-    <section class="card kpi">
-      <div class="kmain">
-        <div class="khead"><span class="ico"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#fff" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg></span>AHT<span class="krng" data-span="agent"></span></div>
-        <div class="kval">—</div>
-        <div class="kfoot"></div>
-        
+    <div class="amcharts">
+      <div class="card amchart">
+        <div class="hd"><h3>AHT by day</h3><div class="amleg" id="tlCLegA"></div></div>
+        <div class="amplot" id="tlCTrend"></div>
       </div>
-      
-    </section>
+      <div class="card amchart">
+        <div class="hd"><h3>GCA by brand</h3><div class="amleg" id="tlCLegB"></div></div>
+        <div class="amplot" id="tlCGca"></div>
+      </div>
+    </div>
+    <p class="amhint" id="tlCHint" style="margin:8px 2px 0"></p>
+  </section>
     <section class="card kpi">
       <div class="kmain">
         <div class="khead"><span class="ico"></span>Absence count<span class="krng" data-span="wf"></span></div>
@@ -3020,8 +3138,12 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         amWfBusy = false; amWfDone = true;
         amWf = rows || [];
         paintAm();
+        var tlv1 = document.getElementById('v-tl');
+        if(tlv1 && !tlv1.classList.contains('hidden')) paintTlC();
       })
-      .catch(function(){ amWfBusy = false; amWfDone = true; amWf = []; paintAm(); });
+      .catch(function(){ amWfBusy = false; amWfDone = true; amWf = []; paintAm();
+        var tlv2 = document.getElementById('v-tl');
+        if(tlv2 && !tlv2.classList.contains('hidden')) paintTlC(); });
   }
   var amOpsKey = null, amOpsBusy = false;
   function amOpsKnown(){ return !ops.length || ops[0].extra !== undefined; }
@@ -3282,7 +3404,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     /* the per-agent views are the only ones that need one row per agent, so they
        read their three tables the first time one of them is opened */
     if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsLoad) window.__kfgLevelsLoad();
-    if(kind === 'tl') paintTl();
+    if(kind === 'tl'){ paintTl(); paintTlC(); }
     if(kind === 'am') paintAm();
     if(kind === 'agent') paintAgent(agentPick && agentPick.value);
   }
@@ -3293,6 +3415,211 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 
   /* ---- pickers ---- */
   var tlSel = null, agentPick = null;
+
+  /* ---- the team leaders compared on one page --------------------------------
+     The same page as AM: one row per team leader, the same six columns, the same
+     colours, and a drill-down under the row that lists the agents the figures were
+     summed over, so nothing is lost by dropping the picker. The best value in each
+     column is marked, and the row under the table names who holds it. */
+  var tlCOpen = {};
+  function tlCList(){
+    var out = [];
+    (tls || []).forEach(function(t){
+      var ids = agentsOf({ tl: t.id });
+      if(!ids.length) return;
+      var d = scopeNumbers(ids);
+      out.push({ id: t.id, name: t.name, login: t.login_id, ids: ids,
+                 aht: d.aht, calls: d.answered, abs: amAbs(ids),
+                 cases: amOpsKnown() ? d.opDirect : null, cost: d.opCost,
+                 brands: d.gcaBrands || {}, people: d.people });
+    });
+    out.sort(function(a, b){
+      var x = a.aht === null || a.aht === undefined, y = b.aht === null || b.aht === undefined;
+      if(x && y) return 0;
+      if(x) return 1;
+      if(y) return -1;
+      return a.aht - b.aht;
+    });
+    out.forEach(function(f, i){ f.color = AM_COLORS[i % AM_COLORS.length]; });
+    return out;
+  }
+  function tlCMetrics(figs){
+    var seen = {}, order = [];
+    figs.forEach(function(f){ Object.keys(f.brands || {}).forEach(function(k){ if(!seen[k]){ seen[k] = 1; order.push(k); } }); });
+    order.sort();
+    var mets = [
+      { key: 'aht', label: 'AHT', dir: 'low' },
+      { key: 'abs', label: 'ABS %', dir: 'low' },
+      { key: 'cases', label: 'OP mistakes', dir: 'low' },
+      { key: 'cost', label: 'OP cost', dir: 'low' }
+    ];
+    order.forEach(function(k){ mets.push({ key: 'b:' + k, label: brandName(k), dir: 'high' }); });
+    return mets;
+  }
+  function tlCVal(f, key){
+    return key.indexOf('b:') === 0 ? (f.brands || {})[key.slice(2)] : f[key];
+  }
+  function tlCBest(figs, m){
+    var best = null, holder = null;
+    figs.forEach(function(f){
+      var v = tlCVal(f, m.key);
+      if(v === null || v === undefined || isNaN(Number(v))) return;
+      v = Number(v);
+      if(best === null || (m.dir === 'low' ? v < best : v > best)){ best = v; holder = f; }
+    });
+    return holder ? { f: holder, v: best } : null;
+  }
+  function tlCLeadLine(figs){
+    var mets = tlCMetrics(figs), count = {}, i;
+    for(i = 0; i < figs.length; i++){ figs[i].leads = []; }
+    mets.forEach(function(m){
+      var b = tlCBest(figs, m);
+      if(!b) return;
+      count[b.f.id] = (count[b.f.id] || 0) + 1;
+      b.f.leads.push(m.label);
+    });
+    var top = null;
+    figs.forEach(function(f){ if(count[f.id] && (!top || count[f.id] > count[top.id])) top = f; });
+    if(!top) return 'No figure is set for these team leaders in these days.';
+    var fastest = null;
+    figs.forEach(function(f){ if(f.aht !== null && f.aht !== undefined && num(f.calls) > 0 && !fastest) fastest = f; });
+    var out = '';
+    if(fastest) out += '<b>' + esc(amShort(fastest.name)) + '</b> has the fastest AHT at <b>' + s1(fastest.aht) + '</b>. ';
+    out += '<b>' + esc(amShort(top.name)) + '</b> leads ' + count[top.id] + ' of ' + mets.length + ' (' + top.leads.slice(0, 4).join(', ')
+      + (top.leads.length > 4 ? ' and ' + (top.leads.length - 4) + ' more' : '') + '). ';
+    var others = figs.filter(function(f){ return count[f.id] && f.id !== top.id; }).length;
+    out += others ? others + ' other team leader' + (others === 1 ? '' : 's') + ' lead at least one column.' : 'Nobody else leads a column.';
+    return out;
+  }
+  function tlCRow(f){
+    var t = window.KFG_TARGET;
+    var open = !!tlCOpen[f.id];
+    var ahtOk = (f.aht === null || f.aht === undefined || !(num(f.calls) > 0)) ? null : f.aht <= t('aht');
+    var absOk = f.abs === null || f.abs === undefined ? null : f.abs <= t('absenteeism');
+    var out = '<tr data-tlc="' + f.id + '" style="cursor:pointer">'
+      + '<td class="amnmc"><div class="amnm"><span class="tldot" style="background:' + f.color + '"></span>' + esc(amShort(f.name)) + '</div>'
+      + '<span class="amtlp' + (open ? ' open' : '') + '">' + f.ids.length + (f.ids.length === 1 ? ' agent' : ' agents')
+      + ' <u>' + (open ? '\u02c4' : '\u203a') + '</u></span></td>'
+      + '<td class="r"><b' + amColour(ahtOk) + '>' + (f.aht === null || f.aht === undefined || !(num(f.calls) > 0) ? amDash() : s1(f.aht)) + '</b></td>'
+      + '<td class="amgc">' + amChips(f.brands) + '</td>'
+      + '<td class="r"><b' + amColour(absOk) + '>' + (f.abs === null || f.abs === undefined ? amDash() : p2(f.abs)) + '</b></td>'
+      + '<td class="r">' + (f.cases === null || f.cases === undefined ? amDash() : int(f.cases)) + '</td>'
+      + '<td class="r">' + Number(f.cost || 0).toFixed(2) + '</td></tr>';
+    if(open){
+      var list = f.ids.map(function(id){ return byId[id]; }).filter(Boolean);
+      list.sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || '')); });
+      out += '<tr class="amtls"><td colspan="6"><table><tbody>' + list.map(function(a){
+        var d = scopeNumbers([a.id]);
+        var ab = amAbs([a.id]);
+        return '<tr><td class="l amltl">' + esc(a.name)
+          + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(a.login_id || '') + '</span></td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.answered) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null || !(num(d.answered) > 0) ? amDash() : s1(d.aht)) + '</td>'
+          + '<td class="l">' + amChips(d.gcaBrands || {}) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (ab === null ? amDash() : p2(ab)) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (amOpsKnown() ? int(d.opDirect) : amDash()) + '</td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + Number(d.opCost || 0).toFixed(2) + '</td></tr>';
+      }).join('') + '</tbody></table></td></tr>';
+    }
+    return out;
+  }
+  function tlCAhead(figs){
+    var mets = tlCMetrics(figs);
+    function byKey(key){
+      var m = null;
+      mets.forEach(function(x){ if(x.key === key) m = x; });
+      var b = m ? tlCBest(figs, m) : null;
+      if(!b) return amDash();
+      var v = key === 'aht' ? s1(b.v) : key === 'abs' ? p2(b.v) : key === 'cost' ? Number(b.v).toFixed(2) : int(b.v);
+      return esc(amShort(b.f.name)) + '<br>' + v;
+    }
+    var brandBits = [];
+    mets.forEach(function(m){
+      if(m.key.indexOf('b:') !== 0) return;
+      var b = tlCBest(figs, m);
+      if(b) brandBits.push('<b>' + esc(m.label) + '</b> ' + esc(amShort(b.f.name)) + ' ' + p2(b.v));
+    });
+    return '<tr><td class="amlab">Best</td>'
+      + '<td class="r">' + byKey('aht') + '</td>'
+      + '<td class="amgcell" style="white-space:normal">' + (brandBits.join(' \u00b7 ') || amDash()) + '</td>'
+      + '<td class="r">' + byKey('abs') + '</td>'
+      + '<td class="r">' + byKey('cases') + '</td>'
+      + '<td class="r">' + byKey('cost') + '</td></tr>';
+  }
+  function paintTlC(){
+    var figs = tlCList();
+    var lead = document.getElementById('tlCLead');
+    if(lead) lead.innerHTML = figs.length ? tlCLeadLine(figs) : 'No team leader has people in these days.';
+    var body = document.getElementById('tlCBody');
+    if(body) body.innerHTML = figs.length ? figs.map(tlCRow).join('')
+      : '<tr><td colspan="6" class="none">No team leaders with people in this period.</td></tr>';
+    var foot = document.getElementById('tlCFoot');
+    if(foot) foot.innerHTML = figs.length ? tlCAhead(figs) : '';
+    amLegend(document.getElementById('tlCLegA'), figs.slice(0, 6));
+    amLegend(document.getElementById('tlCLegB'), figs.slice(0, 6));
+    var rows = amDayRows();
+    var host = document.getElementById('tlCTrend');
+    if(host){
+      if(!metrics.length) host.innerHTML = '<div class="amnote">No rows for these days.</div>';
+      else if(!rows){ host.innerHTML = '<div class="amnote">Reading the days\u2026</div>'; amNeedDays(); }
+      else {
+        var s = amSeries(figs.slice(0, 6), rows);
+        host.innerHTML = s.days.length ? amTrendSvg(s.series, s.days)
+          : '<div class="amnote">No calls in these days, so there is no AHT to draw.</div>';
+      }
+    }
+    var gc = document.getElementById('tlCGca');
+    if(gc){
+      var gb = {};
+      figs.forEach(function(f){ Object.keys(f.brands || {}).forEach(function(k){ gb[k] = Math.max(num(gb[k]), num(f.brands[k])); }); });
+      var brands = Object.keys(gb).sort(function(x, y){ return gb[y] - gb[x]; });
+      gc.innerHTML = amGcaSvg(figs.slice(0, 6).map(function(f){ return { color: f.color, vals: f.brands || {} }; }), brands);
+    }
+    amNeedOps(); amNeedWf();
+    /* the figures the comparison harness reads instead of this tab's text: the tab
+       was redesigned with the owner's approval, so its numbers have to be proven
+       stable and to add up to the Project tab, not its wording */
+    (function(){
+      var pool = { calls: 0, talk: 0, cases: 0, cost: 0, people: 0 };
+      figs.forEach(function(f){
+        var c = num(f.calls);
+        pool.calls += c;
+        pool.talk += (num(f.calls) > 0 && f.aht !== null && f.aht !== undefined ? f.aht * c : 0);
+        pool.cases += num(f.cases); pool.cost += num(f.cost); pool.people += num(f.people);
+      });
+      var pd = window.__kfgData || null;
+      window.__kfgTlFigures = {
+        rows: figs.map(function(f){
+          var br = {};
+          Object.keys(f.brands || {}).forEach(function(k){ br[k] = +Number(f.brands[k]).toFixed(2); });
+          return { id: f.id, name: f.name,
+                   aht: num(f.calls) > 0 && f.aht !== null && f.aht !== undefined ? +Number(f.aht).toFixed(2) : null,
+                   calls: num(f.calls),
+                   abs: f.abs === null || f.abs === undefined ? null : +Number(f.abs).toFixed(2),
+                   cases: f.cases, cost: f.cost === null || f.cost === undefined ? null : +Number(f.cost).toFixed(2),
+                   brands: br, people: num(f.people) };
+        }),
+        pool: { calls: pool.calls, aht: pool.calls ? pool.talk / pool.calls : null,
+                cases: pool.cases, cost: +pool.cost.toFixed(2), people: pool.people },
+        project: pd ? { aht: pd.aht === undefined ? null : pd.aht,
+                        direct: pd.ops ? pd.ops.direct : null,
+                        cost: pd.ops ? pd.ops.cost : null } : null
+      };
+    })();
+    if(body){
+      body.querySelectorAll('tr[data-tlc]').forEach(function(tr){
+        tr.addEventListener('click', function(){
+          var id = tr.getAttribute('data-tlc');
+          tlCOpen[id] = !tlCOpen[id];
+          paintTlC();
+        });
+      });
+    }
+    var hint = document.getElementById('tlCHint');
+    if(hint) hint.textContent = figs.length > 6
+      ? 'The six at the top of the table are the ones drawn; the dot beside a name is its line.'
+      : 'The dot beside a name is its line.';
+  }
   function paintTl(){
     if(!tlSel || !tlSel.value) return;
     var tl = agents.filter(function(a){ return String(a.login_id) === String(tlSel.value); })[0];
@@ -3352,6 +3679,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var amv = document.getElementById('v-am');
     if(amv && !amv.classList.contains('hidden')) paintAm();
     paintTl();
+    var tlv0 = document.getElementById('v-tl');
+    if(tlv0 && !tlv0.classList.contains('hidden')) paintTlC();
     var av = document.getElementById('v-agent');
     if(agentPick && agentPick.value && av && !av.classList.contains('hidden')) paintAgent(agentPick.value);
   }
@@ -4434,4 +4763,46 @@ html:not([data-live="on"]) #pkpis .kval,html:not([data-live="on"]) #pkpis .kfoot
 html:not([data-live="on"]) #tkpis .kval,html:not([data-live="on"]) #tkpis .kval,
 html:not([data-live="on"]) #gkpis .kval,html:not([data-live="on"]) .efig,
 html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
-</style></body></html>
+</style><script>
+/* ---- status marks -----------------------------------------------------------
+   His ask: the state of a figure must not depend on its colour alone. Every
+   element the page paints green or red gets data-st, and the stylesheet puts a
+   tick or a triangle beside it. Detection is by the colour the element carries,
+   so it covers the cards, the queue and brand cells, the chips and the AM rows
+   without any of them being rewritten. Generated content, so the text the
+   comparison harness reads is untouched. */
+(function(){
+  var OK = ['var(--ok)', '#137a4f', '#0f6b45'], BAD = ['var(--bad)', '#a8321f', '#b3382a'];
+  function has(el, list){
+    var s = (el.getAttribute('style') || '').toLowerCase().replace(/\s+/g, '');
+    for(var i = 0; i < list.length; i++){ if(s.indexOf(list[i]) >= 0) return true; }
+    return false;
+  }
+  function dash(t){ t = (t || '').trim(); return !t || t === '\u2014' || t === '-'; }
+  function mark(root){
+    var nodes = root.querySelectorAll('[style*="var(--"], [style*="#137a4f"], [style*="#a8321f"], .chip.ok, .chip.bad, .amchip.ok, .amchip.bad, .acctmsg.ok, .acctmsg.bad');
+    var changed = 0;
+    for(var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      if(el.hasAttribute('data-st')) continue;
+      if(el.querySelector('[data-st]')) continue;
+      if(dash(el.textContent)) continue;
+      var st = null;
+      if(el.classList.contains('ok') || el.classList.contains('chip') && el.classList.contains('ok')) st = 'ok';
+      else if(el.classList.contains('bad')) st = 'bad';
+      else if(has(el, OK)) st = 'ok';
+      else if(has(el, BAD)) st = 'bad';
+      if(st){ el.setAttribute('data-st', st); changed++; }
+    }
+    return changed;
+  }
+  function sweep(){ mark(document.body); }
+  var t = null;
+  function queue(){ if(t) return; t = setTimeout(function(){ t = null; sweep(); }, 60); }
+  document.addEventListener('DOMContentLoaded', function(){ sweep(); });
+  if(document.readyState !== 'loading') sweep();
+  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  window.__kfgStatusMarks = function(){ return document.querySelectorAll('[data-st]').length; };
+})();
+</script>
+</body></html>
