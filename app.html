@@ -3129,8 +3129,12 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         amWfBusy = false; amWfDone = true;
         amWf = rows || [];
         paintAm();
+        var tlv1 = document.getElementById('v-tl');
+        if(tlv1 && !tlv1.classList.contains('hidden')) paintTlC();
       })
-      .catch(function(){ amWfBusy = false; amWfDone = true; amWf = []; paintAm(); });
+      .catch(function(){ amWfBusy = false; amWfDone = true; amWf = []; paintAm();
+        var tlv2 = document.getElementById('v-tl');
+        if(tlv2 && !tlv2.classList.contains('hidden')) paintTlC(); });
   }
   var amOpsKey = null, amOpsBusy = false;
   function amOpsKnown(){ return !ops.length || ops[0].extra !== undefined; }
@@ -3635,6 +3639,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var amv = document.getElementById('v-am');
     if(amv && !amv.classList.contains('hidden')) paintAm();
     paintTl();
+    var tlv0 = document.getElementById('v-tl');
+    if(tlv0 && !tlv0.classList.contains('hidden')) paintTlC();
     var av = document.getElementById('v-agent');
     if(agentPick && agentPick.value && av && !av.classList.contains('hidden')) paintAgent(agentPick.value);
   }
