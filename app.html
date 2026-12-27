@@ -3675,8 +3675,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
     return '<tr class="tlqbest"><td class="amlab">Best</td>'
-      + '<td class="r">' + cell(pick('waReply', 'low', 'waAnswered'), s2) + '</td>'
-      + '<td class="r">' + cell(pick('waFirst', 'low', 'waAnswered'), s2) + '</td></tr>';
+      + '<td class="r">' + cell(pick('waReply', 'low', 'waAnswered'), ws2) + '</td>'
+      + '<td class="r">' + cell(pick('waFirst', 'low', 'waAnswered'), ws2) + '</td></tr>';
   }
   function tlQRow(f){
     var t = window.KFG_TARGET;
