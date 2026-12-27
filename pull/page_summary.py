@@ -245,8 +245,6 @@ for r in pb:
     # per-day brand rows the Project tab already carries, and the chips read it there
     person(r[0])['b'].append({'b': r[1], 'o': int(r[2]), 's': round(float(r[3]), 2),
                               'at': int(r[4]), 'ac': int(r[5])})
-people_list = [people[k] for k in sorted(people)]
-
 # ---- the roster itself, so a level tab is one read and not three ----------------
 # No ORDER BY on purpose: the page reads `agents` with no order either, and the two
 # must come back in the same order or the agent picker would list the same people
@@ -304,6 +302,65 @@ except Exception as e:
 print('page summary: %d people carry a queue, across %d queues; %d rows in the sheet '
       'name a role or language and are not queue members'
       % (len(queue_map), len(set(queue_map.values())), not_a_member))
+
+# ---- outbound sales, as the sheet's OB tabs carry them ---------------------------
+# No table holds these. The brand import reads the OB tabs only to take their order
+# ids out of GCA, so the orders and the amount live nowhere the page can read. His
+# OB Sales figures therefore ride in this same summary: per person, per brand, the
+# orders and the amount, under the two conditions he confirmed with the owner -
+# SRC_NAME = 'Call Center (Default)' and a Closed order, with Force Closed out.
+OB_TABS = [('PH', 'PH OB'), ('BK', 'BK OB'), ('SW', 'Sub OB'),
+           ('TB', 'TB OB'), ('KB', 'KB OB')]
+ob_by_agent = {}
+ob_rows = ob_unmatched = 0
+try:
+    import openpyxl
+    xlo = os.environ.get('KFG_XL') or '/tmp/KFG.xlsx'
+    if not os.path.exists(xlo):
+        print('page summary: the workbook is not at %s, so no outbound sales were written' % xlo)
+    else:
+        login_to_id = {}
+        for r in rows("""select id::text, login_id, legacy_login_id from public.agents"""):
+            if r[1]:
+                login_to_id[str(r[1]).strip()] = r[0]
+            if r[2]:
+                login_to_id.setdefault(str(r[2]).strip(), r[0])   # the OB tabs still carry old short ids
+        wbo = openpyxl.load_workbook(xlo, data_only=True, read_only=True)
+        for code, tab in OB_TABS:
+            if tab not in wbo.sheetnames:
+                continue
+            it = wbo[tab].iter_rows(values_only=True)
+            hdr = [str(x).strip().lower() for x in next(it)]
+            need = ('ordr_subtotal', 'src_name', 'orderstatus', 'agent')
+            if not all(k in hdr for k in need):
+                continue
+            jsub, jsrc, jst, jag = (hdr.index('ordr_subtotal'), hdr.index('src_name'),
+                                    hdr.index('orderstatus'), hdr.index('agent'))
+            for r in it:
+                if r[jsrc] != 'Call Center (Default)' or str(r[jst]) != 'Closed':
+                    continue
+                ag = r[jag]
+                login = str(int(ag)) if isinstance(ag, (int, float)) else str(ag or '').strip()
+                ob_rows += 1
+                uid = login_to_id.get(login)
+                if not uid:
+                    ob_unmatched += 1
+                    continue
+                cell = ob_by_agent.setdefault(uid, {}).setdefault(code, [0, 0.0])
+                cell[0] += 1
+                cell[1] += float(r[jsub] or 0)
+        wbo.close()
+except Exception as e:
+    print('page summary: outbound sales could not be read:', str(e)[:140])
+print('page summary: %d outbound orders read, %d on a login the roster does not carry'
+      % (ob_rows, ob_unmatched))
+for uid in sorted(ob_by_agent):
+    per = ob_by_agent[uid]
+    row = people.get(uid)
+    if row is None:
+        row = people[uid] = {'a': uid, 'b': []}
+    row['ob'] = [[b, per[b][0], round(per[b][1], 3)] for b in sorted(per)]
+people_list = [people[k] for k in sorted(people)]
 
 payload = {
     'run': RUN,
