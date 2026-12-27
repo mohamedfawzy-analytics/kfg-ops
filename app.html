@@ -800,18 +800,17 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       #v-tl .tlsrctbl tr:last-child td{border-bottom:0}
       #v-tl .tldot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:middle}
       #v-tl .tlsrctbl .tlwho{font-size:9.5px;color:#a99c88;display:block;margin-top:2px}
-      #v-tl .amtbl tbody tr.tlqhd td{padding:18px 10px 8px;border-bottom:1px solid var(--line);background:transparent}
-      #v-tl .amtbl tbody tr.tlqhd td:first-child{padding-left:0}
-      #v-tl .amtbl tbody tr.tlqhd .tlqnm{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#241c12}
-      #v-tl .amtbl tbody tr.tlqhd .tlqct{float:right;font-size:10.5px;font-weight:700;color:#a99c88}
-      #v-tl .amtbl tbody tr.tlqbest td{border-bottom:1px solid var(--line);padding:9px 10px 14px;font-size:11.5px;line-height:1.6;color:#5d554b;white-space:nowrap;vertical-align:top}
+      #v-tl .tlqhd2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
+      #v-tl .tlqhd2 .tlqnm{font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#241c12}
+      #v-tl .tlqhd2 .tlqct{font-size:10.5px;font-weight:700;color:#a99c88}
+      #v-tl .amtbl tbody tr.tlqbest td{border-bottom:0;padding:9px 10px 2px;font-size:11.5px;line-height:1.6;color:#5d554b;white-space:nowrap;vertical-align:top}
       #v-tl .amtbl tbody tr.tlqbest td:first-child{padding-left:0}
       #v-tl .amtbl tbody tr.tlqbest td.amlab{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#a99c88}
+      #v-tl #tlCBlocks .amcard + .amcard{margin-top:14px}
       @media (max-width:900px){ #v-tl .amcharts{grid-template-columns:minmax(0,1fr)} }
-      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqhd td{border-color:#232B36}
-      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqhd .tlqnm{color:#FFFFFF}
-      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqhd .tlqct{color:#9aa5b4}
-      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td{color:#E8ECF2;border-color:#232B36}
+      [data-theme="dark"] #v-tl .tlqhd2 .tlqnm{color:#FFFFFF}
+      [data-theme="dark"] #v-tl .tlqhd2 .tlqct{color:#9aa5b4}
+      [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td{color:#E8ECF2}
       [data-theme="dark"] #v-tl .amtbl tbody tr.tlqbest td.amlab{color:#9aa5b4}
       [data-theme="dark"] #v-tl .amlead{color:#E8ECF2}
       [data-theme="dark"] #v-tl .amlead em{color:#9aa5b4}
@@ -836,20 +835,20 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       [data-theme="dark"] #v-tl .tlsrctbl td{color:#E8ECF2;border-color:#232B36}
       [data-theme="dark"] #v-tl .tlsrctbl .tlwho{color:#9aa5b4}
     </style>
-    <div class="card amcard">
-      <p class="amlead" id="tlCLead"></p>
+    <p class="amlead" id="tlCLead"></p>
+    <div id="tlCBlocks"></div>
+    <div class="card amcard" style="margin-top:16px">
+      <p class="amlead" id="tlWLead"></p>
       <table class="amtbl">
-        <colgroup><col class="amn"><col class="ama"><col class="amg"><col class="ams"><col class="amm"><col class="amc"></colgroup>
+        <colgroup><col class="amn"><col class="ama"><col class="ama"><col class="ama"><col class="ama"></colgroup>
         <thead><tr>
           <th>Team leader</th>
-          <th class="r">AHT</th>
-          <th>GCA by brand</th>
-          <th class="r">ABS %<i>Target 5%</i></th>
-          <th class="r">OP mistakes direct</th>
-          <th class="r">OP mistakes cost<i>KWD</i></th>
+          <th class="r">Calls in</th>
+          <th class="r">AHT in<i>Target 150s</i></th>
+          <th class="r">Calls out</th>
+          <th class="r">AHT out</th>
         </tr></thead>
-        <tbody id="tlCBody"></tbody>
-        <tfoot id="tlCFoot"></tfoot>
+        <tbody id="tlWBody"></tbody>
       </table>
     </div>
     <div class="amcharts">
@@ -3551,73 +3550,218 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var b = tlCBest(figs, m);
       if(b) brandBits.push('<b>' + esc(m.label) + '</b> ' + esc(amShort(b.f.name)) + ' ' + p2(b.v));
     });
-    return '<tr class="tlqbest"><td class="amlab">Best</td>'
+    return '<tr><td class="amlab">Best</td>'
       + '<td class="r">' + byKey('aht') + '</td>'
       + '<td class="amgcell" style="white-space:normal">' + (brandBits.join(' \u00b7 ') || amDash()) + '</td>'
       + '<td class="r">' + byKey('abs') + '</td>'
       + '<td class="r">' + byKey('cases') + '</td>'
       + '<td class="r">' + byKey('cost') + '</td></tr>';
   }
-  /* the queue a team leader is registered on, from the Master Sheet's Queue column
-     (column I). The sheet carries it for the team leader's own row and for nobody
-     else, and the roster in the database has no queue field, so the eight leaders
-     are listed here by login and by name. Everything else on this tab is still
-     computed from the rows; only the grouping label is fixed. */
-  var TL_QUEUE = {
-    '844240': 'English', '844490': 'QA', '844765': 'Arabic', '844840': 'Arabic',
-    '844902': 'English', '840048': 'Arabic', '845475': 'English', '845334': 'Arabic'
-  };
-  var TL_QUEUE_NAME = {
-    'makarious shahata shohdy bekheet': 'English',
-    'martin nabil zakaria zaki': 'QA',
-    'mina rafet fayez': 'Arabic',
-    'doha mohammed aboelabas mohammed': 'Arabic',
-    'keroles estasy gad': 'English',
-    'joseph moner thbet sedhom': 'Arabic',
-    'mohamed hamdy abdelhamid hamed': 'English',
-    'youssef essam tadrous': 'Arabic'
-  };
-  var TL_QORDER = ['Arabic', 'English', 'QA'];
-  function tlCQueue(f){
-    var login = String(f.login || '').trim();
-    if(TL_QUEUE[login]) return TL_QUEUE[login];
-    var key = String(f.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    if(TL_QUEUE_NAME[key]) return TL_QUEUE_NAME[key];
-    return 'No queue';
+  /* which queue each person works, from the Queue column of the Master Sheet. The
+     roster in the database has no queue field, so the labels are listed here by
+     login; every figure on the tab is still computed from the live rows. */
+  var AGENT_QUEUE = {"840209": "OB Sales", "840368": "KB &TB & SW & PH and BK Arabic", "844241": "OB Sales", "844761": "KB &TB & SW & PH and BK Arabic", "845279": "OB Sales", "845293": "CDM", "845294": "CDM", "845385": "OB Sales", "845463": "OB Sales", "845466": "KB &TB & SW & PH and BK Arabic", "845512": "KB &TB & SW & PH & BK & APB Ihope Eng", "845559": "CDM", "845664": "KB &TB & SW & PH and BK Arabic", "845699": "KB &TB & SW & PH and BK Arabic", "845719": "OB Sales", "845751": "KB &TB & SW & PH & BK & APB Ihope Eng", "845807": "KB &TB & SW & PH and BK Arabic", "845821": "KB &TB & SW & PH and BK Arabic", "845843": "WhatsApp", "845866": "OB Sales", "845875": "OB Sales", "845886": "WhatsApp", "845896": "OB Sales", "845912": "KB &TB & SW & PH and BK Arabic", "845919": "CDM", "845935": "PH & BK & KB and FF Arabic", "845954": "OB Sales", "845955": "PH & BK & KB and FF Arabic", "845956": "OB Sales", "845960": "OB Sales", "845966": "OB Sales", "845972": "WhatsApp", "845978": "WhatsApp", "845979": "OB Survey", "845982": "KB &TB & SW & PH and BK Arabic", "845983": "WhatsApp", "845985": "CDM", "845998": "CDM", "846000": "OB Sales", "846002": "KB &TB & SW & PH and BK Arabic", "846011": "PH & BK and SW Arabic", "846013": "KB &TB & SW & PH and BK Arabic", "846020": "PH & BK and SW Arabic", "846030": "KB &TB & SW & PH and BK Arabic", "846032": "WhatsApp", "846033": "WhatsApp", "846037": "KB &TB & SW & PH and BK Arabic", "846042": "PH & BK & KB and FF Arabic", "846043": "OB Survey", "846045": "PH & BK and SW Arabic", "846049": "OB Sales", "846051": "OB Sales", "846053": "OB Survey", "846056": "KB &TB & SW & PH and BK Arabic", "846060": "OB Survey", "846065": "WhatsApp", "846066": "WhatsApp", "846069": "OB Sales", "846072": "WhatsApp", "846073": "KB &TB & SW & PH and BK Arabic", "846083": "PH & BK and TB Arabic", "846091": "PH & BK and TB Arabic", "846097": "OB Sales", "846101": "WhatsApp", "846107": "KB &TB & SW & PH & BK & APB Ihope Eng", "846114": "PH & BK and SW Arabic", "846115": "KB &TB & SW & PH and BK Arabic", "846118": "OB Survey", "846121": "WhatsApp", "846122": "WhatsApp", "846126": "KB &TB & SW & PH & BK & APB Ihope Eng", "846136": "KB &TB & SW & PH and BK Arabic", "846145": "KB &TB & SW & PH & BK & APB Ihope Eng", "846146": "OB Sales", "846152": "OB Sales", "846166": "WhatsApp", "846172": "WhatsApp", "846178": "KB &TB & SW & PH and BK Arabic", "846189": "KB &TB & SW & PH & BK & APB Ihope Eng", "846197": "KB &TB & SW & PH & BK & APB Ihope Eng", "846200": "CDM", "846210": "CDM", "846217": "KB &TB & SW & PH & BK & APB Ihope Eng", "846222": "KB &TB & SW & PH & BK & APB Ihope Eng", "846223": "KB &TB & SW & PH & BK & APB Ihope Eng", "846224": "KB &TB & SW & PH & BK & APB Ihope Eng", "846225": "KB &TB & SW & PH & BK & APB Ihope Eng", "846230": "OB Survey", "846231": "PH & BK and TB Arabic", "846233": "PH & BK and TB Arabic", "846235": "WhatsApp", "846236": "PH & BK and TB Arabic", "846239": "PH & BK and TB Arabic", "846241": "PH & BK and TB Arabic", "846242": "KB &TB & SW & PH and BK Arabic", "846244": "OB Sales", "846246": "WhatsApp", "846247": "PH & BK and SW Arabic", "846248": "OB Survey", "846249": "PH & BK and SW Arabic", "846251": "KB &TB & SW & PH & BK & APB Ihope Eng", "846254": "PH & BK & KB and FF Arabic", "846255": "WhatsApp", "846256": "PH & BK & KB and FF Arabic", "846257": "PH & BK & KB and FF Arabic", "846258": "PH & BK & KB and FF Arabic", "846260": "PH & BK & KB and FF Arabic", "846262": "PH & BK & KB and FF Arabic", "846263": "PH & BK & KB and FF Arabic", "846264": "PH & BK & KB and FF Arabic", "846266": "CDM", "846267": "PH & BK and SW Arabic", "846269": "PH & BK and SW Arabic", "846271": "PH & BK and SW Arabic", "846272": "PH & BK and SW Arabic", "846273": "PH & BK and SW Arabic", "846275": "PH & BK and SW Arabic", "846276": "PH & BK and SW Arabic", "846277": "WhatsApp", "846278": "KB &TB & SW & PH & BK & APB Ihope Eng", "846281": "KB &TB & SW & PH & BK & APB Ihope Eng", "846282": "KB &TB & SW & PH and BK Arabic", "846283": "PH & BK and TB Arabic", "846284": "PH & BK and TB Arabic", "846285": "PH & BK and TB Arabic", "846286": "PH & BK and TB Arabic", "846287": "KB &TB & SW & PH and BK Arabic", "846288": "PH & BK and TB Arabic", "846289": "PH & BK and TB Arabic", "846290": "PH & BK and TB Arabic", "846291": "CDM", "846292": "PH & BK and TB Arabic", "846295": "PH & BK and KB Arabic", "846297": "PH & BK and KB Arabic", "846298": "PH & BK and KB Arabic", "846300": "PH & BK and KB Arabic", "846301": "PH & BK and KB Arabic", "846302": "PH & BK and KB Arabic", "846303": "PH & BK and KB Arabic", "846304": "PH & BK and KB Arabic", "846305": "PH & BK and KB Arabic", "846306": "PH & BK and KB Arabic", "846307": "PH & BK and KB Arabic", "846308": "PH & BK and KB Arabic", "846309": "PH & BK and KB Arabic", "846310": "PH & BK and KB Arabic"};
+  function qOfId(id){
+    var a = byId[id];
+    var q = a ? AGENT_QUEUE[String(a.login_id || '').trim()] : null;
+    return q || 'No queue in the sheet';
   }
-  function tlCBlocks(figs){
-    var groups = {}, order = [];
-    figs.forEach(function(f){
-      var q = tlCQueue(f);
-      if(!groups[q]){ groups[q] = []; order.push(q); }
-      groups[q].push(f);
+  function isWaQ(q){ return /whatsapp/i.test(String(q || '')); }
+  /* his AHT for outbound: DN talk time over DN calls, the division the Project tab
+     uses for AHT OB */
+  function obNumbers(ids){
+    var set = {};
+    for(var i = 0; i < ids.length; i++) set[ids[i]] = 1;
+    var dt = 0, dc = 0;
+    for(var j = 0; j < metrics.length; j++){
+      var m = metrics[j];
+      if(!set[m.agent_id]) continue;
+      dt += num(m.dn_talk_sec); dc += num((m.extra || {}).dn_calls);
+    }
+    return { calls: dc, aht: dc ? dt / dc : null };
+  }
+  /* the three WhatsApp figures, over the same people and the same days */
+  function waNumbers(ids){
+    var set = {};
+    for(var i = 0; i < ids.length; i++) set[ids[i]] = 1;
+    var rows = (window.rowsAt ? window.rowsAt(1) : []) || [], mine = [];
+    for(var j = 0; j < rows.length; j++){
+      var r = rows[j];
+      if(!set[r.agent_id]) continue;
+      if(typeof inSel === 'function' && !inSel(r)) continue;
+      mine.push(r);
+    }
+    var answered = 0;
+    for(var k = 0; k < mine.length; k++) answered += num(mine[k].answered);
+    return { answered: answered, first: waAvgFirst(mine), reply: waAvgPerReply(mine) };
+  }
+  /* One block per queue. A team leader sits in every queue he has agents in, and
+     his row in a block is those agents only - not his whole team and not himself. */
+  function tlQBlocks(){
+    var groups = {}, tot = {};
+    (tls || []).forEach(function(t){
+      var byQ = {};
+      (kids[t.id] || []).forEach(function(id){ var q = qOfId(id); (byQ[q] = byQ[q] || []).push(id); });
+      Object.keys(byQ).forEach(function(q){
+        var ids = byQ[q], d = scopeNumbers(ids), ob = obNumbers(ids), wa = waNumbers(ids);
+        (groups[q] = groups[q] || []).push({
+          id: t.id, q: q, name: t.name, login: t.login_id, ids: ids,
+          callsIn: d.answered, ahtIn: d.aht, callsOut: ob.calls, ahtOut: ob.aht,
+          waAnswered: wa.answered, waReply: wa.reply, waFirst: wa.first
+        });
+        tot[q] = tot[q] || { calls: 0, agents: 0, wa: 0 };
+        tot[q].calls += num(d.answered) + ob.calls; tot[q].agents += ids.length;
+        tot[q].wa += wa.answered;
+      });
     });
-    order.sort(function(a, b){
-      var ia = TL_QORDER.indexOf(a), ib = TL_QORDER.indexOf(b);
-      if(ia < 0) ia = 90; if(ib < 0) ib = 90;
-      return ia - ib || a.localeCompare(b);
+    var order = Object.keys(groups).sort(function(a, b){
+      var va = isWaQ(a) ? tot[a].wa : tot[a].calls;
+      var vb = isWaQ(b) ? tot[b].wa : tot[b].calls;
+      if(vb !== va) return vb - va;
+      return a.localeCompare(b);
     });
-    return order.map(function(q){
-      var g = groups[q], calls = 0;
-      g.forEach(function(f){ calls += num(f.calls); });
-      return '<tr class="tlqhd"><td colspan="6"><span class="tlqnm">' + esc(q) + '</span>'
-        + '<span class="tlqct">' + g.length + (g.length === 1 ? ' team leader' : ' team leaders')
-        + ' \u00b7 ' + int(calls) + ' calls</span></td></tr>'
-        + g.map(tlCRow).join('')
-        + tlCAhead(g);
-    }).join('');
+    order.forEach(function(q, qi){
+      groups[q].sort(function(a, b){
+        if(isWaQ(q)) return num(b.waAnswered) - num(a.waAnswered);
+        var x = a.ahtIn === null || a.ahtIn === undefined;
+        var y = b.ahtIn === null || b.ahtIn === undefined;
+        if(x && y) return 0;
+        if(x) return 1;
+        if(y) return -1;
+        return a.ahtIn - b.ahtIn;
+      });
+      groups[q].forEach(function(f, i){ f.color = AM_COLORS[(qi * 3 + i) % AM_COLORS.length]; });
+    });
+    return { order: order, groups: groups, tot: tot };
+  }
+  function tlQBest(g){
+    function pick(key, dir, need){
+      var b = null;
+      g.forEach(function(f){
+        if(need && !(num(f[need]) > 0)) return;
+        var v = f[key];
+        if(v === null || v === undefined || isNaN(Number(v))) return;
+        v = Number(v);
+        if(b === null || (dir === 'low' ? v < b.v : v > b.v)) b = { f: f, v: v };
+      });
+      return b;
+    }
+    function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
+    return '<tr class="tlqbest"><td class="amlab">Best</td>'
+      + '<td class="r">' + cell(pick('callsIn', 'high', null), int) + '</td>'
+      + '<td class="r">' + cell(pick('ahtIn', 'low', 'callsIn'), s1) + '</td>'
+      + '<td class="r">' + cell(pick('callsOut', 'high', null), int) + '</td>'
+      + '<td class="r">' + cell(pick('ahtOut', 'low', 'callsOut'), s1) + '</td></tr>';
+  }
+  function tlQWaBest(g){
+    function pick(key, dir, need){
+      var b = null;
+      g.forEach(function(f){
+        if(need && !(num(f[need]) > 0)) return;
+        var v = f[key];
+        if(v === null || v === undefined || isNaN(Number(v))) return;
+        v = Number(v);
+        if(b === null || (dir === 'low' ? v < b.v : v > b.v)) b = { f: f, v: v };
+      });
+      return b;
+    }
+    function cell(b, fmt){ return b ? esc(amShort(b.f.name)) + '<br>' + fmt(b.v) : amDash(); }
+    return '<tr class="tlqbest"><td class="amlab">Best</td>'
+      + '<td class="r">' + cell(pick('waReply', 'low', 'waAnswered'), s2) + '</td>'
+      + '<td class="r">' + cell(pick('waFirst', 'low', 'waAnswered'), s2) + '</td></tr>';
+  }
+  function tlQRow(f){
+    var t = window.KFG_TARGET;
+    var key = f.id + '|' + f.q;
+    var open = !!tlCOpen[key];
+    var inOk = (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0)) ? null : f.ahtIn <= t('aht');
+    var name = '<td class="amnmc"><div class="amnm">' + esc(amShort(f.name)) + '</div>'
+      + '<span class="amtlp' + (open ? ' open' : '') + '">' + f.ids.length + (f.ids.length === 1 ? ' agent in this queue' : ' agents in this queue')
+      + ' <u>' + (open ? '\u02c4' : '\u203a') + '</u></span></td>';
+    var out;
+    if(isWaQ(f.q)){
+      var rOk = f.waReply === null || f.waReply === undefined ? null : f.waReply <= t('wa_reply');
+      var fOk = f.waFirst === null || f.waFirst === undefined ? null : f.waFirst <= t('wa_first');
+      out = '<tr data-tlc="' + key + '" style="cursor:pointer">' + name
+        + '<td class="r"><b' + amColour(rOk) + '>' + (f.waReply === null || f.waReply === undefined ? amDash() : s2(f.waReply)) + '</b></td>'
+        + '<td class="r"><b' + amColour(fOk) + '>' + (f.waFirst === null || f.waFirst === undefined ? amDash() : s2(f.waFirst)) + '</b></td></tr>';
+    } else {
+      out = '<tr data-tlc="' + key + '" style="cursor:pointer">' + name
+        + '<td class="r">' + int(f.callsIn) + '</td>'
+        + '<td class="r"><b' + amColour(inOk) + '>' + (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0) ? amDash() : s1(f.ahtIn)) + '</b></td>'
+        + '<td class="r">' + int(f.callsOut) + '</td>'
+        + '<td class="r">' + (f.ahtOut === null || f.ahtOut === undefined || !(num(f.callsOut) > 0) ? amDash() : s1(f.ahtOut)) + '</td></tr>';
+    }
+    if(open){
+      var list = f.ids.map(function(id){ return byId[id]; }).filter(Boolean);
+      list.sort(function(a, b){ return String(a.name || '').localeCompare(String(b.name || '')); });
+      out += '<tr class="amtls"><td colspan="' + (isWaQ(f.q) ? 3 : 5) + '"><table><tbody>' + list.map(function(a){
+        var d = scopeNumbers([a.id]), ob = obNumbers([a.id]), wa = waNumbers([a.id]);
+        var cells = isWaQ(f.q)
+          ? '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.reply === null || wa.reply === undefined ? amDash() : s2(wa.reply)) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.first === null || wa.first === undefined ? amDash() : s2(wa.first)) + '</td>'
+          : '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.answered) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null || !(num(d.answered) > 0) ? amDash() : s1(d.aht)) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(ob.calls) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (ob.aht === null || !(num(ob.calls) > 0) ? amDash() : s1(ob.aht)) + '</td>';
+        return '<tr><td class="l amltl">' + esc(a.name)
+          + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(a.login_id || '') + '</span></td>'
+          + cells + '</tr>';
+      }).join('') + '</tbody></table></td></tr>';
+    }
+    return out;
+  }
+  function tlQCard(q, g, tot){
+    var wa = isWaQ(q);
+    var cols = wa
+      ? ['Team leader', 'Avg responded per reply<i>Target 100s</i>', 'Avg first respond<i>Target 30s</i>']
+      : ['Team leader', 'Calls in', 'AHT in<i>Target 150s</i>', 'Calls out', 'AHT out'];
+    var head = '<div class="tlqhd2"><span class="tlqnm">' + esc(q) + '</span><span class="tlqct">'
+      + g.length + (g.length === 1 ? ' team leader' : ' team leaders') + ' \u00b7 ' + int(tot.agents) + ' agents'
+      + (wa ? '' : ' \u00b7 ' + int(tot.calls) + ' calls') + '</span></div>';
+    var thead = '<thead><tr>' + cols.map(function(c, i){ return '<th' + (i ? ' class="r"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead>';
+    var colgroup = wa
+      ? '<colgroup><col class="amn"><col class="ama"><col class="amg"></colgroup>'
+      : '<colgroup><col class="amn"><col class="ama"><col class="ama"><col class="ama"><col class="ama"></colgroup>';
+    return '<div class="card amcard">' + head + '<table class="amtbl">' + colgroup + thead + '<tbody>'
+      + g.map(tlQRow).join('') + (wa ? tlQWaBest(g) : tlQBest(g)) + '</tbody></table></div>';
+  }
+  /* a team leader's own calls belong to no queue: he is not one of his agents */
+  function tlOwnRows(){
+    return (tls || []).map(function(t){
+      if(!byId[t.id]) return null;
+      var d = scopeNumbers([t.id]), ob = obNumbers([t.id]);
+      if(!num(d.answered) && !num(ob.calls)) return null;
+      return { id: t.id, name: t.name, callsIn: d.answered, ahtIn: d.aht, callsOut: ob.calls, ahtOut: ob.aht };
+    }).filter(Boolean);
+  }
+  function tlOwnRow(f){
+    var t = window.KFG_TARGET;
+    var inOk = (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0)) ? null : f.ahtIn <= t('aht');
+    return '<tr><td class="amnmc"><div class="amnm">' + esc(amShort(f.name)) + '</div></td>'
+      + '<td class="r">' + int(f.callsIn) + '</td>'
+      + '<td class="r"><b' + amColour(inOk) + '>' + (f.ahtIn === null || f.ahtIn === undefined || !(num(f.callsIn) > 0) ? amDash() : s1(f.ahtIn)) + '</b></td>'
+      + '<td class="r">' + int(f.callsOut) + '</td>'
+      + '<td class="r">' + (f.ahtOut === null || f.ahtOut === undefined || !(num(f.callsOut) > 0) ? amDash() : s1(f.ahtOut)) + '</td></tr>';
   }
   function paintTlC(){
+    var blk = tlQBlocks();
     var figs = tlCList();
+    var own = tlOwnRows();
     var lead = document.getElementById('tlCLead');
-    if(lead) lead.innerHTML = figs.length ? tlCLeadLine(figs) : 'No team leader has people in these days.';
-    var body = document.getElementById('tlCBody');
-    if(body) body.innerHTML = figs.length ? tlCBlocks(figs)
-      : '<tr><td colspan="6" class="none">No team leaders with people in this period.</td></tr>';
-    /* each queue block carries its own Best row, so the single footer row is gone:
-       a best across two different queues compares work that is not the same work */
-    var foot = document.getElementById('tlCFoot');
-    if(foot) foot.innerHTML = '';
+    if(lead) lead.innerHTML = figs.length
+      ? 'One block per queue. A team leader appears in every queue he has agents in, and his row in a block is those agents only. '
+        + 'The queue with the most work comes first, and each block marks its own best.'
+      : 'No team leader has people in these days.';
+    var host = document.getElementById('tlCBlocks');
+    if(host) host.innerHTML = blk.order.length
+      ? blk.order.map(function(q){ return tlQCard(q, blk.groups[q], blk.tot[q]); }).join('')
+      : '<div class="card amcard"><p class="amlead" style="margin:0">No team leaders with people in this period.</p></div>';
+    var wlead = document.getElementById('tlWLead');
+    if(wlead) wlead.innerHTML = 'The team leader\u2019s own calls: he is not one of his agents, so they belong to no queue and sit here on their own.';
+    var wbody = document.getElementById('tlWBody');
+    if(wbody) wbody.innerHTML = own.length ? own.map(tlOwnRow).join('')
+      : '<tr><td colspan="5" class="none">No team leader took calls in these days.</td></tr>';
     amLegend(document.getElementById('tlCLegA'), figs.slice(0, 6));
     amLegend(document.getElementById('tlCLegB'), figs.slice(0, 6));
     var rows = amDayRows();
@@ -3678,8 +3822,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
                         cost: pd.ops ? pd.ops.cost : null } : null
       };
     })();
-    if(body){
-      body.querySelectorAll('tr[data-tlc]').forEach(function(tr){
+    if(host){
+      host.querySelectorAll('tr[data-tlc]').forEach(function(tr){
         tr.addEventListener('click', function(){
           var id = tr.getAttribute('data-tlc');
           tlCOpen[id] = !tlCOpen[id];
