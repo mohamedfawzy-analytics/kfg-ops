@@ -4462,7 +4462,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   }
   function dash(t){ t = (t || '').trim(); return !t || t === '\u2014' || t === '-'; }
   function mark(root){
-    var nodes = root.querySelectorAll('[style*="var(--"], [style*="#137a4f"], [style*="#a8321f"], .chip.ok, .chip.bad, .acctmsg.ok, .acctmsg.bad');
+    var nodes = root.querySelectorAll('[style*="var(--"], [style*="#137a4f"], [style*="#a8321f"], .chip.ok, .chip.bad, .amchip.ok, .amchip.bad, .acctmsg.ok, .acctmsg.bad');
     var changed = 0;
     for(var i = 0; i < nodes.length; i++){
       var el = nodes[i];
