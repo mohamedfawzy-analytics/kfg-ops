@@ -3522,7 +3522,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var b = m ? tlCBest(figs, m) : null;
       if(!b) return amDash();
       var v = key === 'aht' ? s1(b.v) : key === 'abs' ? p2(b.v) : key === 'cost' ? Number(b.v).toFixed(2) : int(b.v);
-      return esc(amShort(b.f.name)) + ' ' + v;
+      return esc(amShort(b.f.name)) + '<br>' + v;
     }
     var brandBits = [];
     mets.forEach(function(m){
