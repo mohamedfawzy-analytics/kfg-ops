@@ -3580,20 +3580,27 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     return { calls: dc, aht: dc ? dt / dc : null };
   }
-  /* the three WhatsApp figures, over the same people and the same days */
+  /* the two WhatsApp averages, over the same people and the same days. They are
+     computed here rather than borrowed from the Project tab's helpers, which live
+     in another script and are not reachable from this one. */
   function waNumbers(ids){
     var set = {};
     for(var i = 0; i < ids.length; i++) set[ids[i]] = 1;
-    var rows = (window.rowsAt ? window.rowsAt(1) : []) || [], mine = [];
+    var rows = (window.rowsAt ? window.rowsAt(1) : []) || [];
+    var sel = daysOn();
+    var nFirst = 0, dFirst = 0, nReply = 0, dReply = 0;
     for(var j = 0; j < rows.length; j++){
       var r = rows[j];
       if(!set[r.agent_id]) continue;
-      if(typeof inSel === 'function' && !inSel(r)) continue;
-      mine.push(r);
+      var d = String(r.metric_date || '').slice(0, 10);
+      if(sel && d && !sel.has(d)) continue;
+      nFirst += num(r.first_response_sec_total); dFirst += num(r.answered);
+      nReply += num(r.agent_respond_sec_total);
+      dReply += num((r.extra || {}).avg_messages_per_chat) * num(r.assigned);
     }
-    var answered = 0;
-    for(var k = 0; k < mine.length; k++) answered += num(mine[k].answered);
-    return { answered: answered, first: waAvgFirst(mine), reply: waAvgPerReply(mine) };
+    return { answered: dFirst,
+             first: dFirst ? nFirst / dFirst : null,
+             reply: dReply ? nReply / dReply : null };
   }
   /* One block per queue. A team leader sits in every queue he has agents in, and
      his row in a block is those agents only - not his whole team and not himself. */
