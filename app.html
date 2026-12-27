@@ -264,7 +264,16 @@
   .foot{font-size:8.5px}
   .acctpop{left:8px;right:8px;width:auto}
 }
-<style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}</style>
+<style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}
+/* status marks: a glyph beside every figure the page colours, so a state never
+   rests on colour alone. The glyph is generated content, so no figure, no label
+   and no cell text changes - only what the eye sees. */
+[data-st]{white-space:nowrap}
+[data-st]::after{display:inline-block;font-size:9px;line-height:1;margin-left:3px;vertical-align:1px;opacity:.85;font-weight:700}
+[data-st="ok"]::after{content:"\2713"}
+[data-st="bad"]::after{content:"\25B2";font-size:7px;vertical-align:2px}
+.chip[data-st]::after,.gchip[data-st]::after{font-size:8px;margin-left:2px;opacity:.75}
+</style>
 </style>
 <style>/* ---------- phones: single column, nothing wider than the screen ---------- */
 @media (max-width:640px){
@@ -4434,4 +4443,47 @@ html:not([data-live="on"]) #pkpis .kval,html:not([data-live="on"]) #pkpis .kfoot
 html:not([data-live="on"]) #tkpis .kval,html:not([data-live="on"]) #tkpis .kval,
 html:not([data-live="on"]) #gkpis .kval,html:not([data-live="on"]) .efig,
 html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
-</style></body></html>
+</style>
+<script>
+/* ---- status marks -----------------------------------------------------------
+   His ask: the state of a figure must not depend on its colour alone. Every
+   element the page paints green or red gets data-st, and the stylesheet puts a
+   tick or a triangle beside it. Detection is by the colour the element carries,
+   so it covers the cards, the queue and brand cells, the chips and the AM rows
+   without any of them being rewritten. Generated content, so the text the
+   comparison harness reads is untouched. */
+(function(){
+  var OK = ['var(--ok)', '#137a4f', '#0f6b45'], BAD = ['var(--bad)', '#a8321f', '#b3382a'];
+  function has(el, list){
+    var s = (el.getAttribute('style') || '').toLowerCase().replace(/\s+/g, '');
+    for(var i = 0; i < list.length; i++){ if(s.indexOf(list[i]) >= 0) return true; }
+    return false;
+  }
+  function dash(t){ t = (t || '').trim(); return !t || t === '\u2014' || t === '-'; }
+  function mark(root){
+    var nodes = root.querySelectorAll('[style*="var(--"], [style*="#137a4f"], [style*="#a8321f"], .chip.ok, .chip.bad, .acctmsg.ok, .acctmsg.bad');
+    var changed = 0;
+    for(var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      if(el.hasAttribute('data-st')) continue;
+      if(el.querySelector('[data-st]')) continue;
+      if(dash(el.textContent)) continue;
+      var st = null;
+      if(el.classList.contains('ok') || el.classList.contains('chip') && el.classList.contains('ok')) st = 'ok';
+      else if(el.classList.contains('bad')) st = 'bad';
+      else if(has(el, OK)) st = 'ok';
+      else if(has(el, BAD)) st = 'bad';
+      if(st){ el.setAttribute('data-st', st); changed++; }
+    }
+    return changed;
+  }
+  function sweep(){ mark(document.body); }
+  var t = null;
+  function queue(){ if(t) return; t = setTimeout(function(){ t = null; sweep(); }, 60); }
+  document.addEventListener('DOMContentLoaded', function(){ sweep(); });
+  if(document.readyState !== 'loading') sweep();
+  new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  window.__kfgStatusMarks = function(){ return document.querySelectorAll('[data-st]').length; };
+})();
+</script>
+</body></html>
