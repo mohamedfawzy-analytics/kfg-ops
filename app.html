@@ -3610,6 +3610,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         pool: { calls: pool.calls, aht: pool.calls ? pool.talk / pool.calls : null,
                 cases: pool.cases, cost: +pool.cost.toFixed(2), people: pool.people },
         project: pd ? { aht: pd.aht === undefined ? null : pd.aht,
+                        answered: pd.answered === undefined ? null : pd.answered,
                         direct: pd.ops ? pd.ops.direct : null,
                         cost: pd.ops ? pd.ops.cost : null } : null
       };
