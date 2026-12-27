@@ -3504,6 +3504,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         var ab = amAbs([a.id]);
         return '<tr><td class="l amltl">' + esc(a.name)
           + '<span style="display:block;font-size:9.5px;color:#a99c88;font-weight:600;margin-top:2px">' + esc(a.login_id || '') + '</span></td>'
+          + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.answered) + '</td>'
           + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null ? amDash() : s1(d.aht)) + '</td>'
           + '<td class="l">' + amChips(d.gcaBrands || {}) + '</td>'
           + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (ab === null ? amDash() : p2(ab)) + '</td>'
