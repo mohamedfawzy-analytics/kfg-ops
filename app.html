@@ -3587,8 +3587,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         pool.talk += (num(f.calls) > 0 && f.aht !== null && f.aht !== undefined ? f.aht * c : 0);
         pool.cases += num(f.cases); pool.cost += num(f.cost); pool.people += num(f.people);
       });
+      /* the people nobody leads: a team leader is not under a team leader, and the
+         QA/TR staff have none. Their calls are what the team-leader rows cannot
+         account for, so the reconciliation names them instead of guessing */
+      var inTl = {}, covered = 0;
+      figs.forEach(function(f){ f.ids.forEach(function(i){ if(!inTl[i]){ inTl[i] = 1; covered++; } }); });
+      var rest = agents.filter(function(a){ return !inTl[a.id]; }).map(function(a){ return a.id; });
+      var uncoveredCalls = rest.length ? num(scopeNumbers(rest).answered) : 0;
       var pd = window.__kfgData || null;
       window.__kfgTlFigures = {
+        uncovered: { people: rest.length, calls: uncoveredCalls },
         rows: figs.map(function(f){
           var br = {};
           Object.keys(f.brands || {}).forEach(function(k){ br[k] = +Number(f.brands[k]).toFixed(2); });
