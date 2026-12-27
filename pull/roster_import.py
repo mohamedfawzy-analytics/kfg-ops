@@ -75,7 +75,8 @@ QF = ", coalesce(queue,'')" if CAN_QUEUE else ", ''"
 people = {}
 for r in con.run("select id::text, login_id, name, coalesce(team_leader_id::text,''), coalesce(account_manager_id::text,'')" + QF + " from agents"):
     if r[1]:
-        people[str(r[1]).strip()] = {'id': r[0], 'name': r[2] or '', 'tl': r[3], 'am': r[4], 'q': r[5]}
+        people[str(r[1]).strip()] = {'id': r[0], 'name': r[2] or '', 'tl': r[3], 'am': r[4],
+                                     'q': r[5] if len(r) > 5 else ''}
 byname = {}
 for r in con.run("select id::text, name from agents"):
     byname.setdefault(plain(r[1]).lower(), r[0])
@@ -131,7 +132,8 @@ if ins:
     people = {}
     for r in con.run("select id::text, login_id, name, coalesce(team_leader_id::text,''), coalesce(account_manager_id::text,'')" + QF + " from agents"):
         if r[1]:
-            people[str(r[1]).strip()] = {'id': r[0], 'name': r[2] or '', 'tl': r[3], 'am': r[4], 'q': r[5]}
+            people[str(r[1]).strip()] = {'id': r[0], 'name': r[2] or '', 'tl': r[3], 'am': r[4],
+                                     'q': r[5] if len(r) > 5 else ''}
     byname = {}
     for r in con.run("select id::text, name from agents"):
         byname.setdefault(plain(r[1]).lower(), r[0])
