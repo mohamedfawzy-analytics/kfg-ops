@@ -363,7 +363,7 @@ function mutateBroken(body) {
   /* the two managers, pooled, against the Project tab's own totals for the same
      days: the same arithmetic the page does, so a drift is a real drift */
   function rec(f) {
-    if (!f || !f.pool || !f.project) return false;
+    if (!f || !f.pool || !f.project || !f.uncovered) return false;
     const near = (a, b, tol) => (a === null || b === null || a === undefined || b === undefined)
       ? (a === b) : Math.abs(Number(a) - Number(b)) <= tol;
     return near(f.pool.aht, f.project.aht, 0.02)
@@ -373,11 +373,9 @@ function mutateBroken(body) {
   }
   function recTl(f) {
     if (!f || !f.pool || !f.project) return false;
-    const near = (a, b, tol) => (a === null || b === null || a === undefined || b === undefined)
-      ? (a === b) : Math.abs(Number(a) - Number(b)) <= tol;
-    return near(f.pool.aht, f.project.aht, 0.02)
+    return Number(f.pool.calls) + Number(f.uncovered.calls) === Number(f.project.answered)
       && Number(f.pool.cases) === Number(f.project.direct)
-      && near(f.pool.cost, f.project.cost, 0.02);
+      && Number(f.pool.cost) === Number(f.project.cost);
   }
   /* every variant against base, on every measurement */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
