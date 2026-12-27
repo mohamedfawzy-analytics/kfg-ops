@@ -137,7 +137,8 @@ async function readState(page, kind) {
   /* the AM tab's own figures, as the tab computes them, plus the Project tab's
      totals beside them: the reconciliation is checked in the browser */
   const figures = await page.evaluate(() => (window.__kfgAmFigures || null)).catch(() => null);
-  return { view: norm(view), hash: sha(norm(view)), data: d, dataHash: sha(stable(d)), flags, figures };
+  const tlFigures = await page.evaluate(() => (window.__kfgTlFigures || null)).catch(() => null);
+  return { view: norm(view), hash: sha(norm(view)), data: d, dataHash: sha(stable(d)), flags, figures, tlFigures };
 }
 
 async function openTab(page, kind) {
@@ -353,6 +354,8 @@ function mutateBroken(body) {
     dayOneAmHash: r.days.oneAm.hash, dayTwoAmHash: r.days.twoAm.hash, afterAmHash: r.days.afterAm.hash,
     amFigures: r.amFigures || null, oneAmFigures: r.oneAmFigures || null,
     twoAmFigures: r.twoAmFigures || null, afterAmFigures: r.afterAmFigures || null,
+    tlFigures: r.tlFigures || null, oneTlFigures: r.oneTlFigures || null,
+    twoTlFigures: r.twoTlFigures || null, afterTlFigures: r.afterTlFigures || null,
     amReconciles: [rec(r.amFigures), rec(r.oneAmFigures), rec(r.twoAmFigures), rec(r.afterAmFigures)],
     errors: r.errors.slice(0, 5),
   })), checks: [], problems: problems.slice() };
@@ -367,6 +370,14 @@ function mutateBroken(body) {
       && Number(f.pool.cases) === Number(f.project.direct)
       && near(f.pool.cost, f.project.cost, 0.02)
       && near(f.pool.abs, f.project.absenteeism, 0.02);
+  }
+  function recTl(f) {
+    if (!f || !f.pool || !f.project) return false;
+    const near = (a, b, tol) => (a === null || b === null || a === undefined || b === undefined)
+      ? (a === b) : Math.abs(Number(a) - Number(b)) <= tol;
+    return near(f.pool.aht, f.project.aht, 0.02)
+      && Number(f.pool.cases) === Number(f.project.direct)
+      && near(f.pool.cost, f.project.cost, 0.02);
   }
   /* every variant against base, on every measurement */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -390,7 +401,14 @@ function mutateBroken(body) {
       ['AM totals reconcile, one day selected', rec(r.oneAmFigures)],
       ['AM totals reconcile, two non-consecutive days', rec(r.twoAmFigures)],
       ['AM totals reconcile after clearing the days', rec(r.afterAmFigures)],
-      ['TL tab', base.tabs.tl.hash === r.tabs.tl.hash],
+      ['TL figures', sameFigures(ref.tlFigures, r.tlFigures)],
+      ['TL figures, one day selected', sameFigures(ref.oneTlFigures, r.oneTlFigures)],
+      ['TL figures, two non-consecutive days', sameFigures(ref.twoTlFigures, r.twoTlFigures)],
+      ['TL figures after clearing the days', sameFigures(ref.afterTlFigures, r.afterTlFigures)],
+      ['TL totals reconcile with the Project tab', recTl(r.tlFigures)],
+      ['TL totals reconcile, one day selected', recTl(r.oneTlFigures)],
+      ['TL totals reconcile, two non-consecutive days', recTl(r.twoTlFigures)],
+      ['TL totals reconcile after clearing the days', recTl(r.afterTlFigures)],
       ['Agent tab', base.tabs.agent.hash === r.tabs.agent.hash],
     ];
     for (const [label, ok] of checks) {
