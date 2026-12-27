@@ -3566,6 +3566,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var q = a ? AGENT_QUEUE[String(a.login_id || '').trim()] : null;
     return q || 'No queue in the sheet';
   }
+  function ws2(v){ return Number(v).toFixed(2) + 's'; }
   function isWaQ(q){ return /whatsapp/i.test(String(q || '')); }
   /* his AHT for outbound: DN talk time over DN calls, the division the Project tab
      uses for AHT OB */
@@ -3690,8 +3691,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var rOk = f.waReply === null || f.waReply === undefined ? null : f.waReply <= t('wa_reply');
       var fOk = f.waFirst === null || f.waFirst === undefined ? null : f.waFirst <= t('wa_first');
       out = '<tr data-tlc="' + key + '" style="cursor:pointer">' + name
-        + '<td class="r"><b' + amColour(rOk) + '>' + (f.waReply === null || f.waReply === undefined ? amDash() : s2(f.waReply)) + '</b></td>'
-        + '<td class="r"><b' + amColour(fOk) + '>' + (f.waFirst === null || f.waFirst === undefined ? amDash() : s2(f.waFirst)) + '</b></td></tr>';
+        + '<td class="r"><b' + amColour(rOk) + '>' + (f.waReply === null || f.waReply === undefined ? amDash() : ws2(f.waReply)) + '</b></td>'
+        + '<td class="r"><b' + amColour(fOk) + '>' + (f.waFirst === null || f.waFirst === undefined ? amDash() : ws2(f.waFirst)) + '</b></td></tr>';
     } else {
       out = '<tr data-tlc="' + key + '" style="cursor:pointer">' + name
         + '<td class="r">' + int(f.callsIn) + '</td>'
@@ -3705,8 +3706,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       out += '<tr class="amtls"><td colspan="' + (isWaQ(f.q) ? 3 : 5) + '"><table><tbody>' + list.map(function(a){
         var d = scopeNumbers([a.id]), ob = obNumbers([a.id]), wa = waNumbers([a.id]);
         var cells = isWaQ(f.q)
-          ? '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.reply === null || wa.reply === undefined ? amDash() : s2(wa.reply)) + '</td>'
-            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.first === null || wa.first === undefined ? amDash() : s2(wa.first)) + '</td>'
+          ? '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.reply === null || wa.reply === undefined ? amDash() : ws2(wa.reply)) + '</td>'
+            + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (wa.first === null || wa.first === undefined ? amDash() : ws2(wa.first)) + '</td>'
           : '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(d.answered) + '</td>'
             + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + (d.aht === null || !(num(d.answered) > 0) ? amDash() : s1(d.aht)) + '</td>'
             + '<td class="l r" style="text-align:right;font-variant-numeric:tabular-nums">' + int(ob.calls) + '</td>'
