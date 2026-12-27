@@ -3488,7 +3488,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     var ahtOk = f.aht === null || f.aht === undefined ? null : f.aht <= t('aht');
     var absOk = f.abs === null || f.abs === undefined ? null : f.abs <= t('absenteeism');
     var out = '<tr data-tlc="' + f.id + '" style="cursor:pointer">'
-      + '<td class="amnmc"><div class="amnm">' + esc(amShort(f.name)) + '</div>'
+      + '<td class="amnmc"><div class="amnm"><span class="tldot" style="background:' + f.color + '"></span>' + esc(amShort(f.name)) + '</div>'
       + '<span class="amtlp' + (open ? ' open' : '') + '">' + f.ids.length + (f.ids.length === 1 ? ' agent' : ' agents')
       + ' <u>' + (open ? '\u02c4' : '\u203a') + '</u></span></td>'
       + '<td class="r"><b' + amColour(ahtOk) + '>' + (f.aht === null || f.aht === undefined ? amDash() : s1(f.aht)) + '</b></td>'
@@ -3578,8 +3578,8 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
     }
     var hint = document.getElementById('tlCHint');
     if(hint) hint.textContent = figs.length > 6
-      ? 'The six at the top of the table are the ones drawn; the colour beside a name is its line.'
-      : 'The colour beside a name is its line.';
+      ? 'The six at the top of the table are the ones drawn; the dot beside a name is its line.'
+      : 'The dot beside a name is its line.';
   }
   function paintTl(){
     if(!tlSel || !tlSel.value) return;
