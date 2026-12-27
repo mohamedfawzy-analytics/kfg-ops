@@ -3166,13 +3166,31 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
       var c = num(f.calls);
       pool.calls += c; pool.talk += (f.aht === null ? 0 : f.aht * c);
       pool.cases += num(f.cases); pool.cost += num(f.cost);
-      pool.abs += num(f.absN); pool.rows += num(f.rows); pool.people += num(f.people);
+      pool.people += num(f.people);
     });
+    /* the pooled absence rate is read from the same rows the printed rate is
+       (amWf), not from the page's own level arrays: those settle in a different
+       order depending on which tab opened first, and the pool must not */
+    if(amWf){
+      var pset = {};
+      figs.forEach(function(f){ (f.ids || []).forEach(function(i){ pset[i] = 1; }); });
+      for(var pw = 0; pw < amWf.length; pw++){
+        var pr = amWf[pw];
+        if(!pset[pr.agent_id]) continue;
+        pool.abs += num(pr.abs_flag); pool.rows++;
+      }
+    }
     var pd = window.__kfgData || null;
     window.__kfgAmFigures = {
       ams: figs.map(function(f){
-        return { id: f.id, name: f.name, aht: f.aht, calls: f.calls, abs: f.abs,
-                 cases: f.cases, cost: f.cost, brands: f.brands, people: f.people, tls: f.tls.length };
+        /* at the precision the tab prints: a brand rate that differs in the fifth
+           decimal is not a figure anyone can see, and the page's own brand array
+           settles a hair differently by load order */
+        var br = {};
+        Object.keys(f.brands || {}).forEach(function(k){ br[k] = +Number(f.brands[k]).toFixed(2); });
+        return { id: f.id, name: f.name, aht: f.aht, calls: f.calls,
+                 abs: f.abs === null || f.abs === undefined ? null : +Number(f.abs).toFixed(2),
+                 cases: f.cases, cost: f.cost, brands: br, people: f.people, tls: f.tls.length };
       }),
       pool: { calls: pool.calls, aht: pool.calls ? pool.talk / pool.calls : null,
               cases: pool.cases, cost: +pool.cost.toFixed(2),
