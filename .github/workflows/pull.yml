@@ -428,6 +428,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # The page summary reads the workbook itself now: the queue map and the
+      # outbound sales the sheet's OB tabs carry live in no table, so they are read
+      # from the same pinned copy every writer reads. Without this step the summary
+      # would find no workbook and quietly write neither.
+      - name: Take the workbook this run pinned
+        if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: kfg-workbook
+          path: /tmp
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
       - name: Publish the shared workbook outcome after every writer
