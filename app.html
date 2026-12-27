@@ -267,12 +267,13 @@
 <style>#kfgBoot{position:fixed;inset:0;z-index:9999;background:#fbf7ee;display:flex;align-items:center;justify-content:center;font:800 13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:#7a6a4c;letter-spacing:.02em}#kfgBoot.gone{display:none}
 /* status marks: a glyph beside every figure the page colours, so a state never
    rests on colour alone. The glyph is generated content, so no figure, no label
-   and no cell text changes - only what the eye sees. */
+   and no cell text changes - only what the eye sees. Sizes are relative to the
+   number they sit beside, so a card figure and a table figure both read. */
 [data-st]{white-space:nowrap}
-[data-st]::after{display:inline-block;font-size:9px;line-height:1;margin-left:3px;vertical-align:1px;opacity:.85;font-weight:700}
-[data-st="ok"]::after{content:"\2713"}
-[data-st="bad"]::after{content:"\25B2";font-size:7px;vertical-align:2px}
-.chip[data-st]::after,.gchip[data-st]::after{font-size:8px;margin-left:2px;opacity:.75}
+[data-st]::after{display:inline-block;line-height:1;margin-left:3px;font-weight:700;opacity:.9}
+[data-st="ok"]::after{content:"\2713";font-size:.62em;vertical-align:.06em}
+[data-st="bad"]::after{content:"\25B2";font-size:.44em;vertical-align:.26em}
+.chip[data-st]::after,.gchip[data-st]::after{font-size:9px;margin-left:3px;vertical-align:.05em;opacity:.8}
 </style>
 </style>
 <style>/* ---------- phones: single column, nothing wider than the screen ---------- */
