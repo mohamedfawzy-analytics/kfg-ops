@@ -309,6 +309,54 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.pa
         }
       }
 
+      /* ---- outbound sales add up (the TL tab's OB Sales card) ----
+         The card prints a total and a chip per brand, and the page publishes the
+         rows it summed. Three numbers have to agree to the fils: the total on the
+         card, the chips under it, and the rows behind them. The redesigned TL tab
+         is not on the live page yet, so a page without the card skips this rather
+         than failing on something it does not have. */
+      if (live) {
+        let ob = null;
+        try {
+          if (await page.$('.tab[data-k="tl"]')) {
+            await page.click('.tab[data-k="tl"]');
+            await page.waitForSelector('#tlObCard', { timeout: 20000 }).catch(() => {});
+            ob = await page.evaluate(() => {
+              const card = document.querySelector('#tlObCard');
+              if (!card) return { absent: true };
+              const parts = String(card.getAttribute('data-ob-total') || '').split('|');
+              const chips = [...card.querySelectorAll('[data-ob-brand]')].map((e) => ({
+                brand: e.getAttribute('data-ob-brand'),
+                orders: Number(e.getAttribute('data-ob-orders')),
+                amount: Number(e.getAttribute('data-ob-amount')),
+              }));
+              return { total: { orders: Number(parts[0]), amount: Number(parts[1]) },
+                       chips, rows: window.__kfgObRows || [] };
+            });
+          }
+        } catch (e) { ob = null; }
+        if (ob && !ob.absent) {
+          const fils = (x) => Math.round(Number(x) * 1000);
+          const sum = (list, pick) => list.reduce((a, x) => ({ orders: a.orders + pick(x, 0), amount: a.amount + pick(x, 1) }),
+            { orders: 0, amount: 0 });
+          const chips = sum(ob.chips, (c, i) => (i ? c.amount : c.orders));
+          const rows = sum(ob.rows, (r, i) => Number(i ? r[2] : r[1]));
+          if (fils(chips.orders) !== fils(ob.total.orders) || fils(chips.amount) !== fils(ob.total.amount)) {
+            fail('ob-sales', 'the OB Sales total is not its brands added up',
+              'total ' + ob.total.orders + ' / ' + ob.total.amount.toFixed(3) +
+              ', brands ' + chips.orders + ' / ' + chips.amount.toFixed(3));
+          } else if (fils(rows.orders) !== fils(ob.total.orders) || fils(rows.amount) !== fils(ob.total.amount)) {
+            fail('ob-sales', 'the OB Sales card does not match the rows it was built from',
+              'card ' + ob.total.orders + ' / ' + ob.total.amount.toFixed(3) +
+              ', rows ' + rows.orders + ' / ' + rows.amount.toFixed(3));
+          } else if (!ob.chips.length) {
+            fail('ob-sales', 'the OB Sales card carries no brand under it', '');
+          } else {
+            info.obSales = { orders: ob.total.orders, amount: ob.total.amount, brands: ob.chips.length };
+          }
+        }
+      }
+
       /* ---- totals ---- */
       const card = (needle) => page_.cards.find((c) => c.label.toLowerCase().indexOf(needle) === 0);
       if (live) {
