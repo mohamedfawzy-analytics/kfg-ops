@@ -702,7 +702,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           <th class="amn">Account manager</th>
           <th class="r">AHT</th>
           <th class="amg">GCA by brand</th>
-          <th class="r">ABS %<i>Target 5%</i></th>
+          <th class="r">ABS %<i data-tgt="absenteeism" data-tgt-unit="%"></i></th>
           <th class="r">OP mistakes direct</th>
           <th class="r">OP mistakes cost<i>KWD</i></th>
         </tr></thead>
@@ -849,7 +849,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         <thead><tr>
           <th>Team leader</th>
           <th class="r">Calls in</th>
-          <th class="r">AHT in<i>Target 150s</i></th>
+          <th class="r">AHT in<i data-tgt="aht" data-tgt-unit="s"></i></th>
         </tr></thead>
         <tbody id="tlWBody"></tbody>
       </table>
@@ -1144,6 +1144,17 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var DEFAULT_TARGETS = Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
   var thresholds = DEFAULT_TARGETS;
   window.KFG_TARGET = function(key){ return thresholds[key]; };
+  /* One number prints every target label on the page, the same one the colours
+     compare against. A target he changes in the sheet moves the label and the
+     colour together, and no label can drift away from the rule it states. */
+  function tgtLabel(key, unit){ return 'Target ' + window.KFG_TARGET(key) + unit; }
+  function applyTargetLabels(){
+    var nodes = document.querySelectorAll('[data-tgt]');
+    for(var i = 0; i < nodes.length; i++){
+      nodes[i].textContent = tgtLabel(nodes[i].getAttribute('data-tgt'),
+                                      nodes[i].getAttribute('data-tgt-unit') || '');
+    }
+  }
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
 
@@ -1986,7 +1997,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
               PULL_AT = start.ranAt;
-              thresholds = start.targets;
+              thresholds = start.targets; applyTargetLabels();
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
               window.__kfgSummary = keep.p;
@@ -1999,7 +2010,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
               PULL_AT = start.ranAt;
-              thresholds = start.targets;
+              thresholds = start.targets; applyTargetLabels();
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
               window.__kfgSummary = null;
@@ -2022,7 +2033,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           window.__kfgWaiting = false;
           window.__kfgSnap = false;
           PULL_AT = start.ranAt;
-          thresholds = start.targets;
+          thresholds = start.targets; applyTargetLabels();
           window.__KFG_DATA_TO = to;
           window.__kfgRunStamp = nowStamp;
           document.documentElement.removeAttribute('data-level-live');
@@ -2066,7 +2077,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         try{
           sessionStorage.setItem('kfg_rows_v1', JSON.stringify({stamp: window.__kfgRunStamp, rows: res}));
         }catch(eStore){ /* a store that refuses just means the next visit reads again */ }
-        thresholds = end.targets;
+        thresholds = end.targets; applyTargetLabels();
         window.__KFG_DATA_TO = to;
         document.documentElement.removeAttribute('data-level-live');
         window.__KFGRES = res.map(function(a){ return a.slice(); });
@@ -3806,13 +3817,16 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   function tlQCard(q, g, tot){
     var wa = isWaQ(q), cdm = isCdmQ(q);
     var cols = wa
-      ? ['Team leader', 'Avg responded per reply<i>Target 100s</i>', 'Avg first respond<i>Target 30s</i>']
+      ? ['Team leader', 'Avg responded per reply<i>' + tgtLabel('wa_reply', 's') + '</i>',
+         'Avg first respond<i>' + tgtLabel('wa_first', 's') + '</i>']
       : cdm
-        ? ['Team leader', 'AHT<i>Target 150s</i>', 'ABS %<i>Target 5%</i>', 'Adherence<i>Target 95%</i>', 'Conformance<i>Target 99%</i>']
+        ? ['Team leader', 'AHT<i>' + tgtLabel('aht', 's') + '</i>', 'ABS %<i>' + tgtLabel('absenteeism', '%') + '</i>',
+           'Adherence<i>' + tgtLabel('adherence', '%') + '</i>', 'Conformance<i>' + tgtLabel('conformance', '%') + '</i>']
         : isObQ(q)
-        ? ['Team leader', 'ABS %<i>Target 5%</i>', 'OP mistakes direct',
+        ? ['Team leader', 'ABS %<i>' + tgtLabel('absenteeism', '%') + '</i>', 'OP mistakes direct',
            'Orders<i>Call Center (Default) \u00b7 Closed</i>', 'Amount<i>KWD</i>']
-        : ['Team leader', 'Calls in', 'AHT in<i>Target 150s</i>', 'GCA by brand', 'ABS %<i>Target 5%</i>', 'OP mistakes direct'];
+        : ['Team leader', 'Calls in', 'AHT in<i>' + tgtLabel('aht', 's') + '</i>', 'GCA by brand',
+           'ABS %<i>' + tgtLabel('absenteeism', '%') + '</i>', 'OP mistakes direct'];
     var head = '<div class="tlqhd2"><span class="tlqnm">' + esc(q) + '</span><span class="tlqct">'
       + g.length + (g.length === 1 ? ' team leader' : ' team leaders') + ' \u00b7 ' + int(tot.agents) + ' agents'
       + (wa ? '' : ' \u00b7 ' + int(tot.calls) + ' calls') + '</span></div>';
