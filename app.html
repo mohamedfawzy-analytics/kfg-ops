@@ -703,7 +703,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           <th class="amn">Account manager</th>
           <th class="r">AHT</th>
           <th class="amg">GCA by brand</th>
-          <th class="r">ABS %<i>Target 5%</i></th>
+          <th class="r">ABS %<i data-tgt="absenteeism" data-tgt-unit="%"></i></th>
           <th class="r">OP mistakes direct</th>
           <th class="r">OP mistakes cost<i>KWD</i></th>
         </tr></thead>
@@ -1022,6 +1022,18 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
   var DEFAULT_TARGETS = Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
   var thresholds = DEFAULT_TARGETS;
   window.KFG_TARGET = function(key){ return thresholds[key]; };
+  /* One number prints every target label on the page, the same one the colours
+     compare against. A target he changes in the sheet moves the label and the
+     colour together, and no label can drift away from the rule it states. */
+  function tgtLabel(key, unit){ return 'Target ' + window.KFG_TARGET(key) + unit; }
+  function applyTargetLabels(){
+    var nodes = document.querySelectorAll('[data-tgt]');
+    for(var i = 0; i < nodes.length; i++){
+      nodes[i].textContent = tgtLabel(nodes[i].getAttribute('data-tgt'),
+                                      nodes[i].getAttribute('data-tgt-unit') || '');
+    }
+  }
+  function setThresholds(values){ thresholds = values; applyTargetLabels(); }
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
 
@@ -1864,7 +1876,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
               PULL_AT = start.ranAt;
-              thresholds = start.targets;
+              setThresholds(start.targets);
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
               window.__kfgSummary = keep.p;
@@ -1877,7 +1889,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
               PULL_AT = start.ranAt;
-              thresholds = start.targets;
+              setThresholds(start.targets);
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
               window.__kfgSummary = null;
@@ -1900,7 +1912,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           window.__kfgWaiting = false;
           window.__kfgSnap = false;
           PULL_AT = start.ranAt;
-          thresholds = start.targets;
+          setThresholds(start.targets);
           window.__KFG_DATA_TO = to;
           window.__kfgRunStamp = nowStamp;
           document.documentElement.removeAttribute('data-level-live');
@@ -1944,7 +1956,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         try{
           sessionStorage.setItem('kfg_rows_v1', JSON.stringify({stamp: window.__kfgRunStamp, rows: res}));
         }catch(eStore){ /* a store that refuses just means the next visit reads again */ }
-        thresholds = end.targets;
+        setThresholds(end.targets);
         window.__KFG_DATA_TO = to;
         document.documentElement.removeAttribute('data-level-live');
         window.__KFGRES = res.map(function(a){ return a.slice(); });
