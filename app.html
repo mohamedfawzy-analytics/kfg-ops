@@ -1033,7 +1033,6 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
                                       nodes[i].getAttribute('data-tgt-unit') || '');
     }
   }
-  function setThresholds(values){ thresholds = values; applyTargetLabels(); }
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
 
@@ -1876,7 +1875,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
               PULL_AT = start.ranAt;
-              setThresholds(start.targets);
+              thresholds = start.targets; applyTargetLabels();
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
               window.__kfgSummary = keep.p;
@@ -1889,7 +1888,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
               window.__kfgWaiting = false;
               window.__kfgSnap = false;
               PULL_AT = start.ranAt;
-              setThresholds(start.targets);
+              thresholds = start.targets; applyTargetLabels();
               window.__KFG_DATA_TO = to;
               document.documentElement.removeAttribute('data-level-live');
               window.__kfgSummary = null;
@@ -1912,7 +1911,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
           window.__kfgWaiting = false;
           window.__kfgSnap = false;
           PULL_AT = start.ranAt;
-          setThresholds(start.targets);
+          thresholds = start.targets; applyTargetLabels();
           window.__KFG_DATA_TO = to;
           window.__kfgRunStamp = nowStamp;
           document.documentElement.removeAttribute('data-level-live');
@@ -1956,7 +1955,7 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
         try{
           sessionStorage.setItem('kfg_rows_v1', JSON.stringify({stamp: window.__kfgRunStamp, rows: res}));
         }catch(eStore){ /* a store that refuses just means the next visit reads again */ }
-        setThresholds(end.targets);
+        thresholds = end.targets; applyTargetLabels();
         window.__KFG_DATA_TO = to;
         document.documentElement.removeAttribute('data-level-live');
         window.__KFGRES = res.map(function(a){ return a.slice(); });
