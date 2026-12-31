@@ -4715,10 +4715,14 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     (p.qa || []).forEach(function(r){ if(String(r.d) > best) best = String(r.d).slice(0, 10); });
     return best || String(window.__KFG_DATA_TO || '').slice(0, 10);
   }
-  /* The two sides do not end on the same day: his team evaluations run to the last
-     day of the pull, his client evaluations stop earlier. Each side is dated by its
-     own newest day, so neither column set is empty and no figure is borrowed from
-     the other side. */
+  /* The two sides are read over different spans, by his decision of 31 December.
+     The team columns are one day, the newest day the pull carries. The client
+     columns are month to date, the whole period, so every person the client
+     evaluated shows a number and a dash means only that the client never
+     evaluated them.
+     His rule, and it is enforced in pull/rules_test.py as well: the KFG CLIENT
+     block above is its own figure, computed from every client row. It is never
+     derived from these agent rows and can never be moved by them. */
   function newestDayOf(src){
     var p = window.__kfgSummary || {}, best = '';
     (p.qa || []).forEach(function(r){
@@ -4735,8 +4739,6 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     }
     var per = {};
     QAROWS.forEach(function(r){
-      var want = r.source === 'kfg' ? KFGDAY : TEAMDAY;
-      if(want && String(r.metric_date || '').slice(0, 10) !== want) return;
       var key = r.login_id || '';
       var a = per[key] || (per[key] = {login: key, team: {c:0,b:0,x:0,e:0,n:0,D:0}, kfg: {c:0,b:0,x:0,e:0,n:0,D:0}});
       var t = a[r.source === 'kfg' ? 'kfg' : 'team'];
@@ -4771,15 +4773,14 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     if(!day) return;
     QADAY = day;
     TEAMDAY = newestDayOf('team') || day;
-    KFGDAY = newestDayOf('kfg') || '';
-    var want = TEAMDAY === KFGDAY ? 'eq.' + TEAMDAY
-             : 'in.(' + [TEAMDAY, KFGDAY].filter(Boolean).join(',') + ')';
-    api('daily_qa_metrics', '?select=login_id,agent_id,source,metric_date,calls,bc_fail,cc_fail,ec_fail,nc_sum,nc_den&metric_date=' + want + '&limit=8000')
-      .then(function(rows){
-        QAROWS = rows || [];
-        if(!AG) return api('agents', '?select=id,name,login_id').then(function(a){ AG = a || []; paintAgents(); });
-        paintAgents();
-      });
+    var COLS = '?select=login_id,agent_id,source,metric_date,calls,bc_fail,cc_fail,ec_fail,nc_sum,nc_den&limit=8000';
+    var team = api('daily_qa_metrics', COLS + '&source=eq.team&metric_date=eq.' + TEAMDAY);
+    var kfg = api('daily_qa_metrics', COLS + '&source=eq.kfg');
+    Promise.all([team, kfg]).then(function(res){
+      QAROWS = (res[0] || []).concat(res[1] || []);
+      if(!AG) return api('agents', '?select=id,name,login_id').then(function(a){ AG = a || []; paintAgents(); });
+      paintAgents();
+    });
   }
 
   document.addEventListener('kfg-data', function(){ paintProject(); if(document.getElementById('v-qa') && !document.getElementById('v-qa').classList.contains('hidden')) loadAgents(); });

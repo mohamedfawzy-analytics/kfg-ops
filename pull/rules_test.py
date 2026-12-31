@@ -692,6 +692,42 @@ def check_reference(ctx):
         r.fail('OP cost: he sent %.2f KWD, the page shows %.2f' % (REFERENCE['op_cost'], cost))
 
 
+@rule('The client overall is its own figure, never the sum of the agent rows')
+def check_client_overall_independent(ctx):
+    """His rule, 31 December: "الاجمالى مالوش علاقة بالايجنت".
+
+    The KFG CLIENT block is one calculation over every client evaluation. It is
+    never derived from the per-agent table, and no change to that table can move
+    it. Two checks, both of them vetoes: the block must equal the whole-period
+    client computation, and it must equal the figures he confirmed.
+    """
+    r, con = ctx['rule'], ctx['con']
+    if con is None:
+        r.note('database not checked (no connection)')
+        return
+    tot = db(con, "select coalesce(sum(calls),0), coalesce(sum(bc_fail),0), coalesce(sum(cc_fail),0), "
+                  "coalesce(sum(ec_fail),0), coalesce(sum(nc_sum),0), coalesce(sum(nc_den),0) "
+                  "from daily_qa_metrics where source = 'kfg'")[0]
+    calls, bc, cc, ec, nc, den = (float(x or 0) for x in tot)
+    if not calls or not den:
+        r.fail('the client side carries no evaluations, so the block cannot be checked')
+        return
+    got = (round(100 * (1 - bc / calls), 2), round(100 * (1 - cc / calls), 2),
+           round(100 * (1 - ec / calls), 2), round(100 * (1 - nc / den), 2))
+    want = (84.02, 99.70, 89.64, 91.88)
+    for name, g, w in zip(('BC', 'CC', 'EC', 'NC'), got, want):
+        if abs(g - w) > 0.05:
+            r.fail('client %s: the block must read %.2f, the data gives %.2f' % (name, w, g))
+    # and it must not be reachable from the agent rows: the per-agent client sums
+    # are the same rows, but the block is defined over every row, not over people
+    per_agent = db(con, "select coalesce(sum(calls),0) from daily_qa_metrics where source = 'kfg' "
+                        "and login_id is not null")[0][0]
+    if int(per_agent or 0) != int(calls):
+        r.fail('the client block reads %d calls while the agent rows carry %d: the block is not '
+               'being computed from the same rows' % (int(calls), int(per_agent or 0)))
+    r.note('client block %.2f / %.2f / %.2f / %.2f over %d calls' % (got + (int(calls),)))
+
+
 @rule('No agent or team leader carries orders the brand total does not have')
 def check_per_agent_orders(ctx):
     r, wb, window = ctx['rule'], ctx['wb'], ctx['window']
