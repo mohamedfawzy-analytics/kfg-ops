@@ -43,18 +43,57 @@ if 'Master Sheet' not in wb.sheetnames:
     print('the workbook has no Master Sheet, so the roster cannot be read')
     sys.exit(1)
 
+def norm(v):
+    """A header cell as a person types it: spaces and non-breaking spaces
+    collapsed, case dropped, so 'Team  Leader' and 'team leader' are one column."""
+    t = '' if v is None else str(v).replace('\u00a0', ' ').strip()
+    return ' '.join(t.split()).lower()
+
+HEADERS = {
+    'login': ('login', 'login id', 'user', 'username'),
+    'name': ('name', 'agent name', 'employee name'),
+    'tl': ('team leader', 'teamleader', 'tl', 'team lead'),
+    'am': ('account manager', 'accountmanager', 'am', 'manager'),
+    'queue': ('queue', 'function', 'staff function', 'department'),
+}
+
+rows = list(wb['Master Sheet'].iter_rows(values_only=True))
+if not rows:
+    print('the Master Sheet is empty, so the roster cannot be read')
+    sys.exit(1)
+head = [norm(c) for c in rows[0]]
+col = {}
+for key, names in HEADERS.items():
+    for i, h in enumerate(head):
+        if h in names:
+            col[key] = i
+            break
+print('Master Sheet columns:', ', '.join('%s=%s' % (k, head[v]) for k, v in sorted(col.items())))
+
+# The three columns the page cannot work without. If the sheet stops naming one of
+# them the pull says so and stops: guessing a column would put the wrong person
+# under the wrong leader, which is worse than a loud failure.
+for need in ('login', 'name'):
+    if need not in col:
+        print('the Master Sheet header row does not name a %s column: %s' % (need, head))
+        sys.exit(1)
+# The queue is newer than the rest and is read only when the sheet names it; a
+# sheet without it leaves everybody's function exactly as it is.
+QUEUE = col.get('queue')
+
+def cell(r, key):
+    i = col.get(key)
+    return txt(r[i]) if i is not None and i < len(r) else ''
+
 sheet = []
-for r in wb['Master Sheet'].iter_rows(min_row=2, values_only=True):
+for r in rows[1:]:
     if not r or r[0] is None:
         continue
-    login = login_of(r[1]) or login_of(r[0])
+    login = login_of(cell(r, 'login')) or login_of(r[0])
     if not login:
         continue
-    # the Queue column is the person's queue as the sheet spells it (OB Sales,
-    # CDM, WhatsApp, 'PH & BK and TB Arabic', ...); the page groups team leaders
-    # by it, so it is carried on the roster row itself
-    sheet.append({'login': login, 'name': txt(r[3]), 'tl': txt(r[4]), 'am': txt(r[5]),
-                  'q': txt(r[8]) if len(r) > 8 else ''})
+    sheet.append({'login': login, 'name': cell(r, 'name'), 'tl': cell(r, 'tl'),
+                  'am': cell(r, 'am'), 'q': txt(r[QUEUE]) if QUEUE is not None and QUEUE < len(r) else ''})
 print('Master Sheet rows', len(sheet))
 
 con = gate.connect()
@@ -62,16 +101,10 @@ con = gate.connect()
 # belongs on the agent row next to the team leader and the account manager. The
 # column is added once and then only written; a pull that cannot add it says so
 # instead of quietly writing nothing.
-CAN_QUEUE = True
-try:
-    con.run("alter table agents add column if not exists queue text")
-except Exception as e:
-    # A pull that cannot add the column still has to write the roster: the queue is
-    # new, the names, team leaders and managers are not, and losing them because one
-    # column could not be added would be the worse failure.
-    CAN_QUEUE = False
-    print('roster: the queue column could not be added, the queue is left as it is:', str(e)[:160])
-QF = ", coalesce(queue,'')" if CAN_QUEUE else ", ''"
+# What a person does - OB Sales, WhatsApp, CDM, a brand queue - is the sheet's
+# Queue column and is written to agents.staff_function, which is where the pages
+# read it. Nothing about it is typed into a page.
+QF = ", coalesce(staff_function,'')"
 people = {}
 for r in con.run("select id::text, login_id, name, coalesce(team_leader_id::text,''), coalesce(account_manager_id::text,'')" + QF + " from agents"):
     if r[1]:
@@ -113,17 +146,12 @@ for row in sheet:
     am_id = managers.get(row['am'].lower()) if row['am'] else None
     if row['am'] and not am_id:
         no_mgr.append('%s %s (%s)' % (row['login'], row['name'], row['am']))
-    ins.append((row['login'], row['name'], tl_id, am_id, row['q'] if CAN_QUEUE else ''))
+    ins.append((row['login'], row['name'], tl_id, am_id, row['q']))
 
 for login, name, tl_id, am_id, q in ins:
-    if CAN_QUEUE:
-        con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status, queue)
-                   values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active', :q)""",
-                l=login, n=name, t=tl_id, a=am_id, q=q)
-    else:
-        con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status)
-                   values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active')""",
-                l=login, n=name, t=tl_id, a=am_id)
+    con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status, staff_function)
+               values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active', :q)""",
+            l=login, n=name, t=tl_id, a=am_id, q=q)
 print('roster: created', len(ins))
 
 # the new rows change what a name resolves to, so the tree is read again before the
@@ -157,18 +185,14 @@ for row in sheet:
         keep_am = False
     new_name = row['name'] or p['name']
     if (new_name == p['name'] and (tl_id or '') == p['tl'] and (am_id or '') == p['am']
-            and (not CAN_QUEUE or row['q'] == (p.get('q') or ''))):
+            and (QUEUE is None or row['q'] == (p.get('q') or ''))):
         same += 1
         continue
-    upd.append((p['id'], new_name, tl_id, am_id, row['q'] if CAN_QUEUE else ''))
+    upd.append((p['id'], new_name, tl_id, am_id, row['q']))
 
 for uid, name, tl_id, am_id, q in upd:
-    if CAN_QUEUE:
-        con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid), queue = :q where id = cast(:i as uuid)",
-                n=name, t=tl_id, a=am_id, q=q, i=uid)
-    else:
-        con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid) where id = cast(:i as uuid)",
-                n=name, t=tl_id, a=am_id, i=uid)
+    con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid), staff_function = :q where id = cast(:i as uuid)",
+            n=name, t=tl_id, a=am_id, q=q, i=uid)
 print('roster: updated', len(upd), 'unchanged', same, 'created', len(ins),
       'sheet logins still with no agent row', len(missing))
 if missing:

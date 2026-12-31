@@ -23,18 +23,20 @@ import openpyxl
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
+import rules as rulebook
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
-TABS = [('PH', 'PH OB', 190), ('BK', 'BK OB', 190), ('KB', 'KB OB', 207),
-        ('TB', 'TB OB', 190), ('SW', 'Sub OB', 190)]
-# His minimum order value per brand: an order below it is not one of his outbound
-# sales. The number itself counts, so the test is at or above.
-MIN_SUBTOTAL = {'PH': 6.5, 'BK': 4.5, 'SW': 4.0, 'TB': 3.5, 'KB': 3.0}
+# Which tabs are outbound, and the smallest order each brand counts, are his rules
+# and live in the Targets tab. What is left here is the fallback the code has
+# always used, in one place, so a tab that says nothing changes nothing.
+TABS = rulebook.DEFAULT_OB_TABS
+MIN_SUBTOTAL = rulebook.DEFAULT_OB_MINIMUM
 # His instruction, 31 December: ORDERSTATUS must equal "Closed" — a whitelist, not
 # "everything except Force Closed". The two are the same set only if the column
 # carries nothing else, which is why the distinct status values are counted and
 # carried out with the run.
-STATUS_OK = 'closed'
+STATUS_OK = rulebook.DEFAULT_STATUS
+SRC_OK = rulebook.DEFAULT_SOURCE
 
 
 def dayof(v):
@@ -143,6 +145,20 @@ def save_combinations(cand):
 
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
+    # his own rules, from the Targets tab when it carries them
+    global TABS, MIN_SUBTOTAL, STATUS_OK, SRC_OK
+    try:
+        import targets as tgt
+        RULES = tgt.read(wb).get('_rules') or {}
+        TABS = rulebook.ob_tabs(RULES)
+        STATUS_OK = rulebook.order_status(RULES)
+        SRC_OK = rulebook.source_name(RULES)
+        MIN_SUBTOTAL = {code: rulebook.ob_minimum(RULES, code) for code, _, _ in TABS}
+        if rulebook.unused(RULES):
+            print('outbound: the Targets tab does not carry %s, the approved values stay'
+                  % ', '.join(rulebook.unused(RULES)))
+    except Exception as e:
+        print('outbound: the Targets tab could not be read, the approved rules stay:', str(e)[:140])
     # order id -> (day, brand, highest amount seen for that order)
     orders = []
     per_tab = {}
@@ -168,7 +184,7 @@ def main():
                 continue
             # his conditions: the call centre's own orders, and the status whitelist
             # he named — ORDERSTATUS equals "Closed" exactly.
-            src_ok = str(r[i_src] or '').strip() == 'Call Center (Default)'
+            src_ok = str(r[i_src] or '').strip() == SRC_OK
             status = str(r[i_st] or '').strip().lower()
             force = status == 'force closed'
             if not src_ok:

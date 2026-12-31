@@ -30,6 +30,64 @@ METRICS = {
 }
 SECONDS = {'aht', 'wa_reply', 'wa_first'}
 
+# The rules the importers used to carry as Python literals. A row whose label
+# starts with one of these is read as a rule, not as a card target, so he can
+# change a brand list or a minimum order without anyone editing the code.
+RULE_BRANDS = ('brands', 'brand list', 'brand order')
+RULE_OB_MIN = ('ob minimum', 'ob min', 'minimum order', 'ob minimum order')
+RULE_QA_ATTR = ('qa nc attribute', 'nc attribute', 'quality attribute count')
+RULE_OB_TAB = ('ob tab', 'outbound tab')
+RULE_STATUS = ('order status', 'orderstatus', 'closed status')
+RULE_SOURCE = ('source name', 'src name', 'call source')
+
+
+def _rule_kind(label_key):
+    for pre in RULE_BRANDS:
+        if label_key == pre:
+            return 'brands'
+    for pre in RULE_OB_MIN:
+        if label_key.startswith(pre + ' '):
+            return 'ob_min'
+    for pre in RULE_QA_ATTR:
+        if label_key.startswith(pre + ' '):
+            return 'qa_attr'
+    for pre in RULE_OB_TAB:
+        if label_key.startswith(pre + ' '):
+            return 'ob_tab'
+    if label_key in RULE_STATUS:
+        return 'order_status'
+    if label_key in RULE_SOURCE:
+        return 'source_name'
+    return None
+
+
+def _rule_value(kind, label_key, value):
+    """A rule row as the sheet spells it: a brand list, a number, or a tab and
+    its COMP_TYPEID."""
+    if kind == 'brands':
+        parts = [p.strip() for p in str(value or '').replace(';', ',').split(',')]
+        return [p for p in parts if p]
+    if kind == 'ob_min':
+        return float(str(value).strip().rstrip('%'))
+    if kind == 'qa_attr':
+        return int(round(float(str(value).strip())))
+    if kind in ('order_status', 'source_name'):
+        text = str(value or '').strip()
+        if not text:
+            raise ValueError('needs a value')
+        return text
+    if kind == 'ob_tab':
+        text = str(value or '').strip()
+        if '|' in text:
+            tab, comp = text.split('|', 1)
+        else:
+            bits = text.rsplit(None, 1)
+            if len(bits) != 2:
+                raise ValueError('needs a tab and a COMP_TYPEID, like "PH OB|190"')
+            tab, comp = bits
+        return [tab.strip(), int(str(comp).strip())]
+    return None
+
 # The approved thresholds the page has always used. A tab that names only some of
 # the cards is a person setting the ones he cares about, not a broken tab: the
 # rest keep exactly these values, so nothing on a card moves because a row is
@@ -61,6 +119,7 @@ def read(wb):
     mi, ti = headers.index('metric'), headers.index('target')
     aliases = {label: key for key, spellings in METRICS.items() for label in spellings}
     out = {}
+    rules = {}
     seen = set()
     for i, row in enumerate(rows, 2):
         label_cell, value_cell = row[mi], row[ti]
@@ -70,6 +129,26 @@ def read(wb):
         label_key = norm(label)
         if not label_key:
             raise ValueError(f'Target row {i}: missing metric name.')
+        kind = _rule_kind(label_key)
+        if kind:
+            if label_key in seen:
+                raise ValueError(f'Target row {i}: duplicate rule {label!r}.')
+            seen.add(label_key)
+            try:
+                got = _rule_value(kind, label_key, value_cell.value)
+            except (TypeError, ValueError) as e:
+                raise ValueError(f'Target row {i}: {label!r} {e}') from None
+            if kind == 'brands':
+                rules['brands'] = got
+            elif kind == 'ob_min':
+                rules.setdefault('ob_minimum', {})[label_key.split()[-1].upper()] = got
+            elif kind == 'qa_attr':
+                rules.setdefault('qa_attr', {})[label.split()[-1]] = got
+            elif kind == 'ob_tab':
+                rules.setdefault('ob_tabs', []).append([label_key.split()[-1].upper(), got[0], got[1]])
+            elif kind in ('order_status', 'source_name'):
+                rules[kind] = got
+            continue
         key = aliases.get(label_key, label)
         duplicate_key = aliases.get(label_key, label_key)
         if duplicate_key in seen:
@@ -97,6 +176,8 @@ def read(wb):
             raise ValueError(f'Target row {i}: {label!r} needs a numeric value in the displayed unit.') from None
         out[key] = value
         seen.add(duplicate_key)
+    if rules:
+        out['_rules'] = rules
     missing = sorted(set(METRICS) - out.keys())
     for key in missing:
         out[key] = DEFAULT_TARGETS[key]
