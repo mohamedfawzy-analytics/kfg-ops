@@ -1,0 +1,40 @@
+name: kfg-probe
+
+# Temporary: reads the workbook's QA and OB tabs and stores the schema report in
+# the private diagnostics sink. Nothing is printed, nothing is written to any
+# table, no artifact is uploaded, and the workbook is deleted with the runner.
+on:
+  workflow_dispatch: {}
+
+env:
+  KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+  KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+  KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+
+jobs:
+  probe:
+    name: Read the QA and OB tabs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+      - name: Fetch the workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: python pull/fetch_workbook.py /tmp/KFG.xlsx
+      - name: Read the tabs into the private sink
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: |
+          set -uo pipefail
+          python pull/qa_probe.py > /tmp/probe.txt 2>&1 || echo "probe exited $?" >> /tmp/probe.txt
+          wc -c /tmp/probe.txt
+          python monitor/private-diagnostic.py probe /tmp/probe.txt && echo stored
+      - name: Remove the workbook
+        if: always()
+        run: rm -f /tmp/KFG.xlsx
