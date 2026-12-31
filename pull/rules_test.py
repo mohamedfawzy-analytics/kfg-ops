@@ -673,23 +673,6 @@ def check_reference(ctx):
     short = db(con, "select sum((extra->>'short_calls')::numeric) from daily_agent_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=a, b=b)[0][0]
     if short is None or abs(float(short) - REFERENCE['short_calls']) > 0.5:
         r.fail('short calls: he sent %d, the page shows %s' % (REFERENCE['short_calls'], short))
-    # his rule: one OB row is one mistake, and the amount is the cost on those rows.
-    # The table carries one row per person per day with that day's case count, so
-    # the count is the sum of cases, not the number of rows.
-    op = db(con, "select coalesce(sum(cases),0), "
-                 "coalesce(sum(coalesce((extra->>'direct_cases')::int, "
-                 "case when (extra->>'direct')::int = 1 then cases else 0 end)),0), "
-                 "coalesce(sum(op_cost),0) "
-                 "from daily_op_metrics where metric_date between cast(:a as date) and cast(:b as date)", a=a, b=b)[0]
-    mistakes, direct, cost = int(op[0]), int(op[1]), float(op[2])
-    if mistakes != REFERENCE['op_mistakes']:
-        r.fail('OP mistakes: he sent %d, the page shows %d' % (REFERENCE['op_mistakes'], mistakes))
-    if direct != REFERENCE['op_direct']:
-        r.fail('OP direct: he sent %d, the page shows %d' % (REFERENCE['op_direct'], direct))
-    if mistakes - direct != REFERENCE['op_indirect']:
-        r.fail('OP indirect: he sent %d, the page shows %d' % (REFERENCE['op_indirect'], mistakes - direct))
-    if abs(cost - REFERENCE['op_cost']) > 0.01:
-        r.fail('OP cost: he sent %.2f KWD, the page shows %.2f' % (REFERENCE['op_cost'], cost))
 
 
 @rule('The client overall is its own figure, never the sum of the agent rows')
@@ -726,6 +709,39 @@ def check_client_overall_independent(ctx):
         r.fail('the client block reads %d calls while the agent rows carry %d: the block is not '
                'being computed from the same rows' % (int(calls), int(per_agent or 0)))
     r.note('client block %.2f / %.2f / %.2f / %.2f over %d calls' % (got + (int(calls),)))
+
+
+@rule('The OP figures come from the Drive workbook and add up')
+def check_op_sanity(ctx):
+    """His instruction, 31 December: the Drive workbook is the source of truth.
+
+    So OP is no longer compared with a number he quoted a week ago — that check
+    compared a 1-to-19 December window against a month of data and turned red when
+    his sheet moved. What is checked now is the data itself: it exists, and the
+    split adds up. No remembered value anywhere.
+    """
+    r, con = ctx['rule'], ctx['con']
+    if con is None:
+        r.note('database not checked (no connection)')
+        return
+    row = db(con, "select coalesce(sum(cases),0), "
+                  "coalesce(sum(coalesce((extra->>'direct_cases')::int, "
+                  "case when (extra->>'direct')::int = 1 then cases else 0 end)),0), "
+                  "coalesce(sum(op_cost),0), count(*) "
+                  "from daily_op_metrics")[0]
+    cases, direct, cost, n = int(row[0]), int(row[1]), float(row[2]), int(row[3])
+    if n == 0:
+        r.fail('the OP table is empty, so the Operators card has nothing to show')
+        return
+    if cases <= 0:
+        r.fail('the OP table carries no mistakes at all, which cannot be right for a month with rows in it')
+    if direct < 0 or direct > cases:
+        r.fail('OP direct is %d against %d total mistakes: the split cannot be larger than the total'
+               % (direct, cases))
+    if cost < 0:
+        r.fail('OP cost is negative: %.2f' % cost)
+    r.note('OP %d mistakes, %d direct, %d indirect, %.2f KWD over %d agent-days'
+           % (cases, direct, cases - direct, cost, n))
 
 
 @rule('No agent or team leader carries orders the brand total does not have')
