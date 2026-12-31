@@ -116,7 +116,9 @@ def num(v):
 
 
 def idx(hdr, *names):
-    low = [h.lower() if h else '' for h in hdr]
+    # A header that looks right but carries a non-breaking space or a doubled space
+    # is not the same string, and a column missed that way reads as blank for ever.
+    low = [' '.join((h or '').replace('\xa0', ' ').split()).lower() for h in hdr]
     for nm in names:
         for i, h in enumerate(low):
             if h == nm:
@@ -339,7 +341,9 @@ def save_xtab(xtab, drops, blocks, ttsample=()):
         label, side, fixed, width = b[0], b[1], b[2], b[3]
         lines.append('# block %r side=%s fixed=%s columns=%d' % (label, side, fixed, width))
         if len(b) > 4:
-            lines.append('#   headers: %s' % b[4])
+            lines.append('#   headers as read: %r' % (b[4],))
+            lines.append('#   headers normalised: %r'
+                         % [' '.join((h or '').replace('\xa0', ' ').split()).lower() for h in b[4]])
     for line in ttsample:
         lines.append('# ' + line)
     text = '\n'.join(lines)
