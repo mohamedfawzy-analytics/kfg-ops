@@ -176,6 +176,7 @@ def read():
         return None, None
     attr = targets()
     per = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
+    not_qa = [0]
     seen_blocks = []
     for n, s in enumerate(starts):
         e = starts[n + 1] if n + 1 < len(starts) else len(rows[1])
@@ -192,6 +193,7 @@ def read():
         i_q = idx(hdr, 'queue')
         i_lg = idx(hdr, 'language', 'kfg language', 'language master sheet')
         i_bc, i_cc, i_ec, i_nc = idx(hdr, 'bc'), idx(hdr, 'cc'), idx(hdr, 'ec'), idx(hdr, 'nc')
+        i_ti = idx(hdr, 'title')
         seen_blocks.append((label or 'unnamed', side, fixed, len(hdr)))
         if side is None or i_ag is None or i_dt is None:
             continue
@@ -208,6 +210,13 @@ def read():
             d = dayof(r[s + i_dt])
             if d is None:                     # no call date: not an evaluation
                 continue
+            # His word on the team side: "QA only". The QA Team figures count the
+            # evaluations whose Title is QA, not every row the table carries. The
+            # client's five tables have no Title column and are read whole.
+            if side == 'team' and i_ti is not None:
+                if str(r[s + i_ti] or '').strip().lower() != 'qa':
+                    not_qa[0] += 1
+                    continue
             q = queue_of(key, fixed,
                          r[s + i_q] if i_q is not None and s + i_q < len(r) else None,
                          r[s + i_lg] if i_lg is not None and s + i_lg < len(r) else None)
@@ -221,7 +230,7 @@ def read():
             c['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
             c['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
             c['den'] += attr.get(q, 1)
-    return per, (seen_blocks, attr)
+    return per, (seen_blocks, attr, not_qa[0])
 
 
 def main():
@@ -229,7 +238,10 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr = meta
+    blocks, attr, skipped_not_qa = meta
+    if skipped_not_qa:
+        print('quality: %d team rows left out because their Title is not QA (his scope for the '
+              'QA Team side)' % skipped_not_qa)
     for label, side, fixed, width in blocks:
         print('quality table %r -> %s / %s (%d columns)' % (label, side, fixed or 'from its Queue column', width))
     dates = sorted({k[0] for k in per})
