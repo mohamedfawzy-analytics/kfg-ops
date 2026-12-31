@@ -2793,6 +2793,15 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       + ';background:' + (ok ? '#e6f7ee' : '#fdecea') + ';color:' + (ok ? '#137a4f' : '#a8321f') + '">'
       + brandName(k) + ' ' + p2(v) + '</span>';
   }
+  /* His rule: the state of a figure is carried by the figure itself, in the same
+     green and red the cards use, and in the direction that metric runs. A number
+     that meets its target and one that misses cannot look the same. */
+  function statusNum(v, t, higherBetter){
+    if(v == null) return '\u2014';
+    if(t == null) return p2(v);
+    var met = higherBetter ? v >= t : v <= t;
+    return '<span style="color:' + (met ? 'var(--ok)' : 'var(--bad)') + ';font-weight:600">' + p2(v) + '</span>';
+  }
   function fillKpis(container, d){
     if(!container) return;
     var cards = container.querySelectorAll('.card');
@@ -2809,9 +2818,11 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
           : '<span style="color:' + (d.aht > window.KFG_TARGET('aht') ? 'var(--bad)' : 'var(--ok)') + ';font-weight:600">' + s1(d.aht) + '</span>';
         if(f) f.textContent = 'Target ' + window.KFG_TARGET('aht') + 's';
       } else if(lab.indexOf('adherence') >= 0){
-        v.textContent = d.adherence === null ? '\u2014' : p2(d.adherence);
+        v.innerHTML = statusNum(d.adherence, window.KFG_TARGET('adherence'), true);
+        if(f) f.textContent = 'Target ' + window.KFG_TARGET('adherence') + '%';
       } else if(lab.indexOf('conformance') >= 0){
-        v.textContent = d.conformance === null ? '\u2014' : p2(d.conformance);
+        v.innerHTML = statusNum(d.conformance, window.KFG_TARGET('conformance'), true);
+        if(f) f.textContent = 'Target ' + window.KFG_TARGET('conformance') + '%';
       } else if(lab.indexOf('gca') >= 0){
         /* His rule: GCA is per brand only. There is no overall GCA, so the card
            carries the brands and nothing else. */
