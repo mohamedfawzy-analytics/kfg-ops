@@ -6,7 +6,6 @@ Target, and the separate WBR workbook keeps owning its presentation targets.
 import json
 import math
 import re
-import rules as rulebook
 
 TAB_NAMES = {'target', 'targets', 'تارجت'}
 # Every spelling a person might type for each card. He writes the tab himself, so
@@ -234,18 +233,8 @@ def read(wb):
             raise ValueError(f'Target row {i}: {label!r} needs a numeric value in the displayed unit.') from None
         out[key] = value
         seen.add(duplicate_key)
-    # The rules his Targets tab names, and the approved value for every one it does
-    # not: the page reads all of them from here, so it carries no list of its own.
-    eff = {}
-    eff['brands'] = rules.get('brands') or list(rulebook.DEFAULT_BRANDS)
-    eff['queues'] = rules.get('queues') or list(rulebook.DEFAULT_QUEUES)
-    eff['qa_attr'] = rules.get('qa_attr') or dict(rulebook.DEFAULT_ATTR)
-    eff['ob_minimum'] = rules.get('ob_minimum') or dict(rulebook.DEFAULT_OB_MINIMUM)
-    eff['target_type'] = rules.get('target_type') or dict(rulebook.DEFAULT_TARGET_TYPE)
-    eff['brand_tabs'] = rules.get('brand_tabs') or dict(rulebook.DEFAULT_BRAND_TABS)
-    eff['ob_tabs'] = rules.get('ob_tab') or [list(t) for t in rulebook.DEFAULT_OB_TABS]
-    eff['from_tab'] = sorted(rules.keys())
-    out['_rules'] = eff
+    if rules:
+        out['_rules'] = rules
     missing = sorted(set(METRICS) - out.keys())
     for key in missing:
         out[key] = DEFAULT_TARGETS[key]

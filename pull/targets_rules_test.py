@@ -55,13 +55,7 @@ def main():
     # 2. a tab that says nothing changes nothing
     wb = sheet([('AHT', 150), ('GCA', 100), ('Adherence', 95)])
     got = targets.read(wb)
-    # a tab that says nothing still publishes the approved values, so the page never
-    # has to carry a list of its own; what it did not name is marked as not from it
-    r0 = got.get('_rules') or {}
-    want(r0.get('brands') == list(rules.DEFAULT_BRANDS), 'the approved brand list was not published: %r' % (r0.get('brands'),))
-    want(r0.get('queues') == rules.DEFAULT_QUEUES, 'the approved queue list was not published: %r' % (r0.get('queues'),))
-    want((r0.get('qa_attr') or {}).get('OB Sales') == 4, 'the approved attribute counts were not published: %r' % (r0.get('qa_attr'),))
-    want(r0.get('from_tab') == [], 'a tab with no rules named rules: %r' % (r0.get('from_tab'),))
+    want('_rules' not in got, 'a tab with no rules still produced rules')
     want(got['aht'] == 150 and got['gca'] == 100 and got['adherence'] == 95, 'the card targets did not read')
 
     # 3. a tab that names the rules is read, and read the way he writes them
