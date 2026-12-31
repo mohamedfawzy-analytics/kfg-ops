@@ -1994,6 +1994,24 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
             snapTried = true;
             if(await paintSnapshot()){
               window.__kfgWaiting = false;
+              /* The eight overall cells are drawn from the summary the pull
+                 published, which the snapshot itself does not carry: read that one
+                 small row and paint them, so the page is whole and not half full. */
+              try{
+                var sr2 = await api('/rest/v1/kfg_pull_status?select=note,workbook_through&source=eq.page-summary');
+                if(sr2.ok){
+                  var srows2 = await sr2.json();
+                  var srow2 = srows2 && srows2[0];
+                  if(srow2 && srow2.note){
+                    var pj2 = JSON.parse(srow2.note);
+                    if(pj2 && pj2.qa){
+                      window.__kfgSummary = pj2;
+                      if(srow2.workbook_through) window.__KFG_DATA_TO = String(srow2.workbook_through).slice(0, 10);
+                    }
+                  }
+                }
+              }catch(eSum){}
+              try{ paintProject(); }catch(eProj){}
               try{
                 var bn2 = document.getElementById('banner'), bt2 = document.getElementById('bannerText');
                 if(bn2 && bt2){
