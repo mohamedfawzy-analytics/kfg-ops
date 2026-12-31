@@ -1,0 +1,102 @@
+name: kfg-page-gate
+
+# The check that runs before a page change counts as live.
+#
+# It waits for the deployed page to be the file that was just pushed, then opens
+# every tab and every tile at 1280 wide and at 390, presses every control on each
+# one, and fails on a console error, an uncaught exception, a request that comes
+# back an error, a panel that opens empty or stays on "Reading the table", a figure
+# that does not match the published summary, or an element that overflows its card.
+#
+# A red run here is the signal that the page must be put back: it is wired to run on
+# every push to main and on demand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kfg-page-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Every page, both widths
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KFG_BASE: https://mohamedfawzy-analytics.github.io/kfg-ops
+      CHECK_OUT: /tmp/all-check.json
+      KFG_MONITOR_EMAIL: ${{ secrets.KFG_MONITOR_EMAIL }}
+      KFG_MONITOR_PASSWORD: ${{ secrets.KFG_MONITOR_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The gate must check the file that was pushed, not the one still cached from
+      # the last deploy. GitHub Pages takes about a minute; five is the ceiling.
+      - name: Wait for the deploy to serve this commit
+        id: deploy
+        run: |
+          set -uo pipefail
+          want=$(sha256sum app.html | cut -d' ' -f1)
+          for i in $(seq 1 60); do
+            got=$(curl -fsS "$KFG_BASE/app.html?gate=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
+            if [ "$got" = "$want" ]; then
+              echo "serving=$want" >> "$GITHUB_OUTPUT"
+              echo "The live page is this commit."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The live page never became this commit within 5 minutes." >&2
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install playwright-core
+        run: npm install --no-save --no-audit --no-fund playwright-core
+
+      - name: Check every page at both widths
+        id: check
+        run: |
+          set +e
+          node monitor/all-check.mjs
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Show the report
+        if: always()
+        run: |
+          {
+            echo "## KFG page gate"
+            echo
+            if [ -f "$CHECK_OUT" ]; then
+              python3 - <<'PY'
+          import json, os
+          d = json.load(open(os.environ['CHECK_OUT']))
+          print('Status: **' + d['status'] + '**  (' + str(len(d.get('passed', []))) + ' page checks passed, ' + str(len(d.get('failures', []))) + ' failures)')
+          print()
+          if d.get('passed'):
+              print('Passed: ' + ', '.join(d['passed']))
+              print()
+          for f in d.get('failures', []):
+              print('- `' + f['view'] + ' ' + f['page'] + '` **' + f['id'] + '**: ' + f['detail'].replace('\n', ' '))
+          PY
+            else
+              echo "The check produced no report."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when the page failed
+        if: always()
+        env:
+          CHECK_EXIT: ${{ steps.check.outputs.exit_code }}
+        run: |
+          if [ "${CHECK_EXIT:-1}" != "0" ]; then
+            echo "The page check failed. Put the page back before anything else." >&2
+            exit 1
+          fi
