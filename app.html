@@ -1154,9 +1154,17 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
      the rows that draw the element; nothing here is typed by hand.
      Thresholds come from the workbook target tab when present.
      ===================================================================== */
-  var DEFAULT_TARGETS = Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
-  var thresholds = DEFAULT_TARGETS;
-  window.DEFAULT_TARGETS = DEFAULT_TARGETS;
+  /* No target is typed on this page. Every one of them is read from the Targets row
+     the pull publishes; until that row is in, nothing paints and the cards keep their
+     placeholders. The object is empty rather than absent so that a read of a target
+     before it arrives is a miss, never a throw that would stop the boot. */
+  var TARGET_KEYS = ['aht','gca','fte','hold','adherence','conformance','absenteeism','wa_reply','wa_first'];
+  var thresholds = {};
+  function targetsReady(){
+    for(var i = 0; i < TARGET_KEYS.length; i++) if(!Number.isFinite(thresholds[TARGET_KEYS[i]])) return false;
+    return true;
+  }
+  window.TARGET_KEYS = TARGET_KEYS;
   window.KFG_TARGET = function(key){ return thresholds[key]; };
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
@@ -2110,6 +2118,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
      rows; the day picker passes the copy kept from the last read, which is why
      the cards follow the selection immediately instead of one behind it. */
   function paintRes(res){
+      if(!targetsReady()) return false;
       if(!res || !res[0] || !res[0].length) return false;
       /* the day filter: every row with a date is kept only when its day is selected.
          Rows with no date column (agents, targets) pass through untouched. */
@@ -4731,6 +4740,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   function tone(v, t){ return v === null ? 'var(--ink3)' : (v + 0.005 >= t ? 'var(--ok)' : 'var(--bad)'); }
 
   function paintProject(){
+    if(!targetsReady()) return;
     var p = window.__kfgSummary || {};
     var qa = p.qa || [], ob = p.ob || [];
     var days = sel();
