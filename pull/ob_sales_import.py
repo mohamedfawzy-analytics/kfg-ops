@@ -74,11 +74,61 @@ def order_id(v):
     return s
 
 
+def save_combinations(cand):
+    """Every condition combination, per brand, carried out in the private diagnostics.
+
+    His pivot is the authority; this says which combination of source, force-closed
+    and minimum reproduces each of his brand rows, instead of tuning one filter to
+    fit the total.
+    """
+    import gzip
+    run, att = os.environ.get('GITHUB_RUN_ID'), os.environ.get('GITHUB_RUN_ATTEMPT')
+    if not (run and att):
+        return
+    lines = ['# brand | source | force | min | dedupe | orders | amount']
+    for code in sorted(cand):
+        rows = cand[code]
+        for src in (True, False):
+            for force in (False, True):
+                for mini in (True, False):
+                    for dedupe in (True, False):
+                        sel = [(o, a) for (o, a, f, s_ok) in rows
+                               if (s_ok or not src) and (not f or force)
+                               and (a >= MIN_SUBTOTAL.get(code, 0) or not mini)]
+                        if dedupe:
+                            best = {}
+                            for o, a in sel:
+                                if o not in best or a > best[o]:
+                                    best[o] = a
+                            n, tot = len(best), sum(best.values())
+                        else:
+                            n, tot = len(sel), sum(a for _, a in sel)
+                        lines.append('%s | %s | %s | %s | %s | %d | %.3f'
+                                     % (code, 'call centre' if src else 'any',
+                                        'in' if force else 'out',
+                                        'in' if mini else 'out',
+                                        'yes' if dedupe else 'no', n, tot))
+    text = '\n'.join(lines)
+    try:
+        con = gate.connect()
+        con.run("""insert into kfg_diagnostics.run_details(run_id,attempt,item,contents_gzip)
+                     values (:run,:attempt,:item,:data)
+                   on conflict (run_id,attempt,item) do update
+                     set contents_gzip=excluded.contents_gzip,saved_at=now()""",
+                run=int(run), attempt=int(att), item='ob-xtab',
+                data=gzip.compress(text.encode('utf-8')))
+        con.close()
+        print('outbound: the condition combinations are in the private diagnostics')
+    except Exception as e:
+        print('outbound: the combination table could not be saved:', str(e)[:160])
+
+
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
     # order id -> (day, brand, highest amount seen for that order)
     orders = {}
     per_tab = {}
+    cand = collections.defaultdict(list)   # brand -> [(oid, amount, force_closed, src_ok, day)]
     for code, tab, want in TABS:
         if tab not in wb.sheetnames:
             print('no %s tab in the workbook' % tab)
@@ -100,11 +150,19 @@ def main():
                 continue
             # his two conditions, always both: the call centre's own orders, and no
             # order he force-closed. The status text in his sheet is 'Force Closed'.
-            if str(r[i_src] or '').strip() != 'Call Center (Default)':
+            src_ok = str(r[i_src] or '').strip() == 'Call Center (Default)'
+            force = str(r[i_st] or '').strip().lower() == 'force closed'
+            if not src_ok:
                 dropped_src += 1
-                continue
-            if str(r[i_st] or '').strip().lower() == 'force closed':
+            if force:
                 dropped_force += 1
+            oid0 = order_id(r[i_ord])
+            d0 = dayof(r[i_day])
+            if oid0 and d0 is not None:
+                cand[code].append((oid0, num(r[i_amt]), force, src_ok))
+            if not src_ok:
+                continue
+            if force:
                 continue
             oid = order_id(r[i_ord])
             d = dayof(r[i_day])
@@ -138,6 +196,8 @@ def main():
     total_orders = sum(v[0] for v in per.values())
     total_amount = sum(v[1] for v in per.values())
     print('outbound: %d distinct orders, %.3f KWD, %s..%s' % (total_orders, total_amount, D1, D2))
+
+    save_combinations(cand)
 
     con = gate.connect()
     # derived from the five OB tabs on every pull: clear it, then write this run
