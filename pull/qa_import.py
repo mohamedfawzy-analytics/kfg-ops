@@ -191,6 +191,8 @@ def read():
     other_type = [0]
     lang_out = [0]
     diag = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
+    xtab = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0})
+    drops = collections.Counter()
     seen_blocks = []
     for n, s in enumerate(starts):
         e = starts[n + 1] if n + 1 < len(starts) else len(rows[1])
@@ -221,10 +223,27 @@ def read():
             except (TypeError, ValueError):
                 continue
             if not agn:                       # a blank row: not an evaluation
+                drops['no agent id'] += 1
                 continue
             d = dayof(r[s + i_dt])
             if d is None:                     # no call date: not an evaluation
+                drops['no call date'] += 1
                 continue
+            # Every team row the sheet holds, keyed by everything a measure could
+            # filter on, so the figures of any scope can be rebuilt from the log
+            # instead of guessed at.
+            if side == 'team':
+                xrq = str(r[s + i_q] or '').strip() if i_q is not None and s + i_q < len(r) else ''
+                xlg = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
+                xti = str(r[s + i_ti] or '').strip() if i_ti is not None and s + i_ti < len(r) else ''
+                xtt = str(r[s + i_tt] or '').strip() if i_tt is not None and s + i_tt < len(r) else ''
+                xk = (label or 'unnamed', xrq, xlg, xti, xtt)
+                xd = xtab[xk]
+                xd['calls'] += 1
+                xd['bc'] += 1 if num(r[s + i_bc] if i_bc is not None else 0) > 0 else 0
+                xd['cc'] += 1 if num(r[s + i_cc] if i_cc is not None else 0) > 0 else 0
+                xd['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
+                xd['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
             # Both of his answers, together: the team side is the QA_RA and QA_W
             # tables, and inside them only the rows whose Title is QA. The client's
             # five tables have no Title column and are read whole.
@@ -280,7 +299,44 @@ def read():
             c['ec'] += rec
             c['nc'] += rnc
             c['den'] += attr.get(q, 1)
-    return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], lang_out[0], diag)
+    return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], lang_out[0], diag,
+                 xtab, drops)
+
+
+def save_xtab(xtab, drops, blocks):
+    """Keep the cross-tab in the private diagnostics, never on the runner or here.
+
+    The workbook is read for one run and gone with it, so the only way to answer
+    "what would this other scope give" without a second read is to carry the
+    counts out with the run. It is counts only: no names, no logins, no figures
+    beyond the four quality counts.
+    """
+    import gzip
+    run, att = os.environ.get('GITHUB_RUN_ID'), os.environ.get('GITHUB_RUN_ATTEMPT')
+    if not (run and att):
+        return
+    lines = ['# block | queue | language | title | targettype | calls | bc | cc | ec | nc']
+    for k, v in sorted(xtab.items(), key=lambda x: -x[1]['calls']):
+        lines.append('%s | %s | %s | %s | %s | %d | %d | %d | %d | %d'
+                     % (k[0], k[1] or '(blank)', k[2] or '(blank)', k[3] or '(blank)',
+                        k[4] or '(blank)', v['calls'], v['bc'], v['cc'], v['ec'], v['nc']))
+    for k, v in sorted(drops.items()):
+        lines.append('# dropped before counting: %s %d' % (k, v))
+    for label, side, fixed, width in blocks:
+        lines.append('# block %r side=%s fixed=%s columns=%d' % (label, side, fixed, width))
+    text = '\n'.join(lines)
+    try:
+        con = gate.connect()
+        con.run("""insert into kfg_diagnostics.run_details(run_id,attempt,item,contents_gzip)
+                     values (:run,:attempt,:item,:data)
+                   on conflict (run_id,attempt,item) do update
+                     set contents_gzip=excluded.contents_gzip,saved_at=now()""",
+                run=int(run), attempt=int(att), item='qa-xtab',
+                data=gzip.compress(text.encode('utf-8')))
+        con.close()
+        print('quality: the scope cross-tab (%d combinations) is in the private diagnostics' % len(xtab))
+    except Exception as e:
+        print('quality: the cross-tab could not be saved:', str(e)[:160])
 
 
 def main():
@@ -288,7 +344,8 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag = meta
+    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops = meta
+    save_xtab(xtab, drops, blocks)
     if skipped_type:
         print('quality: %d team rows left out because their Target Type is not the one he named '
               'for that queue' % skipped_type)
