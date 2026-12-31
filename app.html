@@ -1642,6 +1642,10 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
         var lo = axis[i][0], hi = axis[i][1];
         var frac = v == null ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
         arcs[1].setAttribute('stroke-dasharray', (frac * 100).toFixed(2) + ' 100');
+        /* the arc is the only thing a reader sees at a glance, so it takes the same
+           status as the number: green only when the figure meets its own target, in
+           the direction that target runs (absenteeism is lower-is-better) */
+        arcs[1].setAttribute('stroke', v == null ? '#a99c88' : (met ? '#2f8f5b' : '#c0492e'));
       }
     }
   }
