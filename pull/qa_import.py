@@ -216,7 +216,7 @@ def read():
         # exactly as his DAX spells it. Without that spelling the reader found no
         # column and every Target Type filter he gave us silently did nothing.
         i_tt = idx(hdr, 'targettype', 'target type', 'targertype')
-        seen_blocks.append((label or 'unnamed', side, fixed, len(hdr)))
+        seen_blocks.append((label or 'unnamed', side, fixed, len(hdr), ' ~ '.join(h or '(blank)' for h in hdr)))
         if side is None or i_ag is None or i_dt is None:
             continue
         for r in rows[2:]:
@@ -330,8 +330,11 @@ def save_xtab(xtab, drops, blocks):
                         k[4] or '(blank)', v['calls'], v['bc'], v['cc'], v['ec'], v['nc']))
     for k, v in sorted(drops.items()):
         lines.append('# dropped before counting: %s %d' % (k, v))
-    for label, side, fixed, width in blocks:
+    for b in blocks:
+        label, side, fixed, width = b[0], b[1], b[2], b[3]
         lines.append('# block %r side=%s fixed=%s columns=%d' % (label, side, fixed, width))
+        if len(b) > 4:
+            lines.append('#   headers: %s' % b[4])
     text = '\n'.join(lines)
     try:
         con = gate.connect()
