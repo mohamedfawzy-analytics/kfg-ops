@@ -1835,10 +1835,11 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
           bn.style.display = '';
         }
       }catch(eBanner){}
-      /* A failed pull publishes nothing, so every table below still carries the
-         last verified run's stamps: the page is checked against those, exactly as
-         it is before the first release marker exists, and paints them. */
-      m = null;
+      /* A failed pull leaves the tables half written - some from the run that
+         passed, some from the one that failed - so they cannot be presented as one
+         workbook. The baked snapshot is the last consistent copy, and the loader
+         paints it the same way it paints one while a pull is running. */
+      throw tagged(new Error('The latest workbook pull did not pass its checks.'), 'snapshot');
     }
     if(m){
       if(m.ok !== true || !/^\d{4}-\d{2}-\d{2}$/.test(m.to || '')) throw tagged(new Error('The workbook run has no verified period.'), 'failed');
@@ -1986,6 +1987,26 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
         start = await verifiedStatus();
       }catch(e){
         if(gen !== LOADGEN) return null;
+        if(e && e.code === 'snapshot'){
+          /* the last pull failed: paint the snapshot the last verified run baked,
+             and say so above it. Never an empty page. */
+          if(!snapTried){
+            snapTried = true;
+            if(await paintSnapshot()){
+              window.__kfgWaiting = false;
+              try{
+                var bn2 = document.getElementById('banner'), bt2 = document.getElementById('bannerText');
+                if(bn2 && bt2){
+                  bt2.textContent = 'The last workbook pull failed. These are the figures from the last verified pull.';
+                  bn2.style.display = '';
+                }
+              }catch(eB2){}
+              stamp('Last verified figures \u00b7 the last pull failed', 'warn');
+              return keepFigures();
+            }
+          }
+          return fail(e);
+        }
         if(e && e.code === 'pending'){
           if(window.__liveOk) return keepFigures();
           if(!waitedFrom) waitedFrom = Date.now();
