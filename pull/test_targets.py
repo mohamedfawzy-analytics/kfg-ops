@@ -1,7 +1,10 @@
 """Optional dashboard target-tab contract, independent of the network."""
+import contextlib
+import io
 import unittest
+
 from openpyxl import Workbook
-from targets import read
+from targets import DEFAULT_TARGETS, read
 
 
 class TargetsTest(unittest.TestCase):
@@ -20,28 +23,62 @@ class TargetsTest(unittest.TestCase):
         tab.append(['Avg First Respond', 30])
         return workbook, tab
 
-    def test_absent_and_name_aliases(self):
+    def quiet_read(self, workbook):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return read(workbook)
+
+    def test_absent_and_known_aliases_keep_existing_behavior(self):
         self.assertIsNone(read(Workbook()))
         for title in ('Targets', ' Target ', ' تارجت '):
-            result = read(self.available(title)[0])
+            result = self.quiet_read(self.available(title)[0])
             self.assertEqual(result, dict(aht=150, gca=100, fte=99, hold=3,
                                           adherence=95, conformance=99, absenteeism=5,
                                           wa_reply=100, wa_first=30))
 
-    def test_bad_data_fail_loudly(self):
+    def test_new_metric_names_are_kept_without_rejecting_large_values(self):
+        workbook, tab = self.available()
+        tab.append(['QA NC Attribute IB', 9])
+        tab.append(['Order OB', 3550])
+        tab.append(['Amount OB', 24050])
+        result = self.quiet_read(workbook)
+        self.assertEqual(result['QA NC Attribute IB'], 9)
+        self.assertEqual(result['Order OB'], 3550)
+        self.assertEqual(result['Amount OB'], 24050)
+        self.assertEqual(result['aht'], 150)
+
+    def test_invalid_values_still_fail_the_gate(self):
         for value in (None, 'x', True, -1, 'infinity'):
             workbook, tab = self.available()
             tab['B2'] = value
             with self.assertRaisesRegex(ValueError, 'row 2'):
                 read(workbook)
+
+    def test_missing_known_metrics_keep_the_approved_defaults(self):
         workbook, tab = self.available()
         tab.delete_rows(10)
-        with self.assertRaisesRegex(ValueError, 'missing: avg first respond'):
-            read(workbook)
+        result = self.quiet_read(workbook)
+        self.assertEqual(result['wa_first'], DEFAULT_TARGETS['wa_first'])
+
+    def test_duplicate_known_or_custom_metrics_still_fail(self):
         workbook, tab = self.available()
-        tab.append(['AHT', 150])
+        tab.append(['AHT', 120])
         with self.assertRaisesRegex(ValueError, 'duplicate'):
             read(workbook)
+        workbook, tab = self.available()
+        tab.append(['New metric', 8])
+        tab.append([' new METRIC ', 9])
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            read(workbook)
+
+    def test_malformed_headers_still_fail(self):
+        workbook = Workbook()
+        tab = workbook.create_sheet('Targets')
+        tab.append(['Name', 'Value'])
+        with self.assertRaisesRegex(ValueError, 'Target header on row 1'):
+            read(workbook)
+
+    def test_multiple_target_tabs_remain_a_structural_error(self):
+        workbook, _ = self.available()
         workbook.create_sheet('Targets')
         with self.assertRaisesRegex(ValueError, 'exactly one'):
             read(workbook)
