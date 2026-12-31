@@ -210,7 +210,10 @@ def read():
         i_lg = idx(hdr, 'language', 'kfg language', 'language master sheet')
         i_bc, i_cc, i_ec, i_nc = idx(hdr, 'bc'), idx(hdr, 'cc'), idx(hdr, 'ec'), idx(hdr, 'nc')
         i_ti = idx(hdr, 'title')
-        i_tt = idx(hdr, 'targettype', 'target type')
+        # His sheet heads this column "TargeType" — one letter short of the word,
+        # exactly as his DAX spells it. Without that spelling the reader found no
+        # column and every Target Type filter he gave us silently did nothing.
+        i_tt = idx(hdr, 'targettype', 'target type', 'targertype')
         seen_blocks.append((label or 'unnamed', side, fixed, len(hdr)))
         if side is None or i_ag is None or i_dt is None:
             continue
