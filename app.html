@@ -1176,20 +1176,13 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
      the rows that draw the element; nothing here is typed by hand.
      Thresholds come from the workbook target tab when present.
      ===================================================================== */
-  /* The typed targets are on their way out: they are his numbers, and his numbers
-     belong in his Targets tab. With ?diag=1 the typed block is replaced by a proxy
-     that throws the moment anything reads a target, so the console names the exact
-     line that reaches for one before the workbook has supplied it. Without the
-     flag nothing changes for him. */
-  var DIAG = /[?&]diag=1\b/.test(location.search);
-  var DEFAULT_TARGETS = DIAG ? null
-    : Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
-  var thresholds = DIAG
-    ? new Proxy({}, {get: function(t, k){
-        throw new Error('KFG_TYPED_TARGETS_READ:' + String(k) + ' at ' + (new Error().stack || ''));
-      }})
-    : DEFAULT_TARGETS;
-  window.DEFAULT_TARGETS = DEFAULT_TARGETS;
+  /* His numbers live in his Targets tab and nowhere else. What stays here is the
+     list of names to look for - aht, gca, fte and the rest - which is the shape of
+     the table, not a value. Every value is read from the row his tab publishes; a
+     row that is missing or incomplete stops the page with a sentence saying so,
+     rather than filling in a number of our own that he would read as his. */
+  var TARGET_KEYS = ['aht','gca','fte','hold','adherence','conformance','absenteeism','wa_reply','wa_first'];
+  var thresholds = {};
   window.KFG_TARGET = function(key){ return thresholds[key]; };
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
@@ -1900,14 +1893,13 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       to = status.perf.workbook_through;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(to || '')) throw tagged(new Error('No verified period in the latest workbook pull.'), 'failed');
     }
-    var values = DEFAULT_TARGETS, row = status.targets;
-    if(row){
-      if(row.ok !== true || String(row.workbook_through || '').slice(0, 10) !== to) throw tagged(new Error('The dashboard targets have not been verified for this period.'), 'failed');
-      values = JSON.parse(row.note) || DEFAULT_TARGETS;
-      Object.keys(DEFAULT_TARGETS).forEach(function(key){
-        if(!Number.isFinite(values[key])) throw tagged(new Error('A dashboard target is missing: ' + key + '.'), 'failed');
-      });
-    }
+    var row = status.targets;
+    if(!row) throw tagged(new Error('The dashboard has no targets from his Targets tab for this period.'), 'failed');
+    if(row.ok !== true || String(row.workbook_through || '').slice(0, 10) !== to) throw tagged(new Error('The dashboard targets have not been verified for this period.'), 'failed');
+    var values = JSON.parse(row.note);
+    TARGET_KEYS.forEach(function(key){
+      if(!values || !Number.isFinite(values[key])) throw tagged(new Error('A dashboard target is missing from his Targets tab: ' + key + '.'), 'failed');
+    });
     return {to:to, ranAt:(m ? m.ranAt : status.action.ran_at), status:status, targets:values,
             run:(m ? m.run : '')};
   }
@@ -4351,10 +4343,8 @@ function paintTargetText(){
   for(var i = 0; i < nodes.length; i++){
     var k = nodes[i].getAttribute('data-tgt');
     var v = t[k];
-    if(v === undefined || v === null){
-      var d = window.DEFAULT_TARGETS || {};
-      v = d[k];
-    }
+    /* no fallback number: a target his tab did not give is left blank rather than
+       filled with one of ours, and the blank is the honest answer */
     if(v === undefined || v === null || !isFinite(Number(v))){ nodes[i].textContent = ''; continue; }
     nodes[i].textContent = (nodes[i].className.indexOf('tl-t') >= 0 ? 'Target (' : 'Target ')
       + Number(v) + (secs[k] ? 's' : '%') + (nodes[i].className.indexOf('tl-t') >= 0 ? ')' : '');
