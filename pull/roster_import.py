@@ -34,6 +34,17 @@ def _stop(t, e, tb):
                                            (' ' + msg) if msg else ''))
 sys.excepthook = _stop
 
+def perm_denied(e):
+    """The pull's role may be allowed the roster's columns one by one rather than
+    the whole table. Writing a column it was never granted is refused by the
+    database, and that refusal is about the function, not about the roster: the
+    names, leaders and managers still have to be written."""
+    for a in (getattr(e, 'args', None) or ()):
+        if isinstance(a, dict) and str(a.get('C')) == '42501':
+            return True
+    return False
+
+
 PREFIXES = ('TL-', 'QA-', 'TR-', 'AM-')
 
 def txt(v):
@@ -186,15 +197,25 @@ for row in sheet:
         no_mgr.append('%s %s (%s)' % (row['login'], row['name'], row['am']))
     ins.append((row['login'], row['name'], tl_id, am_id, row['q']))
 
-for login, name, tl_id, am_id, q in ins:
+def insert_person(login, name, tl_id, am_id, q):
+    global CAN_Q
     if CAN_Q:
-        con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status, staff_function)
-                   values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active', :q)""",
-                l=login, n=name, t=tl_id, a=am_id, q=q)
-    else:
-        con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status)
-                   values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active')""",
-                l=login, n=name, t=tl_id, a=am_id)
+        try:
+            con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status, staff_function)
+                       values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active', :q)""",
+                    l=login, n=name, t=tl_id, a=am_id, q=q)
+            return
+        except Exception as e:
+            if not perm_denied(e):
+                raise
+            CAN_Q = False
+            print('roster: the pull is not allowed to write staff_function, so the function is left as it is')
+    con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status)
+               values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active')""",
+            l=login, n=name, t=tl_id, a=am_id)
+
+for login, name, tl_id, am_id, q in ins:
+    insert_person(login, name, tl_id, am_id, q)
 print('roster: created', len(ins))
 
 # the new rows change what a name resolves to, so the tree is read again before the
@@ -233,13 +254,23 @@ for row in sheet:
         continue
     upd.append((p['id'], new_name, tl_id, am_id, row['q']))
 
-for uid, name, tl_id, am_id, q in upd:
+def update_person(uid, name, tl_id, am_id, q):
+    global CAN_Q
     if CAN_Q:
-        con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid), staff_function = :q where id = cast(:i as uuid)",
-                n=name, t=tl_id, a=am_id, q=q, i=uid)
-    else:
-        con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid) where id = cast(:i as uuid)",
-                n=name, t=tl_id, a=am_id, i=uid)
+        try:
+            con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid), staff_function = :q where id = cast(:i as uuid)",
+                    n=name, t=tl_id, a=am_id, q=q, i=uid)
+            return
+        except Exception as e:
+            if not perm_denied(e):
+                raise
+            CAN_Q = False
+            print('roster: the pull is not allowed to write staff_function, so the function is left as it is')
+    con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid) where id = cast(:i as uuid)",
+            n=name, t=tl_id, a=am_id, i=uid)
+
+for uid, name, tl_id, am_id, q in upd:
+    update_person(uid, name, tl_id, am_id, q)
 print('roster: updated', len(upd), 'unchanged', same, 'created', len(ins),
       'sheet logins still with no agent row', len(missing))
 if missing:
