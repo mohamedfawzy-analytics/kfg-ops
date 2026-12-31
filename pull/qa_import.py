@@ -369,7 +369,8 @@ def main():
     if skipped_english:
         print('quality: %d team rows are IB EN and are left out of the team figures, as he said'
               % skipped_english)
-    for label, side, fixed, width in blocks:
+    for b in blocks:
+        label, side, fixed, width = b[0], b[1], b[2], b[3]
         print('quality table %r -> %s / %s (%d columns)' % (label, side, fixed or 'from its Queue column', width))
     dates = sorted({k[0] for k in per})
     D1, D2 = dates[0], dates[-1]
