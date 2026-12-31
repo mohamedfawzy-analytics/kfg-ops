@@ -1,0 +1,303 @@
+"""Quality figures, computed from the Quality tab of his workbook on every pull.
+
+The tab stacks seven tables side by side, each with its own header row: the Raya
+QA team's evaluations (all queues, and WhatsApp), then the client's five tables.
+Nothing is typed in and nothing is remembered: the counts are read from the sheet
+and the percentages are built from them.
+
+His rules, as the DAX measures state them:
+  * BC / CC / EC = one minus the share of evaluations that carry a value above
+    zero, so a call with two errors still counts once.
+  * NC = one minus the NC values added up, over the evaluations times that
+    queue's own NC attribute count (Targets: IB 9, WhatsApp 2, OB Sales 4,
+    CDM 2, Survey 3). A queue with no attribute count falls back to one, which
+    is the same as counting evaluations.
+  * blank rows are left out: a row with no agent or no call date is not an
+    evaluation.
+
+Every figure the page shows is a sum over these rows, so a person, a queue or a
+day is one calculation, never an average of averages.
+"""
+import collections
+import datetime
+import json
+import os
+import sys
+
+import openpyxl
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gate
+
+XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
+
+# The NC attribute count per queue, straight from his Targets tab. The tab wins
+# when it carries a value; these are the approved numbers it carried when this
+# was written, and they only fill a queue the tab leaves out.
+ATTR = {'IB AR': 9, 'IB EN': 9, 'WhatsApp': 2, 'OB Sales': 4, 'CDM': 2, 'Survey': 3,
+        'Complaint': 1, 'OB': 1}
+TARGET_KEYS = {'IB AR': 'QA NC Attribute IB', 'IB EN': 'QA NC Attribute IB',
+               'WhatsApp': 'QA NC Attribute IB WhatsApp', 'OB Sales': 'QA NC Attribute IB OB Sales',
+               'CDM': 'QA NC Attribute IB CDM', 'Survey': 'QA NC Attribute IB Survey'}
+
+# The six queues his page shows, in his order.
+QUEUES = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp']
+
+# What each stacked table is. The label is the one cell above its header row.
+BLOCKS = {
+    'all except whataspp raya': ('team', None),
+    'whatsapp raya': ('team', 'WhatsApp'),
+    'client inbound': ('kfg', 'IB AR'),
+    'client whatsapp': ('kfg', 'WhatsApp'),
+    'client ob survey': ('kfg', 'Survey'),
+    'client ob sales': ('kfg', 'OB Sales'),
+    'client cdm': ('kfg', 'CDM'),
+}
+
+
+def say(*a):
+    print(*a)
+
+
+def isdate(v):
+    return isinstance(v, (datetime.datetime, datetime.date))
+
+
+def dayof(v):
+    """A call date as the sheet stores it: a real date, or the text dd/mm/yyyy
+    the team's table carries for most of its rows."""
+    if isinstance(v, datetime.datetime):
+        return v.date()
+    if isinstance(v, datetime.date):
+        return v
+    s = str(v or '').strip()
+    if len(s) >= 10 and s[2] == '/' and s[5] == '/':
+        try:
+            return datetime.date(int(s[6:10]), int(s[3:5]), int(s[0:2]))
+        except ValueError:
+            return None
+    if len(s) >= 10 and s[4] == '-':
+        try:
+            return datetime.date(int(s[0:4]), int(s[5:7]), int(s[8:10]))
+        except ValueError:
+            return None
+    return None
+
+
+def num(v):
+    if isinstance(v, bool) or v is None:
+        return 0.0
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(str(v).strip())
+    except ValueError:
+        return 0.0
+
+
+def idx(hdr, *names):
+    low = [h.lower() if h else '' for h in hdr]
+    for nm in names:
+        for i, h in enumerate(low):
+            if h == nm:
+                return i
+    for nm in names:
+        for i, h in enumerate(low):
+            if nm in h:
+                return i
+    return None
+
+
+def targets():
+    """The NC attribute counts his Targets tab carries, over the approved ones."""
+    out = dict(ATTR)
+    try:
+        wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
+        import targets as tgt
+        vals = tgt.read(wb)
+        if vals:
+            for queue, key in TARGET_KEYS.items():
+                if key in vals and vals[key]:
+                    out[queue] = int(round(float(vals[key])))
+        wb.close()
+    except Exception as e:
+        say('quality: the Targets tab could not be read, the approved attribute counts stay:',
+            str(e)[:120])
+    return out
+
+
+def queue_of(block_label, fixed, queue_cell, lang_cell):
+    if fixed:
+        return fixed
+    q = str(queue_cell or '').strip()
+    lng = str(lang_cell or '').strip().lower()
+    low = q.lower()
+    if 'whatsapp' in low:
+        return 'WhatsApp'
+    if 'survey' in low:
+        return 'Survey'
+    if 'cdm' in low:
+        return 'CDM'
+    if 'sales' in low:
+        return 'OB Sales'
+    if 'complaint' in low:
+        return 'Complaint'
+    if low in ('kfg-ob', 'kfg ob'):
+        return 'OB'
+    if low.startswith('kfg ib') or 'inbound' in low:
+        return 'IB EN' if lng.startswith('en') else 'IB AR'
+    return None
+
+
+def read():
+    wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
+    if 'Quality' not in wb.sheetnames:
+        wb.close()
+        return None, None
+    rows = list(wb['Quality'].iter_rows(values_only=True))
+    wb.close()
+    if len(rows) < 3:
+        return None, None
+    starts = [i for i, v in enumerate(rows[1]) if v is not None and str(v).strip().lower() == 'agent id']
+    if not starts:
+        return None, None
+    attr = targets()
+    per = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
+    seen_blocks = []
+    for n, s in enumerate(starts):
+        e = starts[n + 1] if n + 1 < len(starts) else len(rows[1])
+        label = ''
+        for i in range(s, -1, -1):
+            if rows[0][i] is not None:
+                label = str(rows[0][i]).strip()
+                break
+        key = ' '.join(label.lower().split())
+        side, fixed = BLOCKS.get(key, (None, None))
+        hdr = [None if v is None else str(v).strip() for v in rows[1][s:e]]
+        i_ag = idx(hdr, 'agent id')
+        i_dt = idx(hdr, 'call date', 'date')
+        i_q = idx(hdr, 'queue')
+        i_lg = idx(hdr, 'language', 'kfg language', 'language master sheet')
+        i_bc, i_cc, i_ec, i_nc = idx(hdr, 'bc'), idx(hdr, 'cc'), idx(hdr, 'ec'), idx(hdr, 'nc')
+        seen_blocks.append((label or 'unnamed', side, fixed, len(hdr)))
+        if side is None or i_ag is None or i_dt is None:
+            continue
+        for r in rows[2:]:
+            if s + i_ag >= len(r):
+                continue
+            ag = r[s + i_ag]
+            try:
+                agn = float(ag)
+            except (TypeError, ValueError):
+                continue
+            if not agn:                       # a blank row: not an evaluation
+                continue
+            d = dayof(r[s + i_dt])
+            if d is None:                     # no call date: not an evaluation
+                continue
+            q = queue_of(key, fixed,
+                         r[s + i_q] if i_q is not None and s + i_q < len(r) else None,
+                         r[s + i_lg] if i_lg is not None and s + i_lg < len(r) else None)
+            if not q:
+                continue
+            login = str(int(agn)) if agn == int(agn) else str(agn)
+            c = per[(d, side, q, login)]
+            c['calls'] += 1
+            c['bc'] += 1 if num(r[s + i_bc] if i_bc is not None else 0) > 0 else 0
+            c['cc'] += 1 if num(r[s + i_cc] if i_cc is not None else 0) > 0 else 0
+            c['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
+            c['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
+            c['den'] += attr.get(q, 1)
+    return per, (seen_blocks, attr)
+
+
+def main():
+    per, meta = read()
+    if per is None:
+        print('no Quality tab in the workbook: no quality figures, nothing to import')
+        return 0
+    blocks, attr = meta
+    for label, side, fixed, width in blocks:
+        print('quality table %r -> %s / %s (%d columns)' % (label, side, fixed or 'from its Queue column', width))
+    dates = sorted({k[0] for k in per})
+    D1, D2 = dates[0], dates[-1]
+    print('quality rows %d, days %s..%s, queues %s'
+          % (len(per), D1, D2, ', '.join(sorted({k[2] for k in per}))))
+
+    con = gate.connect()
+    login_to_id = {}
+    for r in con.run("select login_id, legacy_login_id, id::text from public.agents"):
+        if r[0]:
+            login_to_id[str(r[0]).strip()] = r[2]
+        if r[1]:
+            login_to_id.setdefault(str(r[1]).strip(), r[2])
+    unmatched = sorted({k[3] for k in per if k[3] not in login_to_id})
+    if unmatched:
+        print('quality: %d logins in the sheet are not on the roster; their rows are kept '
+              'under the login id so nothing is lost: %s' % (len(unmatched), ', '.join(unmatched[:12])))
+
+    con.run("delete from public.daily_qa_metrics where metric_date between cast(:a as date) and cast(:b as date)",
+            a=str(D1), b=str(D2))
+    rows = []
+    for (d, side, q, login), c in sorted(per.items()):
+        rows.append((str(d), side, q, login, login_to_id.get(login), c['calls'], c['bc'], c['cc'],
+                     c['ec'], c['nc'], c['calls'] * attr.get(q, 1)))
+    CHUNK = 400
+
+    def lit(v):
+        if v is None:
+            return 'null'
+        if isinstance(v, (int, float)):
+            return repr(v)
+        return "'" + str(v).replace("'", "''") + "'"
+
+    for i in range(0, len(rows), CHUNK):
+        vals = ','.join('(' + ','.join(
+            [lit(x) for x in r[:4]] + ['cast(%s as uuid)' % lit(r[4])] + [lit(x) for x in r[5:]]) + ')'
+            for r in rows[i:i + CHUNK])
+        con.run("""insert into public.daily_qa_metrics
+                   (metric_date, source, queue, login_id, agent_id, calls, bc_fail, cc_fail, ec_fail, nc_sum, nc_den)
+                   values """ + vals.replace('cast(null as uuid)', 'null'))
+    print('quality table: %d rows written for %s..%s' % (len(rows), D1, D2))
+
+    # --- the figures, straight from the table that was just written ------------
+    def pct(src, queue=None):
+        where = "source=:s" + (" and queue=:q" if queue else "")
+        kw = {'s': src}
+        if queue:
+            kw['q'] = queue
+        r = con.run("""select coalesce(sum(calls),0), coalesce(sum(bc_fail),0), coalesce(sum(cc_fail),0),
+                              coalesce(sum(ec_fail),0), coalesce(sum(nc_sum),0), coalesce(sum(nc_den),0)
+                         from public.daily_qa_metrics
+                        where metric_date between cast(:a as date) and cast(:b as date) and """ + where,
+                    a=str(D1), b=str(D2), **kw)[0]
+        calls, bc, cc, ec, nc, den = (float(x or 0) for x in r)
+        if not calls:
+            return None
+        return (100 * (1 - bc / calls), 100 * (1 - cc / calls), 100 * (1 - ec / calls),
+                100 * (1 - nc / den) if den else None)
+
+    for side in ('team', 'kfg'):
+        v = pct(side)
+        if v:
+            print('  %-4s overall  BC %.2f  CC %.2f  EC %.2f  NC %.2f'
+                  % (side, v[0], v[1], v[2], v[3] if v[3] is not None else float('nan')))
+        for q in QUEUES:
+            v = pct(side, q)
+            if v:
+                print('       %-9s BC %.2f  CC %.2f  EC %.2f  NC %.2f'
+                      % (q, v[0], v[1], v[2], v[3] if v[3] is not None else float('nan')))
+
+    # --- his own reference figures, so a broken rule is visible in the log -----
+    # His Power BI screenshot of the client side (all dates): 84.02 / 99.70 / 89.64 / 91.88.
+    ref = pct('kfg')
+    if ref and abs(ref[0] - 84.02) > 0.05:
+        print('::warning title=Quality::the client overall BC reads %.2f against the 84.02 he showed'
+              % ref[0])
+    gate.log(con, True, 'quality imported: %d rows, %s..%s' % (len(rows), D1, D2), 'quality', through=D2)
+    con.close()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

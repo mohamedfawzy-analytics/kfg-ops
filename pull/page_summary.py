@@ -362,12 +362,36 @@ for uid in sorted(ob_by_agent):
     row['ob'] = [[b, per[b][0], round(per[b][1], 3)] for b in sorted(per)]
 people_list = [people[k] for k in sorted(people)]
 
+# ---- quality and outbound sales, by day -----------------------------------------
+# The QA tab's card and the two cards at the foot of Project read these two blocks.
+# Every figure on them is a sum over these rows: a percentage is never carried as a
+# percentage, only as the counts it is built from, so a day, a week or the month is
+# one calculation.
+qa = [
+    {'d': r[0], 's': r[1], 'q': r[2], 'c': int(r[3]), 'b': int(r[4]), 'x': int(r[5]),
+     'e': int(r[6]), 'n': int(r[7]), 'D': int(r[8])}
+    for r in rows("""
+        select metric_date::text, source, queue,
+               coalesce(sum(calls),0)::bigint, coalesce(sum(bc_fail),0)::bigint,
+               coalesce(sum(cc_fail),0)::bigint, coalesce(sum(ec_fail),0)::bigint,
+               coalesce(sum(nc_sum),0)::bigint, coalesce(sum(nc_den),0)::bigint
+          from public.daily_qa_metrics where """ + W + """
+         group by 1, 2, 3 order by 1, 2, 3""", **K)]
+ob = [
+    {'d': r[0], 'b': r[1], 'o': int(r[2]), 'a': float(r[3])}
+    for r in rows("""
+        select metric_date::text, brand, coalesce(sum(orders),0)::bigint,
+               coalesce(sum(amount),0)::numeric
+          from public.daily_ob_sales where """ + W + """
+         group by 1, 2 order by 1, 2""", **K)]
+
 payload = {
     'run': RUN,
     'data_to': D2,
     'built_at': datetime.datetime.utcnow().isoformat() + 'Z',
     'span': wa_span,
     'agent': agent, 'wa': wa, 'fte': fte, 'brand': brand, 'ab': ab, 'ops': ops, 'wf': wf,
+    'qa': qa, 'ob': ob,
 }
 
 body = json.dumps(payload, separators=(',', ':'))

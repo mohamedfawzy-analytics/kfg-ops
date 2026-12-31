@@ -205,6 +205,82 @@ jobs:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python wa_import.py'
 
+  qa:
+    needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
+    name: Quality table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      - name: Fetch this run's pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
+
+      - name: Import the quality figures
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python qa_import.py'
+
+  ob:
+    needs: rules
+    if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
+    name: Outbound sales table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      - name: Fetch this run's pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
+
+      - name: Import the outbound sales
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python ob_sales_import.py'
+
   fte:
     needs: rules
     if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
@@ -399,7 +475,7 @@ jobs:
 
   summary:
     name: Every table reported
-    needs: [rules, agent, wa, fte, op, brand, wf]
+    needs: [rules, agent, wa, fte, op, brand, wf, qa, ob]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -476,7 +552,7 @@ jobs:
             echo "no new workbook: no table was asked to run"
             exit 0
           fi
-          echo "rules=${{ needs.rules.result }} rules_check=${{ needs.rules.outputs.rules_check }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
+          echo "rules=${{ needs.rules.result }} rules_check=${{ needs.rules.outputs.rules_check }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }} quality=${{ needs.qa.result }} outbound=${{ needs.ob.result }}"
           bad=0
           while IFS='|' read -r label outcome; do
             if [ "$outcome" != "success" ]; then
@@ -490,6 +566,8 @@ jobs:
           Operators and cost|${{ needs.op.result }}
           Brand and GCA rows|${{ needs.brand.result }}
           Workforce|${{ needs.wf.result }}
+          Quality|${{ needs.qa.result }}
+          Outbound sales|${{ needs.ob.result }}
           His rules|${{ needs.rules.result }}
           ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
