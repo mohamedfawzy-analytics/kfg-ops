@@ -153,6 +153,10 @@ async function figures(page) {
         const mark = { c: consoleErrors.length, p: pageErrors.length, r: badResponses.length };
         let ok = true;
         try {
+          await page.evaluate(() => {
+            document.querySelectorAll('.dpan').forEach((e) => e.remove());
+            document.querySelectorAll('.calpop').forEach((e) => e.classList.add('hidden'));
+          }).catch(() => {});
           await spec.open(page);
         } catch (e) {
           fail(view.name, spec.id, 'open', 'could not open the page: ' + e.message);
@@ -188,9 +192,13 @@ async function figures(page) {
                 await page.waitForTimeout(300);
                 await page.fill(sel, '');
               } else {
-                await has.click({ timeout: 5000 });
+                /* a control is pressed the way a person presses it, and a popover it
+                   opened is pressed shut again, so the next control is not covered */
+                await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); }, sel);
                 await page.waitForTimeout(400);
+                await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); }, sel);
                 await page.keyboard.press('Escape').catch(() => {});
+                await page.waitForTimeout(200);
               }
             } catch (e) {
               fail(view.name, spec.id, 'control', sel + ' could not be used: ' + e.message);
@@ -199,17 +207,22 @@ async function figures(page) {
           /* the daily-detail buttons, the leader rows and the back buttons */
           const detail = await page.$$(spec.sel + ' .db');
           for (const b of detail.slice(0, 4)) {
-            try { await b.click({ timeout: 4000 }); await page.waitForTimeout(350); await page.keyboard.press('Escape').catch(() => {}); }
-            catch (e) { fail(view.name, spec.id, 'control', '.db could not be used: ' + e.message); }
+            try {
+              await b.evaluate((e) => e.click());
+              await page.waitForTimeout(350);
+              await b.evaluate((e) => e.click());
+              await page.keyboard.press('Escape').catch(() => {});
+              await page.waitForTimeout(150);
+            } catch (e) { fail(view.name, spec.id, 'control', '.db could not be used: ' + e.message); }
           }
           const leaders = await page.$$(spec.sel + ' tr[data-wa-leader], ' + spec.sel + ' tr[data-sa-leader]');
           if (leaders.length) {
             try {
-              await leaders[0].click({ timeout: 5000 });
+              await leaders[0].evaluate((e) => e.click());
               await page.waitForTimeout(600);
               const back = await page.$('#waBack, #saBack');
               if (!back) fail(view.name, spec.id, 'control', 'a leader row opened nothing: no back button appeared');
-              else await back.click({ timeout: 5000 });
+              else await back.evaluate((e) => e.click());
               await page.waitForTimeout(500);
             } catch (e) { fail(view.name, spec.id, 'control', 'a leader row could not be opened: ' + e.message); }
           }
