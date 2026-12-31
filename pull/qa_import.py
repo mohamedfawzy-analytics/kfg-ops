@@ -246,11 +246,17 @@ def read():
             if not agn:                       # a blank row: not an evaluation
                 drops['no agent id'] += 1
                 if side == 'team':
-                    _t = ''
-                    if i_ti is not None and s + i_ti < len(r):
-                        _t = str(r[s + i_ti] or '').strip()
+                    def _c(i):
+                        return str(r[s + i] or '').strip() if i is not None and s + i < len(r) else ''
+                    _t = _c(i_ti)
                     if _t:
                         drops['no agent id, Title=%r' % _t] += 1
+                    # What those rows carry, so a pivot that hides a repeated Agent ID
+                    # (and with it the Title) cannot hide the row itself.
+                    drops['no agent id row: queue=%r lang=%r title=%r type=%r bc=%r ec=%r nc=%r'
+                          % (_c(i_q) or '(blank)', _c(i_lg) or '(blank)', _t or '(blank)',
+                             _c(i_tt) or '(blank)', _c(i_bc) or '(blank)', _c(i_ec) or '(blank)',
+                             _c(i_nc) or '(blank)')] += 1
                 continue
             d = dayof(r[s + i_dt])
             if d is None:                     # no call date: not an evaluation
