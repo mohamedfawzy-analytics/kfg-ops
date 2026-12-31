@@ -63,11 +63,24 @@ def isdate(v):
     return isinstance(v, (datetime.datetime, datetime.date))
 
 
+SWAPPED = [0]
+
+
 def dayof(v):
     """A call date as the sheet stores it: a real date, or the text dd/mm/yyyy
-    the team's table carries for most of its rows."""
+    the team's table carries for most of its rows.
+
+    Some of the team's dates were typed as dd/mm and Excel stored them as mm/dd,
+    so 01/12/2026 arrived as 12 January. A December report has no January in it:
+    a real date whose day is 12 and whose month is not 12 is that same day in
+    December, and it is put back there. The count is printed, never hidden.
+    """
     if isinstance(v, datetime.datetime):
-        return v.date()
+        d = v.date()
+        if d.day == 12 and d.month != 12 and d.year == 2026:
+            SWAPPED[0] += 1
+            return datetime.date(d.year, 12, d.month)
+        return d
     if isinstance(v, datetime.date):
         return v
     s = str(v or '').strip()
@@ -221,6 +234,9 @@ def main():
         print('quality table %r -> %s / %s (%d columns)' % (label, side, fixed or 'from its Queue column', width))
     dates = sorted({k[0] for k in per})
     D1, D2 = dates[0], dates[-1]
+    if SWAPPED[0]:
+        print('quality: %d call dates were stored day/month swapped and are read as their '
+              'December day' % SWAPPED[0])
     print('quality rows %d, days %s..%s, queues %s'
           % (len(per), D1, D2, ', '.join(sorted({k[2] for k in per}))))
 

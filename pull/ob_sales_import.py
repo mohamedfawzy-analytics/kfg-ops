@@ -49,6 +49,23 @@ def num(v):
         return 0.0
 
 
+def order_id(v):
+    """One order, one id: the tabs carry the same number as a number in one row
+    and as text in another, and '88299326' and '88299326.0' are the same order."""
+    if v is None:
+        return ''
+    if isinstance(v, bool):
+        return ''
+    if isinstance(v, float) and v == int(v):
+        return str(int(v))
+    if isinstance(v, int):
+        return str(v)
+    s = str(v).strip()
+    if s.endswith('.0') and s[:-2].isdigit():
+        return s[:-2]
+    return s
+
+
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
     # order id -> (day, brand, highest amount seen for that order)
@@ -72,7 +89,7 @@ def main():
                     continue
             except (TypeError, ValueError):
                 continue
-            oid = str(r[i_ord]).strip() if r[i_ord] is not None else ''
+            oid = order_id(r[i_ord])
             d = dayof(r[i_day])
             if not oid or d is None:
                 continue
