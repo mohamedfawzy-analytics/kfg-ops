@@ -21,11 +21,17 @@ XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
 def _stop(t, e, tb):
     """A failure here is public in the log, so it says what kind of failure it was
     and nothing about the sheet: the class, and the database's own state code."""
-    code = ''
+    code, msg = '', ''
     for a in (getattr(e, 'args', None) or ()):
-        if isinstance(a, str) and len(a) == 5 and a.isdigit():
+        if isinstance(a, dict):
+            code = str(a.get('C') or '')
+            # the database's own words, with every digit taken out: a column or a
+            # table name is a diagnosis, a login id or a figure is his data
+            msg = ''.join(ch for ch in str(a.get('M') or '') if not ch.isdigit())[:90]
+        elif isinstance(a, str) and len(a) == 5 and a.isdigit():
             code = a
-    print('roster: stopped with %s%s' % (t.__name__, (' sqlstate ' + code) if code else ''))
+    print('roster: stopped with %s%s%s' % (t.__name__, (' sqlstate ' + code) if code else '',
+                                           (' ' + msg) if msg else ''))
 sys.excepthook = _stop
 
 PREFIXES = ('TL-', 'QA-', 'TR-', 'AM-')
