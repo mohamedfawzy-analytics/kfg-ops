@@ -73,6 +73,16 @@ jobs:
           echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
           exit 1
 
+      # He named a tab, "KPIS TL", and asked whether the team-leader level should read
+      # from it. This reads that tab inside the run - the workbook is never kept - and
+      # leaves what it found in the private diagnostics, not in any table the page reads.
+      - name: Look at the team-leader tab he named
+        if: always()
+        continue-on-error: true
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: python pull/inspect_tab.py
+
       # Nothing to import costs nothing: when Drive holds the same file the last
       # finished run imported and the tables still belong to that run, every
       # importer below is skipped and the page never sees a pull at all. Only a
