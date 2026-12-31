@@ -178,6 +178,10 @@ def main():
             print('the %s tab does not carry %s: nothing read from it' % (tab, ', '.join(need)))
             continue
         i_type, i_amt, i_ord, i_day, i_src, i_st = (hdr.index(k) for k in need)
+        # The same order export carries the agent who took the order, so outbound
+        # sales can be read per person as well as per brand. A tab without the
+        # column still counts the brand total; only the per-person view is empty.
+        i_ag = hdr.index('agent') if 'agent' in hdr else None
         kept = 0
         dropped_src = dropped_force = dropped_small = 0
         for r in rows[1:]:
@@ -213,7 +217,12 @@ def main():
                 continue
             # His pivot counts rows: the two PH order numbers the tab carries twice
             # are counted twice there, and 1,826 is his figure only when they are.
-            orders.append((d, code, amt))
+            login = ''
+            if i_ag is not None:
+                ag = r[i_ag]
+                login = (str(int(ag)) if isinstance(ag, (int, float)) and float(ag).is_integer()
+                         else str(ag or '').strip())
+            orders.append((d, code, amt, login))
             kept += 1
         per_tab[tab] = kept
         print('%s: %d rows kept (COMP_TYPEID %d, Call Center (Default), not force closed, at or '
@@ -226,10 +235,15 @@ def main():
         return 0
 
     per = collections.defaultdict(lambda: [0, 0.0])
-    for (d, code, amt) in orders:
+    per_agent = collections.defaultdict(lambda: [0, 0.0])
+    for (d, code, amt, login) in orders:
         cell = per[(d, code)]
         cell[0] += 1
         cell[1] += amt
+        if login:
+            a = per_agent[(d, code, login)]
+            a[0] += 1
+            a[1] += amt
     D1 = min(d for (d, c) in per)
     D2 = max(d for (d, c) in per)
     total_orders = sum(v[0] for v in per.values())
@@ -250,15 +264,23 @@ def main():
             return repr(v)
         return "'" + str(v).replace("'", "''") + "'"
 
-    rows = [(str(d), code, v[0], round(v[1], 3)) for (d, code), v in sorted(per.items())]
+    # Two grains in one table, told apart by `extra`: the brand-day row (extra null)
+    # is the account's own figure and the only row the totals read; a row carrying
+    # an agent is that person's share of the same orders, so the per-person view and
+    # the account row can never come from two different computations.
+    rows = [(str(d), code, v[0], round(v[1], 3), 'null') for (d, code), v in sorted(per.items())]
+    rows += [(str(d), code, v[0], round(v[1], 3), lit(json.dumps({'agent': login})))
+             for (d, code, login), v in sorted(per_agent.items())]
     for i in range(0, len(rows), CHUNK):
-        vals = ','.join('(' + ','.join(lit(x) for x in r) + ')' for r in rows[i:i + CHUNK])
-        con.run("""insert into public.daily_ob_sales (metric_date, brand, orders, amount)
+        vals = ','.join('(' + ','.join(lit(x) for x in r[:4]) + ',' + r[4] + ')' for r in rows[i:i + CHUNK])
+        con.run("""insert into public.daily_ob_sales (metric_date, brand, orders, amount, extra)
                    values """ + vals)
-    print('outbound table: %d brand-days written' % len(rows))
+    print('outbound table: %d brand-days and %d agent-days written'
+          % (len(per), len(per_agent)))
     r = con.run("""select coalesce(sum(orders),0), coalesce(sum(amount),0)
                      from public.daily_ob_sales
-                    where metric_date between cast(:a as date) and cast(:b as date)""",
+                    where extra is null
+                      and metric_date between cast(:a as date) and cast(:b as date)""",
                 a=str(D1), b=str(D2))[0]
     print('outbound on the page: %s orders, %s KWD' % (r[0], r[1]))
     if int(r[0]) != total_orders or abs(float(r[1]) - total_amount) > 0.01:

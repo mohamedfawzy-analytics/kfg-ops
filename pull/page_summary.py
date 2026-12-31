@@ -389,7 +389,7 @@ ob = [
     for r in rows("""
         select metric_date::text, brand, coalesce(sum(orders),0)::bigint,
                coalesce(sum(amount),0)::numeric
-          from public.daily_ob_sales where """ + W + """
+          from public.daily_ob_sales where extra is null and """ + W + """
          group by 1, 2 order by 1, 2""", **K)]
 
 payload = {

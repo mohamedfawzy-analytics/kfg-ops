@@ -28,6 +28,10 @@
 #gca .n,#agca .n,#tlgca .n{color:var(--ink2)}
 .tbl td{color:var(--kval-ink)}
 .tbl th{color:var(--ink3)}
+.tbl tr.leaderRow{background:var(--track);font-weight:600;cursor:pointer}
+#liveStamp{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+@media (max-width:560px){#liveStamp{flex:1 1 100%;margin-left:0;white-space:normal}}
+[data-theme="dark"] .tbl tr.leaderRow{background:#1A212B}
 /* the level tables set no horizontal padding, so a right-aligned AHT cell and
    the GCA chips beside it touch: the two headers read as "AHTGCA BY BRAND".
    The chips column gets its own left gap, header and rows together. */
@@ -637,7 +641,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
             <div id="gca"><div class="gplot"><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#1f6b45">—</span><i style="height:0px;background:#3f8f5b"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#1f6b45">—</span><i style="height:0px;background:#3f8f5b"></i></div></div><div class="gaxis"><span data-b="PH">PH</span><span data-b="BK">BK</span><span data-b="KB&FF">KB &amp; FF</span><span data-b="TB">TB</span><span data-b="SW">SW</span><span data-b="APB">APB &amp; IHOP</span></div><div class="gsrc">Source: KFG-Raw Data-Dec 26.xlsx · brand tabs (AOV vs GCA Target)</div></div></section>
           <section class="card" style="margin:0">
             <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>AHT by brand</h3><button class="db" type="button" data-c="aht">Daily detail</button><span class="hint" data-span="abrand" id="ahtBrandHint" data-tgt="aht"></span></div>
-            <div id="ahtBrand"><div class="brow" data-b="PH"><span class="bname">PH &amp; WS</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="BK"><span class="bname">BK</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="KB&FF"><span class="bname">KB &amp; FF</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="TB"><span class="bname">TB</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="SW"><span class="bname">SW</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="APB"><span class="bname">APB &amp; IHOP</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="SB"><span class="bname">SB</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="CDM"><span class="bname">CDM</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div></div>
+            <div id="ahtBrand"><div class="brow" data-b="PH"><span class="bname">PH &amp; WS</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="BK"><span class="bname">BK</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="KB&FF"><span class="bname">KB &amp; FF</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="TB"><span class="bname">TB</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="SW"><span class="bname">SW</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="APB"><span class="bname">APB &amp; IHOP</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="CDM"><span class="bname">CDM</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div></div>
           </section>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:13px;align-items:start">
@@ -2248,7 +2252,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       if(!b || !b.parentNode) return;
       stampEl = document.createElement('span');
       stampEl.id = 'liveStamp';
-      stampEl.style.cssText = 'font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#a99c88;margin-left:6px;white-space:nowrap';
+      stampEl.style.cssText = 'font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#a99c88;margin-left:6px';
       b.parentNode.insertBefore(stampEl, b.nextSibling);
     }
     stampEl.textContent = text;
@@ -4645,10 +4649,22 @@ document.addEventListener('click', function(e){
     else if(window.KFG_REREAD){ window.KFG_REREAD().then(function(){ label(); }); }
     else { label(); }
   }
+  /* The picker is 250px wide and the All days button can sit anywhere, so its
+     position is worked out from the button each time it opens: it hangs under the
+     button and is pushed back inside the window, never off the left edge where the
+     first days could not be clicked. */
+  function place(){
+    pop.style.left = 'auto'; pop.style.right = 'auto';
+    var r = btn.getBoundingClientRect(), w = pop.offsetWidth || 250;
+    var left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - w - 8));
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.right = 'auto';
+  }
   btn.onclick = function(e){
     e.preventDefault(); e.stopPropagation();
     pop.classList.toggle('hidden');
     render();
+    if(!pop.classList.contains('hidden')) place();
   };
   document.addEventListener('click', function(e){
     if(pop.classList.contains('hidden')) return;
@@ -5088,11 +5104,38 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     if(page.ask) return;
     if(body) body.innerHTML = '<tr><td class="none">Reading the table\u2026</td></tr>';
     page.ask = roster().then(function(){
-      return apiAll(key === 'wa' ? 'daily_whatsapp_metrics' : 'daily_agent_brand_metrics',
-        key === 'wa'
-          ? '?select=id,agent_id,metric_date,assigned,answered,abandoned,first_response_sec_total,agent_respond_sec_total' + periodQ() + '&order=id.asc'
-          : '?select=id,agent_id,metric_date,brand,orders,sales' + periodQ() + '&order=id.asc');
-    }).then(function(rows){ page.rows = rows || []; page.ask = null; render(key); });
+      if(key === 'sa'){
+        /* Sales is outbound sales, the same rows the OB Sales card on the Project
+           page is drawn from: the five OB tabs, his COMP_TYPEID, Call Center
+           (Default) and his status whitelist. The brand-day row carries no agent
+           and is the account's own figure; a row carrying an agent is that
+           person's share of the same orders. Two grains, one computation, so the
+           account row here and the OB card can never disagree. */
+        return apiAll('daily_ob_sales',
+          '?select=id,metric_date,brand,orders,amount,extra' + periodQ() + '&order=id.asc');
+      }
+      return apiAll('daily_whatsapp_metrics',
+        '?select=id,agent_id,metric_date,assigned,answered,abandoned,first_response_sec_total,agent_respond_sec_total' + periodQ() + '&order=id.asc');
+    }).then(function(rows){
+      if(key === 'sa'){
+        var byLogin = {};
+        (AG || []).forEach(function(a){ if(a.login_id) byLogin[String(a.login_id).trim()] = a.id; });
+        var mine = [], account = [];
+        (rows || []).forEach(function(r){
+          if(r.extra && r.extra.agent !== undefined){
+            var id = byLogin[String(r.extra.agent).trim()];
+            if(id) mine.push({agent_id: id, metric_date: r.metric_date, brand: r.brand,
+                              orders: r.orders, sales: r.amount});
+          } else {
+            account.push({metric_date: r.metric_date, brand: r.brand, orders: r.orders, sales: r.amount});
+          }
+        });
+        page.rows = mine; page.account = account;
+      } else {
+        page.rows = rows || [];
+      }
+      page.ask = null; render(key);
+    });
   }
 
   /* the numbers for one person, over every row he has */
@@ -5122,10 +5165,22 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     });
     return t;
   }
+  /* the account's own rows: brand-day, no agent, the same grain the OB card reads */
+  function rollOb(rows){
+    var t = {o: {}, a: {}, to: 0, ta: 0};
+    (rows || []).forEach(function(r){
+      var b = r.brand || '?';
+      t.o[b] = (t.o[b] || 0) + n0(r.orders);
+      t.a[b] = (t.a[b] || 0) + (Number(r.sales) || 0);
+      t.to += n0(r.orders); t.ta += Number(r.sales) || 0;
+    });
+    return t;
+  }
   function saBrandsFor(ids){
     var BR = brands();
     var has = {};
-    rollSa(ids).o && Object.keys(rollSa(ids).o).forEach(function(b){ if(rollSa(ids).o[b] > 0) has[b] = 1; });
+    var base = (PAGES.sa.account && PAGES.sa.account.length) ? rollOb(PAGES.sa.account) : rollSa(ids);
+    Object.keys(base.o).forEach(function(b){ if(base.o[b] > 0) has[b] = 1; });
     var out = [];
     BR.forEach(function(b){ if(has[b]){ out.push(b); delete has[b]; } });
     Object.keys(has).sort().forEach(function(b){ out.push(b); });
@@ -5197,7 +5252,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       var html = '';
       order.forEach(function(i){
         var k = ids[i];
-        html += '<tr data-' + key + '-leader="' + k + '" style="cursor:pointer;background:#f6efe2;font-weight:600"><td>'
+        html += '<tr class="leaderRow" data-' + key + '-leader="' + k + '"><td>'
           + escH(k === 'NONE' ? 'No team leader in the Master Sheet' : nameOf(k)) + '</td>'
           + (key === 'wa' ? waCells(rolls[i]) : saCells(rolls[i], brands)) + '</tr>';
       });
@@ -5227,7 +5282,8 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
          above it */
       var allIds = (key === 'wa' ? PAGES.wa.rows : PAGES.sa.rows).map(function(r){ return r.agent_id; })
         .filter(function(v, i, arr){ return arr.indexOf(v) === i; });
-      var overall = key === 'wa' ? rollWa(allIds) : rollSa(allIds);
+      var overall = key === 'wa' ? rollWa(allIds)
+        : (PAGES.sa.account && PAGES.sa.account.length ? rollOb(PAGES.sa.account) : rollSa(allIds));
       html += '<tr style="font-weight:600;border-top:2px solid #ded3bd"><td>All agents \u00b7 whole account</td>';
       html += key === 'wa' ? waCells(overall) : saCells(overall, brands);
       html += '</tr>';
