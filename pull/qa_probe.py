@@ -1,4 +1,4 @@
-"""Read-only probe of the workbook's QA and OB tabs.
+"""Read-only probe of the workbook's Quality and OB tabs.
 
 It answers one question: what exactly do those tabs carry, so the QA and OB
 importers can be written against the real columns instead of a guess. It writes
@@ -22,14 +22,6 @@ def say(*a):
     out.append(' '.join(str(x) for x in a))
 
 
-wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
-say('sheets:', ' | '.join(wb.sheetnames))
-
-
-def cells(v, n=40):
-    return [(str(x)[:48] if x is not None else None) for x in list(v)[:n]]
-
-
 def isdate(v):
     return isinstance(v, (datetime.datetime, datetime.date))
 
@@ -38,35 +30,80 @@ def dateof(v):
     return v.date() if isinstance(v, datetime.datetime) else v
 
 
+def show(v):
+    if v is None:
+        return None
+    s = str(v)
+    return s[:44]
+
+
+def cells(row, n=30):
+    return [show(x) for x in list(row)[:n]]
+
+
+wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
+say('sheets (%d):' % len(wb.sheetnames), ' | '.join(wb.sheetnames))
+
+
+def blocks(rows):
+    """Header rows inside one sheet: a row of mostly text whose next row is
+    mostly filled. A sheet that stacks several tables is read as several tables."""
+    found = []
+    for i in range(len(rows) - 1):
+        r, nxt = rows[i], rows[i + 1]
+        vals = [v for v in r if v is not None]
+        if len(vals) < 4:
+            continue
+        texts = [v for v in vals if isinstance(v, str) and len(str(v).strip()) > 1]
+        if len(texts) < max(3, len(vals) // 2):
+            continue
+        nxt_filled = [v for v in nxt if v is not None]
+        if len(nxt_filled) < max(3, len(vals) // 2):
+            continue
+        if len(nxt_filled) < 3:
+            continue
+        found.append(i)
+    return found
+
+
 for name in wb.sheetnames:
     up = name.upper()
-    if not (up.startswith('QA') or 'QUALITY' in up or up in ('TARGETS', 'TARGET')):
+    if not (up.startswith('QA') or 'QUALITY' in up):
         continue
-    ws = wb[name]
-    rows = list(ws.iter_rows(values_only=True))
+    rows = list(wb[name].iter_rows(values_only=True))
     say('')
-    say('=== %s === rows %d cols %d' % (name, len(rows), len(rows[0]) if rows else 0))
-    for i, r in enumerate(rows[:3]):
+    say('=== %s === rows %d cols %d' % (name, len(rows), max((len(r) for r in rows), default=0)))
+    for i, r in enumerate(rows[:2]):
         say('  row%d:' % (i + 1), cells(r))
-    body = rows[1:]
-    # per column: filled count, type mix, small value sets, date range
-    width = max((len(r) for r in rows), default=0)
-    for c in range(width):
-        vals = [r[c] for r in body if c < len(r) and r[c] is not None]
-        if not vals:
-            continue
-        kinds = collections.Counter(type(v).__name__ for v in vals)
-        line = '  col %d: n=%d %s' % (c + 1, len(vals), dict(kinds))
-        dates = [dateof(v) for v in vals if isdate(v)]
-        if dates:
-            line += ' dates %s..%s' % (min(dates), max(dates))
-        nums = [float(v) for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
-        if nums and not dates:
-            line += ' num min %.4f max %.4f' % (min(nums), max(nums))
-        uniq = collections.Counter(str(v).strip() for v in vals)
-        if len(uniq) <= 12:
-            line += ' values %s' % dict(uniq.most_common(12))
-        say(line)
+    heads = blocks(rows)
+    say('  header-row candidates (1-based):', [h + 1 for h in heads])
+    for h in heads:
+        say('  --- header at row %d: %s' % (h + 1, cells(rows[h])))
+        for k in (1, 2):
+            if h + k < len(rows):
+                say('      data row %d: %s' % (h + k + 1, cells(rows[h + k])))
+        # column profile of the block, up to the next header
+        stop = next((x for x in heads if x > h), len(rows))
+        body = rows[h + 1:stop]
+        width = max((len(r) for r in rows[h:stop]), default=0)
+        for c in range(width):
+            vals = [r[c] for r in body if c < len(r) and r[c] is not None]
+            if not vals:
+                continue
+            kinds = collections.Counter(type(v).__name__ for v in vals)
+            line = '      col %d: n=%d %s' % (c + 1, len(vals), dict(kinds))
+            dates = [dateof(v) for v in vals if isdate(v)]
+            if dates:
+                line += ' dates %s..%s' % (min(dates), max(dates))
+            nums = [float(v) for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
+            if nums:
+                line += ' num %.3f..%.3f' % (min(nums), max(nums))
+            uniq = collections.Counter(str(v).strip() for v in vals)
+            if len(uniq) <= 10:
+                line += ' values %s' % dict(uniq.most_common(10))
+            elif len(uniq) <= 60:
+                line += ' distinct %d' % len(uniq)
+            say(line)
 
 # ---- OB tabs: which filter reproduces his 3,767 orders / 25,783.382 KWD --------
 OB = ['PH OB', 'BK OB', 'KB OB', 'TB OB', 'Sub OB']
@@ -84,7 +121,8 @@ for sn in OB:
     say('    header:', hdr[:40])
     if len(rows) > 1:
         say('    sample:', cells(rows[1]))
-        say('    sample2:', cells(rows[2]) if len(rows) > 2 else None)
+    if len(rows) > 2:
+        say('    sample2:', cells(rows[2]))
 
     def col(*names):
         for n in names:
@@ -101,36 +139,36 @@ for sn in OB:
     say('    cols: type=%s amount=%s order=%s date=%s src=%s status=%s'
         % (ci_type, ci_amt, ci_ord, ci_date, ci_src, ci_status))
     want = 207 if sn == 'KB OB' else 190
-    types = collections.Counter(str(r[ci_type]) for r in rows[1:] if ci_type is not None and r[ci_type] is not None)
-    say('    comp_typeid values:', dict(types.most_common(8)))
+    if ci_type is not None:
+        say('    comp_typeid values:',
+            dict(collections.Counter(str(r[ci_type]) for r in rows[1:] if r[ci_type] is not None).most_common(8)))
     if ci_src is not None:
         say('    src values:', dict(collections.Counter(str(r[ci_src]) for r in rows[1:]).most_common(6)))
     if ci_status is not None:
         say('    status values:', dict(collections.Counter(str(r[ci_status]) for r in rows[1:]).most_common(6)))
-    # candidate totals over every date, and over 1..31 Dec 2026
-    variants = {}
-    for label, keep in (
-            ('type_only', lambda r: True),
-            ('type+closed', None),
-    ):
-        pass
+    if ci_date is not None:
+        ds = [dateof(r[ci_date]) for r in rows[1:] if isdate(r[ci_date])]
+        if ds:
+            say('    dates %s..%s' % (min(ds), max(ds)))
+    if ci_type is None:
+        continue
     for label, pred in (
             ('all_rows_type', lambda r: True),
             ('exclude_force_closed', lambda r: str(r[ci_status] or '').strip().lower() != 'force closed'),
             ('closed_only', lambda r: str(r[ci_status] or '').strip().lower() == 'closed'),
-            ('call_center_only', lambda r: str(r[ci_src] or '').strip() == 'Call Center (Default)'),
             ('cc+notforce', lambda r: str(r[ci_src] or '').strip() == 'Call Center (Default)'
              and str(r[ci_status] or '').strip().lower() != 'force closed'),
     ):
         if ci_status is None and 'closed' in label:
             continue
-        if ci_src is None and 'call_center' in label or (ci_src is None and 'cc+' in label):
+        if ci_src is None and 'cc+' in label:
             continue
         ids = set()
         amt = 0.0
         nrows = 0
+        amt_sub = 0.0
         for r in rows[1:]:
-            if ci_type is None or r[ci_type] is None:
+            if r[ci_type] is None:
                 continue
             try:
                 if float(r[ci_type]) != want:
@@ -144,42 +182,13 @@ for sn in OB:
                 amt += float(r[ci_amt])
             if ci_ord is not None:
                 ids.add(str(r[ci_ord]))
-        variants[label] = (len(ids) or nrows, round(amt, 3), nrows)
-        say('    %-20s distinct_orders=%s amount=%.3f rows=%d' % ((label,) + variants[label]))
-        for k in ('orders', 'amount'):
-            pass
-    for label, v in variants.items():
-        tot[label][0] += v[0]
-        tot[label][1] += v[1]
+        variants = (len(ids) or nrows, round(amt, 3), nrows)
+        say('    %-22s distinct_orders=%s amount=%.3f rows=%d' % ((label,) + variants))
+        tot[label][0] += variants[0]
+        tot[label][1] += variants[1]
 say('')
 say('OB totals across the five tabs (orders, amount):')
 for label, v in tot.items():
-    say('  %-20s %s orders  %.3f KWD' % (label, v[0], v[1]))
+    say('  %-22s %s orders  %.3f KWD' % (label, v[0], v[1]))
 
-# ---- QA: what each candidate formula gives, by queue and source -----------------
-say('')
-say('=== QA CANDIDATES ===')
-say('(queue = whatever the queue/skill/team column carries; BC/CC/EC/NC from the metric columns)')
-
-
-def qa_sheet(name):
-    if name not in wb.sheetnames:
-        return None
-    rows = list(wb[name].iter_rows(values_only=True))
-    return rows
-
-
-for name in wb.sheetnames:
-    if not name.upper().startswith('QA'):
-        continue
-    rows = qa_sheet(name)
-    if not rows:
-        continue
-    hdr = [str(x).strip() for x in rows[0]]
-    low = [h.lower() for h in hdr]
-    say('')
-    say('%s header: %s' % (name, hdr[:40]))
-    for token in ('bc', 'cc', 'ec', 'nc', 'euc', 'queue', 'skill', 'agent', 'login', 'date', 'team', 'language', 'lang'):
-        hits = [hdr[i] for i, h in enumerate(low) if token in h]
-        if hits:
-            say('  columns carrying %r: %s' % (token, hits))
+print('\n'.join(out))
