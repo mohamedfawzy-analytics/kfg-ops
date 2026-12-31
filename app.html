@@ -4839,7 +4839,10 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
      their own text, and its deck list carries long titles, so the row wraps and
      every label may break */
   #v-wbr *{max-width:100% !important;overflow-wrap:anywhere;min-width:0}
-  #v-wbr .wbrnav{flex-wrap:wrap;gap:4px}
+  #v-wbr .wbrgrid{display:block !important}
+  #v-wbr .wbrside{position:static !important;width:auto !important;max-width:100% !important}
+  #v-wbr .wbrnav{display:flex !important;flex-wrap:wrap !important;width:auto !important;max-width:100% !important;justify-content:flex-start !important;gap:4px}
+  #v-wbr .wbrnav button{flex:1 1 auto !important;max-width:46% !important}
   #v-wbr .wbrnav button{flex:0 1 auto;min-width:0;padding:4px 8px;font-size:11px;white-space:normal}
   #v-wbr .wbrcount{flex:1 1 100%;text-align:left;min-width:0}
   #v-wbr .wbrtitle{max-width:100%;overflow-wrap:anywhere}
