@@ -1835,6 +1835,10 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
           bn.style.display = '';
         }
       }catch(eBanner){}
+      /* A failed pull publishes nothing, so every table below still carries the
+         last verified run's stamps: the page is checked against those, exactly as
+         it is before the first release marker exists, and paints them. */
+      m = null;
     }
     if(m){
       if(m.ok !== true || !/^\d{4}-\d{2}-\d{2}$/.test(m.to || '')) throw tagged(new Error('The workbook run has no verified period.'), 'failed');
