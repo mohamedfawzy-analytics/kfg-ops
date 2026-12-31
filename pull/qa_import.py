@@ -210,13 +210,6 @@ def read():
             d = dayof(r[s + i_dt])
             if d is None:                     # no call date: not an evaluation
                 continue
-            # His word on the team side: "QA only". The QA Team figures count the
-            # evaluations whose Title is QA, not every row the table carries. The
-            # client's five tables have no Title column and are read whole.
-            if side == 'team' and i_ti is not None:
-                if str(r[s + i_ti] or '').strip().lower() != 'qa':
-                    not_qa[0] += 1
-                    continue
             q = queue_of(key, fixed,
                          r[s + i_q] if i_q is not None and s + i_q < len(r) else None,
                          r[s + i_lg] if i_lg is not None and s + i_lg < len(r) else None)
@@ -239,9 +232,6 @@ def main():
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
     blocks, attr, skipped_not_qa = meta
-    if skipped_not_qa:
-        print('quality: %d team rows left out because their Title is not QA (his scope for the '
-              'QA Team side)' % skipped_not_qa)
     for label, side, fixed, width in blocks:
         print('quality table %r -> %s / %s (%d columns)' % (label, side, fixed or 'from its Queue column', width))
     dates = sorted({k[0] for k in per})
