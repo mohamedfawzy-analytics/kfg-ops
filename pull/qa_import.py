@@ -151,24 +151,26 @@ def queue_of(block_label, fixed, queue_cell, lang_cell, side=None):
         return fixed
     q = str(queue_cell or '').strip()
     lng = str(lang_cell or '').strip().lower()
-    low = q.lower()
-    if 'whatsapp' in low:
-        return 'WhatsApp'
-    if 'survey' in low:
-        return 'Survey'
-    if 'cdm' in low:
-        return 'CDM'
-    if 'sales' in low:
-        return 'OB Sales'
-    if 'complaint' in low:
-        # His inbound is the Arabic language, queues Inbound and Complaint: on the
-        # team side a Complaint row is part of the IB AR queue, and it carries that
+    # His DAX matches these queue values exactly, never by a part of the name:
+    # KFG IB, KFG-Complaint, KFG-CDM, KFG-OB Sales, KFG-OB Survey, KFG-WhatsApp.
+    # A value it does not name is not in the measure, so it is not counted here
+    # either. KFG IB splits by language into the Arabic and English inbound.
+    low = ' '.join(q.lower().split())
+    if low == 'kfg ib':
+        return 'IB EN' if lng.startswith('en') else 'IB AR'
+    if low == 'kfg-complaint':
+        # His inbound is the Arabic language, queues KFG IB and KFG-Complaint: on
+        # the team side a Complaint row is part of the IB AR queue and carries that
         # queue's NC attribute count. The client's tables name their own queue.
         return 'IB AR' if side == 'team' else 'Complaint'
-    if low in ('kfg-ob', 'kfg ob'):
-        return 'OB'
-    if low.startswith('kfg ib') or 'inbound' in low:
-        return 'IB EN' if lng.startswith('en') else 'IB AR'
+    if low == 'kfg-cdm':
+        return 'CDM'
+    if low == 'kfg-ob sales':
+        return 'OB Sales'
+    if low == 'kfg-ob survey':
+        return 'Survey'
+    if low == 'kfg-whatsapp':
+        return 'WhatsApp'
     return None
 
 
@@ -243,9 +245,9 @@ def read():
                 xk = (label or 'unnamed', xrq, xlg, xti, xtt)
                 xd = xtab[xk]
                 xd['calls'] += 1
-                xd['bc'] += 1 if num(r[s + i_bc] if i_bc is not None else 0) > 0 else 0
-                xd['cc'] += 1 if num(r[s + i_cc] if i_cc is not None else 0) > 0 else 0
-                xd['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
+                xd['bc'] += 1 if num(r[s + i_bc] if i_bc is not None else 0) != 0 else 0
+                xd['cc'] += 1 if num(r[s + i_cc] if i_cc is not None else 0) != 0 else 0
+                xd['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) != 0 else 0
                 xd['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
             # Both of his answers, together: the team side is the QA_RA and QA_W
             # tables, and inside them only the rows whose Title is QA. The client's
@@ -260,9 +262,12 @@ def read():
             q = queue_of(key, fixed, raw_q, lang, side)
             if not q:
                 continue
-            rbc = 1 if num(r[s + i_bc] if i_bc is not None else 0) > 0 else 0
-            rcc = 1 if num(r[s + i_cc] if i_cc is not None else 0) > 0 else 0
-            rec = 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
+            # His measure tests [col] <> 0, not > 0: a negative value counts as a
+            # failure and a blank does not. The two agree on every positive count,
+            # but the comparison is his, so it is the one used.
+            rbc = 1 if num(r[s + i_bc] if i_bc is not None else 0) != 0 else 0
+            rcc = 1 if num(r[s + i_cc] if i_cc is not None else 0) != 0 else 0
+            rec = 1 if num(r[s + i_ec] if i_ec is not None else 0) != 0 else 0
             rnc = int(round(num(r[s + i_nc] if i_nc is not None else 0)))
             # Every combination the team side carries, counted before any filter, so
             # the log can show what each one would give and nothing is decided blind.
