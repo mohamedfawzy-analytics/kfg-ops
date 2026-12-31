@@ -1824,7 +1824,18 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     /* A run that has started but not finished is a wait, not a failure: the
        tables are mid-write, and no figure read now is one workbook's figures. */
     if(m && m.state === 'pending'){ var pe = tagged(new Error('The workbook pull is still running.'), 'pending'); pe.marker = m; pe.status = status; throw pe; }
-    if(m && m.state === 'failed') throw tagged(new Error('The latest workbook pull did not pass its checks.'), 'failed');
+    if(m && m.state === 'failed'){
+      /* His rule: a failed pull must never leave him a blank page. A failed pull
+         publishes nothing, so the tables below are still the last verified run's;
+         they are painted, and the banner says the last pull failed. */
+      try{
+        var bn = document.getElementById('banner'), bt = document.getElementById('bannerText');
+        if(bn && bt){
+          bt.textContent = 'The last workbook pull failed. These are the figures from the last verified pull.';
+          bn.style.display = '';
+        }
+      }catch(eBanner){}
+    }
     if(m){
       if(m.ok !== true || !/^\d{4}-\d{2}-\d{2}$/.test(m.to || '')) throw tagged(new Error('The workbook run has no verified period.'), 'failed');
       to = m.to;
