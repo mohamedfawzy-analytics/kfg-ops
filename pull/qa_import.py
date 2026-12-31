@@ -210,6 +210,13 @@ def read():
             d = dayof(r[s + i_dt])
             if d is None:                     # no call date: not an evaluation
                 continue
+            # Both of his answers, together: the team side is the QA_RA and QA_W
+            # tables, and inside them only the rows whose Title is QA. The client's
+            # five tables have no Title column and are read whole.
+            if side == 'team' and i_ti is not None:
+                if str(r[s + i_ti] or '').strip().lower() != 'qa':
+                    not_qa[0] += 1
+                    continue
             q = queue_of(key, fixed,
                          r[s + i_q] if i_q is not None and s + i_q < len(r) else None,
                          r[s + i_lg] if i_lg is not None and s + i_lg < len(r) else None)
