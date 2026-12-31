@@ -27,6 +27,9 @@ import gate
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
 TABS = [('PH', 'PH OB', 190), ('BK', 'BK OB', 190), ('KB', 'KB OB', 207),
         ('TB', 'TB OB', 190), ('SW', 'Sub OB', 190)]
+# His minimum order value per brand: an order below it is not one of his outbound
+# sales. The number itself counts, so the test is at or above.
+MIN_SUBTOTAL = {'PH': 6.5, 'BK': 4.5, 'SW': 4.0, 'TB': 3.5, 'KB': 3.0}
 
 
 def dayof(v):
@@ -88,7 +91,7 @@ def main():
             continue
         i_type, i_amt, i_ord, i_day, i_src, i_st = (hdr.index(k) for k in need)
         kept = 0
-        dropped_src = dropped_force = 0
+        dropped_src = dropped_force = dropped_small = 0
         for r in rows[1:]:
             try:
                 if int(float(r[i_type])) != want:
@@ -108,14 +111,18 @@ def main():
             if not oid or d is None:
                 continue
             amt = num(r[i_amt])
+            if amt < MIN_SUBTOTAL.get(code, 0):
+                dropped_small += 1
+                continue
             prev = orders.get(oid)
             if prev is None or amt > prev[2]:
                 orders[oid] = (d, code, amt)
             kept += 1
         per_tab[tab] = kept
-        print('%s: %d rows carry COMP_TYPEID %d from Call Center (Default) and are not force '
-              'closed; %d left out for another source, %d for Force Closed'
-              % (tab, kept, want, dropped_src, dropped_force))
+        print('%s: %d rows kept (COMP_TYPEID %d, Call Center (Default), not force closed, at or '
+              'above the %s minimum); left out: %d other source, %d Force Closed, %d below the '
+              'minimum' % (tab, kept, want, MIN_SUBTOTAL.get(code), dropped_src, dropped_force,
+                           dropped_small))
     wb.close()
     if not orders:
         print('no outbound orders in the workbook: nothing to import')

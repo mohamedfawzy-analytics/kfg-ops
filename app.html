@@ -4580,10 +4580,13 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     return (s && s.size) ? s : null;
   }
   function keep(r, days){ return !days || days.has(String(r.d).slice(0, 10)); }
+  var KEY = {bc: 'b', cc: 'x', ec: 'e', nc: 'n'};
   function pct(a, which){
     if(!a.c) return null;
     if(which === 'nc') return a.D ? 100 * (1 - a.n / a.D) : null;
-    return 100 * (1 - a[which] / a.c);
+    var k = KEY[which];
+    if(!k || a[k] === undefined) return null;
+    return 100 * (1 - a[k] / a.c);
   }
   function agg(rows, src, queue, days){
     var a = {c:0, b:0, x:0, e:0, n:0, D:0};
