@@ -43,6 +43,12 @@ TARGET_KEYS = {'IB AR': 'QA NC Attribute IB', 'IB EN': 'QA NC Attribute IB',
 # The six queues his page shows, in his order.
 QUEUES = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp']
 
+# His Target Type per queue, for the team side. WhatsApp counts the Program Level
+# evaluations; OB Sales, Survey and CDM count the Agent Level ones. IB AR he has
+# not named, so every Target Type its rows carry is counted and the log names them.
+TARGET_TYPE = {'WhatsApp': 'manual program level', 'OB Sales': 'manual agent level',
+               'Survey': 'manual agent level', 'CDM': 'manual agent level'}
+
 # What each stacked table is. The label is the one cell above its header row.
 BLOCKS = {
     'all except whataspp raya': ('team', None),
@@ -178,6 +184,8 @@ def read():
     per = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
     not_qa = [0]
     no_english = [0]
+    other_type = [0]
+    ib_types = {}
     seen_blocks = []
     for n, s in enumerate(starts):
         e = starts[n + 1] if n + 1 < len(starts) else len(rows[1])
@@ -195,6 +203,7 @@ def read():
         i_lg = idx(hdr, 'language', 'kfg language', 'language master sheet')
         i_bc, i_cc, i_ec, i_nc = idx(hdr, 'bc'), idx(hdr, 'cc'), idx(hdr, 'ec'), idx(hdr, 'nc')
         i_ti = idx(hdr, 'title')
+        i_tt = idx(hdr, 'targettype', 'target type')
         seen_blocks.append((label or 'unnamed', side, fixed, len(hdr)))
         if side is None or i_ag is None or i_dt is None:
             continue
@@ -229,6 +238,12 @@ def read():
             if side == 'team' and q == 'IB EN':
                 no_english[0] += 1
                 continue
+            if side == 'team' and q in TARGET_TYPE and i_tt is not None:
+                if str(r[s + i_tt] or '').strip().lower() != TARGET_TYPE[q]:
+                    other_type[0] += 1
+                    continue
+            if side == 'team' and q not in TARGET_TYPE and i_tt is not None:
+                ib_types[str(r[s + i_tt] or '').strip()] = ib_types.get(str(r[s + i_tt] or '').strip(), 0) + 1
             login = str(int(agn)) if agn == int(agn) else str(agn)
             c = per[(d, side, q, login)]
             c['calls'] += 1
@@ -237,7 +252,7 @@ def read():
             c['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
             c['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
             c['den'] += attr.get(q, 1)
-    return per, (seen_blocks, attr, not_qa[0], no_english[0])
+    return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], ib_types)
 
 
 def main():
@@ -245,7 +260,13 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa, skipped_english = meta
+    blocks, attr, skipped_not_qa, skipped_english, skipped_type, ib_types = meta
+    if skipped_type:
+        print('quality: %d team rows left out because their Target Type is not the one he named '
+              'for that queue' % skipped_type)
+    if ib_types:
+        print('quality: IB AR carries these Target Type values and every one is counted:',
+              ', '.join('%s %d' % (k or '(blank)', v) for k, v in sorted(ib_types.items(), key=lambda x: -x[1])))
     if skipped_english:
         print('quality: %d team rows are IB EN and are left out of the team figures, as he said'
               % skipped_english)
