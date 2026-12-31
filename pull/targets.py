@@ -57,17 +57,15 @@ def read(wb):
     rows = wb[names[0]].iter_rows()
     headers = [norm(c.value) for c in next(rows, [])]
     if headers.count('metric') != 1 or headers.count('target') != 1:
-        print('Target tab could not be read: row 1 needs one Metric and one Target header; using approved defaults.')
-        out = dict(DEFAULT_TARGETS)
-        return out
+        raise ValueError('Target header on row 1 needs one Metric and one Target column.')
     mi, ti = headers.index('metric'), headers.index('target')
     aliases = {label: key for key, spellings in METRICS.items() for label in spellings}
     out = {}
     seen = set()
-    skipped = []
     for i, row in enumerate(rows, 2):
         label_cell, value_cell = row[mi], row[ti]
         label = str(label_cell.value or '').strip()
+        label_cell, value_cell = row[mi], row[ti]
 
 These are status thresholds only. The date-and-brand AOV inputs remain in GCA
 Target, and the separate WBR workbook keeps owning its presentation targets.
@@ -126,7 +124,7 @@ def read(wb):
     rows = wb[names[0]].iter_rows()
     headers = [norm(c.value) for c in next(rows, [])]
     if headers.count('metric') != 1 or headers.count('target') != 1:
-        raise ValueError('Target tab needs one Metric and one Target header on row 1.')
+        raise ValueError('Target header on row 1 needs one Metric and one Target column.')
     mi, ti = headers.index('metric'), headers.index('target')
     aliases = {label: key for key, spellings in METRICS.items() for label in spellings}
     out = {}
