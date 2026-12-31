@@ -4678,6 +4678,10 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       cards.innerHTML = html;
       var rows = '';
       for(var q = 0; q < Q6.length; q++){
+        // His call, 31 December: the KFG CLIENT table does not show an English
+        // inbound row. The QA TEAM table keeps its own, and no figure changes:
+        // this drops a row from the client table only.
+        if(cfg[2] === 'kfg' && Q6[q] === 'IB EN') continue;
         var a = agg(qa, cfg[2], Q6[q], days);
         if(!a.c){ rows += '<tr><td>' + Q6[q] + '</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td></tr>'; continue; }
         rows += '<tr><td>' + Q6[q] + '</td>';
