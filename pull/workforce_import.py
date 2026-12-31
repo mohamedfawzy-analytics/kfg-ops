@@ -21,6 +21,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import openpyxl
+import tabname
+
+tabname.install()
+
 import gate
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
@@ -42,7 +46,7 @@ def num(v):
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
     D1, D2 = gate.window(wb)
-    if 'Addh' not in wb.sheetnames:
+    if not tabname.has(wb, 'Addh'):
         print('no Addh sheet in the workbook: nothing to import')
         return
     rows = list(wb['Addh'].iter_rows(values_only=True))

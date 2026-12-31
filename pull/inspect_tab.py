@@ -13,6 +13,10 @@ import os
 import sys
 
 import openpyxl
+import tabname
+
+tabname.install()
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
@@ -54,7 +58,7 @@ def main():
     out = {'wanted': WANT, 'sheets': list(wb.sheetnames), 'tabs': []}
     for want in [w.strip() for w in WANT.split(',') if w.strip()]:
         out['tabs'].append(look(wb, want))
-    if 'Master Sheet' in wb.sheetnames:
+    if tabname.has(wb, 'Master Sheet'):
         for r in wb['Master Sheet'].iter_rows(max_row=1, values_only=True):
             out['master_header'] = [None if v is None else str(v) for v in r]
             break

@@ -1,3 +1,6 @@
+import tabname
+
+tabname.install()
 """Dashboard thresholds from the optional Metric | Target tab.
 
 These are status thresholds only. The date-and-brand AOV inputs remain in GCA

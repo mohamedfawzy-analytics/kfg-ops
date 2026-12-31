@@ -30,9 +30,14 @@ import re
 import sys
 
 import openpyxl
+import tabname
+
+tabname.install()
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
+import rules
 
 # Keep the fixed comparison window, but never ship the owner's figures in source.
 REF_WINDOW = (datetime.date(2026, 12, 1), datetime.date(2026, 12, 19))
@@ -87,7 +92,7 @@ def secs(v):
 
 
 def rows_of(wb, sheet):
-    if sheet not in wb.sheetnames:
+    if not tabname.has(wb, sheet):
         return None
     return list(wb[sheet].iter_rows(values_only=True))
 
@@ -769,6 +774,41 @@ def check_per_agent_orders(ctx):
     if bad:
         r.fail('; '.join(bad[:6]) + ('' if len(bad) <= 6 else ' (+%d more)' % (len(bad) - 6)))
     r.note('%d brand-days compared' % len(agent))
+
+
+@rule('A tab name with a stray space on the end still finds its tab')
+def check_tab_names(ctx):
+    """His tabs are typed by hand, so one can carry a space on the end. The sheet
+    he calls "Kababji & FleyFley" is stored as "Kababji & FleyFley ", and a lookup
+    on the exact text used to stop a whole run over that one character."""
+    r = ctx['rule']
+    import openpyxl
+    probe = openpyxl.Workbook()
+    probe.active.title = 'Kababji & FleyFley '
+    probe.create_sheet('Perf ')
+    for want in ('Kababji & FleyFley', ' Kababji & FleyFley  ', 'kababji & fleyfley'):
+        got = tabname.sheet(probe, want)
+        if got != 'Kababji & FleyFley ':
+            r.fail('%r did not find the tab stored as %r' % (want, 'Kababji & FleyFley '))
+    if tabname.sheet(probe, 'Nope') is not None:
+        r.fail('a tab that is not in the workbook was reported as there')
+    try:
+        ws = probe['Perf']
+    except KeyError:
+        r.fail('wb["Perf"] missed the tab stored as "Perf "')
+    else:
+        if ws.title != 'Perf ':
+            r.fail('wb["Perf"] opened the wrong tab')
+    wb = ctx.get('wb')
+    if wb is not None:
+        rb = rules.from_workbook(wb)
+        for code, tab in rules.brand_tabs(rb).items():
+            if not tabname.has(wb, tab):
+                r.fail('the brand tab for %s (%r) is not in his workbook' % (code, tab))
+        for brand, tab, _comp in rules.ob_tabs(rb):
+            if tab and not tabname.has(wb, tab):
+                r.fail('the outbound tab for %s (%r) is not in his workbook' % (brand, tab))
+
 
 
 # ---------------------------------------------------------------------- runner

@@ -10,6 +10,10 @@ Rule (from the user, via main):
 """
 import datetime, json, collections
 import openpyxl
+import tabname
+
+tabname.install()
+
 import pg8000.native as pg
 import ahtsrc
 
@@ -103,7 +107,7 @@ def compute_book(path, d1, d2):
     SRC_OK = rulebook.source_name(RULES)
     def inr(d): return d and d1 <= d <= d2
     def rows(sheet):
-        return list(wb[sheet].iter_rows(values_only=True)) if sheet in wb.sheetnames else None
+        return list(wb[sheet].iter_rows(values_only=True)) if tabname.has(wb, sheet) else None
     book = {}; missing = []
     # per-day figures for the daily detail panels, accumulated in the same pass
     daily = {'aht': {}, 'ahtbrand': {}, 'gca': {}, 'orders': {}, 'wf': {}, 'wa': {}}
@@ -565,7 +569,7 @@ def window(wb):
     # tab carries a newer day - those newer rows are left out rather than silently
     # stretching the window past the GCA he reports.
     gca_best = None
-    gca_sheet = 'GCA Target' if 'GCA Target' in wb.sheetnames else None
+    gca_sheet = 'GCA Target' if tabname.has(wb, 'GCA Target') else None
     if gca_sheet:
         for row in wb[gca_sheet].iter_rows(values_only=True):
             v = row[0] if row else None

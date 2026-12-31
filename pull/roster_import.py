@@ -16,6 +16,10 @@ nameless person on the page is worse than a missing one.
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import openpyxl, gate, re
+import tabname
+
+tabname.install()
+
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
 def _stop(t, e, tb):
@@ -63,7 +67,7 @@ def plain(name):
     return n[m.end():].strip() if m else n
 
 wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
-if 'Master Sheet' not in wb.sheetnames:
+if not tabname.has(wb, 'Master Sheet'):
     print('the workbook has no Master Sheet, so the roster cannot be read')
     sys.exit(1)
 

@@ -1,10 +1,14 @@
 import sys, datetime, json, collections
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import openpyxl, gate
+import tabname
+
+tabname.install()
+
 XL=__import__('os').environ.get('KFG_XL','/tmp/KFG.xlsx')
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
 D1, D2 = gate.window(wb)
-if 'OP_Mistak' not in wb.sheetnames:
+if not tabname.has(wb, 'OP_Mistak'):
     print('no OP_Mistak sheet in the workbook: no data, nothing to import'); raise SystemExit(0)
 rows=list(wb['OP_Mistak'].iter_rows(values_only=True))[1:]
 per=collections.defaultdict(lambda: {'cases':0,'cost':0.0,'brands':collections.Counter(),'valid':0,'vblank':0,'direct':0})

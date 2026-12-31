@@ -20,6 +20,10 @@ import os
 import sys
 
 import openpyxl
+import tabname
+
+tabname.install()
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
@@ -164,7 +168,7 @@ def main():
     per_tab = {}
     cand = collections.defaultdict(list)   # brand -> [(oid, amount, force_closed, src_ok, day)]
     for code, tab, want in TABS:
-        if tab not in wb.sheetnames:
+        if not tabname.has(wb, tab):
             print('no %s tab in the workbook' % tab)
             continue
         rows = list(wb[tab].iter_rows(values_only=True))

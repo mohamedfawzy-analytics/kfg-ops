@@ -11,6 +11,10 @@ value the code used before, so a tab that says nothing changes nothing. That
 fallback is the only reason these numbers are still in the file, and
 rules_test.py prints which ones the tab did not carry.
 """
+import tabname
+
+tabname.install()
+
 
 # The values the importers have always used. Kept here, in one place, so a
 # fallback is visible and so a test can prove the defaults still produce exactly

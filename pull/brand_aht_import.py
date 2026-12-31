@@ -1,6 +1,10 @@
 import sys, datetime, collections
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import openpyxl, gate, ahtsrc
+import tabname
+
+tabname.install()
+
 XL=__import__('os').environ.get('KFG_XL','/tmp/KFG.xlsx')
 # his own skillset grouping: PH carries WS, KB carries FF, APB carries IHop,
 # SB is a line of its own. The brand tabs only carry six order brands, so SB

@@ -25,6 +25,10 @@ import os
 import sys
 
 import openpyxl
+import tabname
+
+tabname.install()
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
@@ -167,7 +171,7 @@ def master_language():
     out = {}
     try:
         wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
-        if 'Master Sheet' not in wb.sheetnames:
+        if not tabname.has(wb, 'Master Sheet'):
             wb.close()
             return out
         it = wb['Master Sheet'].iter_rows(values_only=True)
@@ -224,7 +228,7 @@ def queue_of(block_label, fixed, queue_cell, lang_cell, side=None):
 
 def read():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
-    if 'Quality' not in wb.sheetnames:
+    if not tabname.has(wb, 'Quality'):
         wb.close()
         return None, None
     rows = list(wb['Quality'].iter_rows(values_only=True))

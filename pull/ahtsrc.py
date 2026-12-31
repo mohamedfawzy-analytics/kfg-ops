@@ -1,3 +1,6 @@
+import tabname
+
+tabname.install()
 """AHT as the user defines it: sum(TalkTime)/sum(Calls Answered) from the AHT
 tab, excluding the two CDM address-update skillsets."""
 import collections

@@ -1,5 +1,9 @@
 import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
 import openpyxl, datetime, json, pg8000.native as pg
+import tabname
+
+tabname.install()
+
 XL=__import__('os').environ.get('KFG_XL','/tmp/KFG.xlsx')
 
 def record_private(label, text):

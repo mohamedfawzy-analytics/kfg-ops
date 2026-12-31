@@ -1,4 +1,8 @@
 import openpyxl, datetime, collections, sys, pg8000.native as pg
+import tabname
+
+tabname.install()
+
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import gate
 XL=''+__import__('sys').argv[1] if len(__import__('sys').argv)>1 else '/tmp/KFG.xlsx'+''
@@ -30,7 +34,7 @@ def load(sn):
 def ob_orders(sn):
     """The order ids the brand's OB tab carries. Empty when the tab is absent, so a
     workbook without OB tabs behaves exactly as before."""
-    if not sn or sn not in wb.sheetnames: return set()
+    if not sn or not tabname.has(wb, sn): return set()
     rows=wb[sn].iter_rows(values_only=True)
     hdr=[str(x).strip().lower() for x in next(rows)]
     if 'orders' not in hdr: return set()

@@ -1,6 +1,10 @@
 import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
 XL=__import__('os').environ.get('KFG_XL','/tmp/KFG.xlsx')
 import openpyxl, datetime, pg8000.native as pg
+import tabname
+
+tabname.install()
+
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
 D1, D2 = gate.window(wb)
 ws=wb['FTE']

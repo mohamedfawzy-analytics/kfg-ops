@@ -9,6 +9,10 @@ from anything typed into the page.
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import openpyxl, gate
+import tabname
+
+tabname.install()
+
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
 SHEET = 'TL KPIs'

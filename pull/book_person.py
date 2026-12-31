@@ -32,6 +32,10 @@ import re
 import sys
 
 import openpyxl
+import tabname
+
+tabname.install()
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ahtsrc
@@ -120,7 +124,7 @@ class Book(object):
         login. His Master Sheet maps one to the other, so every figure is filed
         under the login the page knows."""
         out = {}
-        if 'Master Sheet' not in wb.sheetnames:
+        if not tabname.has(wb, 'Master Sheet'):
             return out
         rows = wb['Master Sheet'].iter_rows(values_only=True)
         try:
@@ -152,7 +156,7 @@ class Book(object):
         return True
 
     def _perf(self, wb):
-        if 'Perf' not in wb.sheetnames:
+        if not tabname.has(wb, 'Perf'):
             self.notes.append('no Perf tab')
             return
         for r in wb['Perf'].iter_rows(min_row=2, values_only=True):
@@ -173,7 +177,7 @@ class Book(object):
             self.logins.add(login)
 
     def _hold(self, wb):
-        if 'HOLD' not in wb.sheetnames:
+        if not tabname.has(wb, 'HOLD'):
             return
         for r in wb['HOLD'].iter_rows(min_row=2, values_only=True):
             d = dayof(r[1])
@@ -184,7 +188,7 @@ class Book(object):
             self.agent[(d, login)]['active_time'] += secs(r[8])
 
     def _aht(self, wb):
-        if 'AHT' not in wb.sheetnames:
+        if not tabname.has(wb, 'AHT'):
             self.notes.append('no AHT tab')
             return
         try:
@@ -218,7 +222,7 @@ class Book(object):
             b[1] += int(r[5] or 0)
 
     def _workforce(self, wb):
-        if 'Addh' not in wb.sheetnames:
+        if not tabname.has(wb, 'Addh'):
             self.notes.append('no Addh tab')
             return
         rows = list(wb['Addh'].iter_rows(values_only=True))
@@ -248,7 +252,7 @@ class Book(object):
             self.logins.add(login)
 
     def _ops(self, wb):
-        if 'OP_Mistak' not in wb.sheetnames:
+        if not tabname.has(wb, 'OP_Mistak'):
             self.notes.append('no OP_Mistak tab')
             return
         for r in wb['OP_Mistak'].iter_rows(min_row=2, values_only=True):
@@ -278,7 +282,7 @@ class Book(object):
         ob_sheets = {code: tab for code, tab, _ in rulebook.ob_tabs(RULES)}
         status_ok = rulebook.order_status(RULES)
         src_ok = rulebook.source_name(RULES)
-        missing = [s for s in list(brand_sheets.values()) + ['GCA Target'] if s not in wb.sheetnames]
+        missing = [s for s in list(brand_sheets.values()) + ['GCA Target'] if not tabname.has(wb, s)]
         if missing:
             self.notes.append('no %s tab' % ', '.join(missing))
             return
@@ -296,7 +300,7 @@ class Book(object):
         per_order = collections.defaultdict(dict)
         order_agent = {}
         for code, sheet in brand_sheets.items():
-            if sheet not in wb.sheetnames:
+            if not tabname.has(wb, sheet):
                 continue
             rs = wb[sheet].iter_rows(values_only=True)
             h = [str(x).strip().lower() for x in next(rs)]
@@ -321,7 +325,7 @@ class Book(object):
         for (d, code), orders in per_order.items():
             ob = set()
             sheet = ob_sheets.get(code)
-            if sheet and sheet in wb.sheetnames:
+            if sheet and tabname.has(wb, sheet):
                 rs = wb[sheet].iter_rows(values_only=True)
                 h = [str(x).strip().lower() for x in next(rs)]
                 if 'orders' in h:

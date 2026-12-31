@@ -1,3 +1,6 @@
+import tabname
+
+tabname.install()
 """Write the page summary: the rows the Project tab needs, pre-aggregated by day.
 
 The dashboard's Project tab reads four tables and sums them in the browser: 2.2 MB

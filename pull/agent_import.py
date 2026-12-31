@@ -1,5 +1,9 @@
 import collections, datetime, json, os
 import openpyxl
+import tabname
+
+tabname.install()
+
 import ahtsrc, gate, targets
 XL=os.environ.get('KFG_XL','/tmp/KFG.xlsx')
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
