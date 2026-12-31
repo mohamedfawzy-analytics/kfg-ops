@@ -4763,6 +4763,10 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
 
   document.addEventListener('kfg-data', function(){ paintProject(); if(document.getElementById('v-qa') && !document.getElementById('v-qa').classList.contains('hidden')) loadAgents(); });
   document.addEventListener('DOMContentLoaded', function(){
+    /* the outbound card belongs to the Project page and to the bottom of it: it is
+       moved to be the last child of that view, so no other page can carry it */
+    var vp = document.getElementById('v-project'), ob = document.getElementById('obcard');
+    if(vp && ob && ob.parentElement !== vp) vp.appendChild(ob);
     paintProject();
     var b = document.getElementById('obDay');
     if(b) b.onclick = function(){
