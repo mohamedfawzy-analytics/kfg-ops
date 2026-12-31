@@ -194,7 +194,16 @@ def read(wb):
             elif kind == 'ob_min':
                 rules.setdefault('ob_minimum', {})[name.upper()] = got
             elif kind == 'qa_attr':
-                rules.setdefault('qa_attr', {})[name] = got
+                # his sheet writes the queue after the IB house name: "IB" is the
+                # Arabic inbound queue, "IB WhatsApp" is WhatsApp, "IB OB Sales" is
+                # OB Sales. The page and the readers know the queue names, so the
+                # house prefix comes off here and nowhere else.
+                qn = ' '.join(str(name).split())
+                if qn.upper() == 'IB':
+                    qn = 'IB AR'
+                elif qn.upper().startswith('IB '):
+                    qn = qn[3:].strip()
+                rules.setdefault('qa_attr', {})[qn] = got
             elif kind == 'ob_tab':
                 rules.setdefault('ob_tabs', []).append([name.upper(), got[0], got[1]])
             elif kind in ('order_status', 'source_name'):
