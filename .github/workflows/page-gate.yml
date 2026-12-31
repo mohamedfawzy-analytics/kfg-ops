@@ -96,6 +96,17 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The list belongs in the log as well as the summary: the summary is not
+      # readable from an agent's tools, and a gate that hides what it found makes
+      # every fix a guess.
+      - name: Print the failures to the log
+        if: always()
+        run: |
+          if [ -f "$CHECK_OUT" ]; then
+            jq -r '.failures[] | "[" + .view + " " + .page + "] " + .id + ": " + .detail' "$CHECK_OUT" 2>/dev/null \
+              || python3 -c "import json,os;d=json.load(open(os.environ['CHECK_OUT']));[print('['+f['view']+' '+f['page']+'] '+f['id']+': '+f['detail']) for f in d.get('failures',[])]"
+          fi
+
       - name: Fail when the page failed
         if: always()
         env:
