@@ -105,15 +105,6 @@ jobs:
         if: steps.same.outputs.unchanged != 'true'
         run: python pull/run_marker.py begin
 
-      - name: Share the one workbook every table will read
-        if: steps.same.outputs.unchanged != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp/KFG.xlsx
-          retention-days: 1
-          compression-level: 0
-
       - name: Read the private rules reference
         env:
           KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
@@ -149,26 +140,24 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # One workbook per run: the gate already downloaded it from Drive, so every
-      # table reads that same copy instead of pulling 22 MB again. The pin is
-      # still checked here, byte for byte, before a single row is written.
-      - name: Take the workbook this run pinned
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
-
-      - name: Check it is the workbook this run pinned
+      - name: Fetch this run's pinned workbook from Drive
         env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
         run: |
           set -euo pipefail
-          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
-          if [ "$got" != "$KFG_PIN_SHA256" ]; then
-            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
-            exit 1
-          fi
-          echo "workbook read: the copy this run pinned, sha256 $got"
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
 
       - name: Import
         env:
@@ -189,26 +178,24 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # One workbook per run: the gate already downloaded it from Drive, so every
-      # table reads that same copy instead of pulling 22 MB again. The pin is
-      # still checked here, byte for byte, before a single row is written.
-      - name: Take the workbook this run pinned
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
-
-      - name: Check it is the workbook this run pinned
+      - name: Fetch this run's pinned workbook from Drive
         env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
         run: |
           set -euo pipefail
-          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
-          if [ "$got" != "$KFG_PIN_SHA256" ]; then
-            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
-            exit 1
-          fi
-          echo "workbook read: the copy this run pinned, sha256 $got"
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
 
       - name: Import
         env:
@@ -229,26 +216,24 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # One workbook per run: the gate already downloaded it from Drive, so every
-      # table reads that same copy instead of pulling 22 MB again. The pin is
-      # still checked here, byte for byte, before a single row is written.
-      - name: Take the workbook this run pinned
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
-
-      - name: Check it is the workbook this run pinned
+      - name: Fetch this run's pinned workbook from Drive
         env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
         run: |
           set -euo pipefail
-          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
-          if [ "$got" != "$KFG_PIN_SHA256" ]; then
-            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
-            exit 1
-          fi
-          echo "workbook read: the copy this run pinned, sha256 $got"
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
 
       - name: Import
         env:
@@ -269,26 +254,24 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # One workbook per run: the gate already downloaded it from Drive, so every
-      # table reads that same copy instead of pulling 22 MB again. The pin is
-      # still checked here, byte for byte, before a single row is written.
-      - name: Take the workbook this run pinned
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
-
-      - name: Check it is the workbook this run pinned
+      - name: Fetch this run's pinned workbook from Drive
         env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
         run: |
           set -euo pipefail
-          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
-          if [ "$got" != "$KFG_PIN_SHA256" ]; then
-            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
-            exit 1
-          fi
-          echo "workbook read: the copy this run pinned, sha256 $got"
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
 
       - name: Import
         env:
@@ -309,26 +292,24 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # One workbook per run: the gate already downloaded it from Drive, so every
-      # table reads that same copy instead of pulling 22 MB again. The pin is
-      # still checked here, byte for byte, before a single row is written.
-      - name: Take the workbook this run pinned
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
-
-      - name: Check it is the workbook this run pinned
+      - name: Fetch this run's pinned workbook from Drive
         env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
         run: |
           set -euo pipefail
-          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
-          if [ "$got" != "$KFG_PIN_SHA256" ]; then
-            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
-            exit 1
-          fi
-          echo "workbook read: the copy this run pinned, sha256 $got"
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
 
       - name: Import the brand and GCA rows
         env:
@@ -356,26 +337,24 @@ jobs:
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
 
-      # One workbook per run: the gate already downloaded it from Drive, so every
-      # table reads that same copy instead of pulling 22 MB again. The pin is
-      # still checked here, byte for byte, before a single row is written.
-      - name: Take the workbook this run pinned
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
-
-      - name: Check it is the workbook this run pinned
+      - name: Fetch this run's pinned workbook from Drive
         env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
           KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
         run: |
           set -euo pipefail
-          got="$(sha256sum /tmp/KFG.xlsx | cut -d' ' -f1)"
-          if [ "$got" != "$KFG_PIN_SHA256" ]; then
-            echo "::error title=Workbook mismatch::the shared workbook is not the one this run pinned"
-            exit 1
-          fi
-          echo "workbook read: the copy this run pinned, sha256 $got"
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
 
       - name: Import
         env:
@@ -428,16 +407,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      # The page summary reads the workbook itself now: the queue map and the
-      # outbound sales the sheet's OB tabs carry live in no table, so they are read
-      # from the same pinned copy every writer reads. Without this step the summary
-      # would find no workbook and quietly write neither.
-      - name: Take the workbook this run pinned
-        if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: kfg-workbook
-          path: /tmp
+      - name: Fetch this run's pinned workbook from Drive
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+          KFG_PIN_FILE_ID: ${{ needs.rules.outputs.file_id }}
+          KFG_PIN_SHA256: ${{ needs.rules.outputs.sha256 }}
+          KFG_REQUIRE_PIN: '1'
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "${GITHUB_JOB}-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched and pin matched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::pinned workbook fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Pinned workbook fetch failed::the pinned Drive workbook could not be read"
+          exit 1
+
       - name: Install dependencies
         run: pip install --quiet openpyxl pg8000
       - name: Publish the shared workbook outcome after every writer
@@ -502,35 +490,6 @@ jobs:
           His rules|${{ needs.rules.result }}
           ROWS
           if [ "$bad" = "1" ]; then echo "at least one table failed its import or its gate"; exit 1; fi
-
-      # His workbook must not outlive the run that imported it. The repository is
-      # public, and an Actions artifact on a public repository is downloadable by
-      # anyone with a GitHub login, so the 23 MB copy of his sheet is removed here
-      # whether the run passed or failed. Every kfg-workbook artifact is removed,
-      # not only this run's, so a copy left behind by an earlier run goes too.
-      - name: Remove the workbook from the run's artifacts
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          api="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts"
-          ids=$(curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
-                  "${api}?name=kfg-workbook&per_page=100" | jq -r '.artifacts[]? | select(.expired == false) | .id') \
-            || { echo "::warning title=Workbook artifact::could not list the artifacts"; exit 0; }
-          if [ -z "${ids}" ]; then echo "no workbook artifact to remove"; exit 0; fi
-          failed=0
-          for id in ${ids}; do
-            if curl -fsS -X DELETE -H "Authorization: Bearer ${GH_TOKEN}" \
-                 -H "Accept: application/vnd.github+json" "${api}/${id}"; then
-              echo "removed workbook artifact ${id}"
-            else
-              failed=1
-            fi
-          done
-          if [ "${failed}" = "1" ]; then
-            echo "::warning title=Workbook artifact::at least one workbook artifact was not removed"
-          fi
 
       # The deck follows the figures. This runs only when every table above passed
       # its gate and the run was not the "workbook unchanged" case, so a failed
