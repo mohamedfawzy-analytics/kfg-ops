@@ -4150,6 +4150,7 @@ function brandsNow(){
   return (r && r.length) ? r.slice() : BR_DEFAULT.slice();
 }
 var BR = brandsNow();
+window.__kfgBrands = brandsNow;
 var KINDS = {"gca": {"t": "GCA by Brand", "s": "% of that brand\u2019s own target"},
              "aht": {"t": "AHT by Brand", "s": "seconds \u00b7 lower is better"},
              "perf": {"t": "Performance over time", "s": "seconds \u00b7 the trend line is the pooled day"},
@@ -4674,6 +4675,9 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
 (function(){
   var Q6 = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp'];
   var M = ['BC', 'CC', 'EC', 'NC'];
+  /* the brands this page charts: his Targets tab when it names them, the approved
+     order otherwise. One list on the page, taken from the card that already owns it. */
+  function brands(){ return window.__kfgBrands ? window.__kfgBrands() : []; }
 
   function target(name, fallback){
     var t = window.__KFG_TARGETS || {};
@@ -5005,6 +5009,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     return t;
   }
   function saBrandsFor(ids){
+    var BR = brands();
     var has = {};
     rollSa(ids).o && Object.keys(rollSa(ids).o).forEach(function(b){ if(rollSa(ids).o[b] > 0) has[b] = 1; });
     var out = [];
