@@ -320,7 +320,7 @@ def s09_fte_week(deck, wb):
         plain = PLAIN if (k - 1) % 2 == 0 else ZEBRA
         cell_text(deck, 9, 5, k, 0, ch, fill=plain, bold=True)
         cell_text(deck, 9, 5, k, 1, f'{target:.0f}%' if target is not None else '—', fill=plain)
-        vals = [num(r[ci['W1']]), num(r[ci['W2']]), num(r[ci['W3']]), num(r[ci['Dec MTD']])]
+        vals = [num(r[ci['W1']]), num(r[ci['W2']]), num(r[ci['W3']]), num(r[ci[mtd_key(ci)]])]
         for c, v in enumerate(vals, start=2):
             if v is None:
                 cell_text(deck, 9, 5, k, c, '—', fill=plain, color=DARK)
@@ -694,6 +694,20 @@ def s08_ops_chart(deck, wb):
     chart_replace(deck, 8, 5, months, [direct, indirect])
 
 
+def mtd_key(ci):
+    """The month-to-date column, whatever month his sheet is in.
+
+    The header carries the month in its own words ("Nov MTD", "Dec MTD"), so a name
+    typed into the code goes stale the moment the month turns and the build stops
+    on a key that is not there. The column is found by what it says, not by which
+    month this was written in.
+    """
+    for k in ci:
+        if str(k).strip().lower().endswith('mtd'):
+            return k
+    raise KeyError('the sheet carries no month-to-date column: ' + ', '.join(map(str, ci)))
+
+
 def s11_whatsapp(deck, wb):
     rows = wb.rows('Operations', 11, 'SLIDE 11')
     hdr = [txt(h) for h in rows[1]]
@@ -709,8 +723,9 @@ def s11_whatsapp(deck, wb):
             f_vals.append(num(first[ci[c]]))
             r_vals.append(num(reply[ci[c]]))
         else:
-            f_vals.append(num(first[ci['Nov MTD']]))
-            r_vals.append(num(reply[ci['Nov MTD']]))
+            mk = mtd_key(ci)
+            f_vals.append(num(first[ci[mk]]))
+            r_vals.append(num(reply[ci[mk]]))
         f_tgt.append(num(first[ci['Target']]))
         r_tgt.append(num(reply[ci['Target']]))
     chart_replace(deck, 11, 7, cats, [f_vals, f_tgt])
@@ -1068,7 +1083,8 @@ def s09_text(deck, wb, ctx):
     ci = chans[0][2]
     deck.text(9, 6, 'Green = at or above 99%%, red = below. %s weeks 1 to %d (%s).'
               % (ctx.month, ctx.nweeks, ctx.span()))
-    mtd = [(c, num(r[ci['Dec MTD']])) for c, r, _ in chans]
+    mk = mtd_key(ci)
+    mtd = [(c, num(r[ci[mk]])) for c, r, _ in chans]
     weeks = {c: [num(r[ci['W1']]), num(r[ci['W2']]), num(r[ci['W3']])] for c, r, _ in chans}
     if all(v is not None and v >= 99 for _, v in mtd):
         head = 'Every channel at or above 99% on MTD'
@@ -1158,7 +1174,8 @@ def s11_text(deck, wb, ctx):
     ci = {h: k for k, h in enumerate(hdr)}
     first = next(r for r in rows[2:] if r and txt(r[0]).lower().startswith('avg 1st'))
     reply = next(r for r in rows[2:] if r and txt(r[0]).lower().startswith('avg response per'))
-    f_mtd, r_mtd = num(first[ci['Nov MTD']]), num(reply[ci['Nov MTD']])
+    mk = mtd_key(ci)
+    f_mtd, r_mtd = num(first[ci[mk]]), num(reply[ci[mk]])
     f_t, r_t = num(first[ci['Target']]), num(reply[ci['Target']])
     deck.text(11, 11, '1st response: %s (%.1f s)'
               % ('achieved' if f_mtd <= f_t else 'missed', f_mtd))

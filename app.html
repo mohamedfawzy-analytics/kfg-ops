@@ -32,6 +32,24 @@
 #liveStamp{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 @media (max-width:560px){#liveStamp{flex:1 1 100%;margin-left:0;white-space:normal}}
 [data-theme="dark"] .tbl tr.leaderRow{background:#1A212B}
+/* His ask: large readable text and no grey text in dark mode. Every label, target
+   and value that the light theme draws in a warm grey is drawn in a readable ink
+   here, and the buttons and the context pill stop being light panels on a dark card. */
+[data-theme="dark"] .g4name,[data-theme="dark"] .wf1name,[data-theme="dark"] .wf2name,
+[data-theme="dark"] .wf3name,[data-theme="dark"] .opBname,[data-theme="dark"] .opArow,
+[data-theme="dark"] .bname,[data-theme="dark"] .wname,[data-theme="dark"] .ename,
+[data-theme="dark"] .dlrow,[data-theme="dark"] .dlegend,[data-theme="dark"] #gca .gaxis span,
+[data-theme="dark"] .tstat-l,[data-theme="dark"] .tbl th{color:#E8ECF2 !important}
+[data-theme="dark"] .g4tgt,[data-theme="dark"] .wtar,[data-theme="dark"] .wf2tgt,
+[data-theme="dark"] .wf3tgt,[data-theme="dark"] #liveStamp,[data-theme="dark"] .hint,
+[data-theme="dark"] .dlnum,[data-theme="dark"] .dlshare,[data-theme="dark"] .tstat-d{color:#C3CBD6 !important}
+[data-theme="dark"] .db{background:#1A212B !important;border-color:#2A3340 !important;color:#E8ECF2 !important}
+[data-theme="dark"] .db:hover{background:#222B36 !important;color:#FFFFFF !important}
+[data-theme="dark"] .eipill.ctx{background:#1A212B !important;color:#E8ECF2 !important;border-color:#2A3340 !important}
+[data-theme="dark"] #gca .gval{color:#E8ECF2 !important;text-shadow:0 0 3px #0B0E13,0 0 3px #0B0E13,0 0 2px #0B0E13}
+[data-theme="dark"] .wf1tgt{background:#1A212B !important;border-color:#2A3340 !important;color:#C3CBD6 !important}
+[data-theme="dark"] .fmet{background:#12301F !important;border-color:#1E4A31 !important;color:#7BE0A6 !important}
+[data-theme="dark"] .fmet.miss{background:#3A1512 !important;border-color:#5A241E !important;color:#F2A79A !important}
 /* the level tables set no horizontal padding, so a right-aligned AHT cell and
    the GCA chips beside it touch: the two headers read as "AHTGCA BY BRAND".
    The chips column gets its own left gap, header and rows together. */

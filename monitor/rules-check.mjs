@@ -57,6 +57,50 @@ export const RULES = [
     },
   },
   {
+    id: 'dark-contrast',
+    rule: 'No grey text in dark mode: every label and value is readable against what sits behind it.',
+    async check(page) {
+      const bad = await page.evaluate(() => {
+        const rgb = (c) => {
+          const m = String(c).match(/rgba?\(([^)]+)\)/);
+          if (!m) return null;
+          const p = m[1].split(',').map((x) => parseFloat(x));
+          return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const lum = (c) => {
+          const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+          return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+        };
+        const bgOf = (el) => {
+          let n = el;
+          while (n) {
+            const c = rgb(getComputedStyle(n).backgroundColor);
+            if (c && c.a > 0.5) return c;
+            n = n.parentElement;
+          }
+          return { r: 11, g: 14, b: 19, a: 1 };
+        };
+        const was = document.documentElement.getAttribute('data-theme');
+        document.documentElement.setAttribute('data-theme', 'dark');
+        const sels = ['.g4name', '.wf1name', '.opBname', '#liveStamp', '.db', '.hint',
+                      '#gca .gaxis span', '.bname', '.dlnum', '.wtar', '.g4tgt'];
+        const out = [];
+        for (const sel of sels) {
+          const el = document.querySelector(sel);
+          if (!el) continue;
+          const fg = rgb(getComputedStyle(el).color), bg = bgOf(el);
+          if (!fg) continue;
+          const l1 = lum(fg), l2 = lum(bg);
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          if (ratio < 4.5) out.push(sel + ' at ' + ratio.toFixed(2) + ':1');
+        }
+        document.documentElement.setAttribute('data-theme', was || 'light');
+        return out;
+      });
+      return bad.length ? 'below 4.5:1 in dark mode: ' + bad.join(', ') : null;
+    },
+  },
+  {
     id: 'day-picker-inside',
     rule: 'The day picker opens inside the window, so every day can be pressed.',
     async check(page) {
