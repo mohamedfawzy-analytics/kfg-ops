@@ -475,6 +475,44 @@ html[data-theme="dark"] .cald.on{background:linear-gradient(150deg,#ef7f36,#d055
 [data-theme="dark"] .qasep{background:#2A3444}
 @media(max-width:820px){.q8{grid-template-columns:repeat(2,minmax(0,1fr))}.qawrap{grid-template-columns:minmax(0,1fr)}.qasep{display:none}.qa4{grid-template-columns:repeat(2,minmax(0,1fr))}.obrow{grid-template-columns:minmax(0,1fr)}}
 html:not([data-live="on"]) #v-qa{visibility:hidden !important}
+/* ---- the page band: his pick of 31 December, horizontal under the header ----
+   Four pages at the left, then the divider, Refresh and the dark toggle at the
+   right end. It takes a row of its own: no card, width, gap or figure changes. */
+#kfgBand{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;max-width:100%;min-height:46px;margin:0 0 13px;padding:6px 10px;border-radius:14px;
+  background:rgba(255,255,255,.55);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);
+  border:1px solid rgba(255,255,255,.78);box-shadow:0 8px 28px rgba(58,47,20,.10),inset 0 1px 0 rgba(255,255,255,.7)}
+#kfgBand .btile{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 auto;padding:0;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.62);color:#241c12;font:inherit}
+#kfgBand .btile svg{width:18px;height:18px;stroke:#241c12;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#kfgBand .btile.on{background:rgba(200,16,46,.08);border-color:rgba(200,16,46,.22)}
+#kfgBand .btile.on svg{stroke:#c8102e}
+#kfgBand .btile .rl{display:none;white-space:nowrap;font:800 12px/1 system-ui;color:#241c12;padding-left:6px}
+#kfgBand .btile:hover,#kfgBand .btile:focus-visible{width:auto;padding:0 11px 0 8px;gap:6px;justify-content:flex-start}
+#kfgBand .btile:hover .rl,#kfgBand .btile:focus-visible .rl{display:inline-block}
+#kfgBand .bgap{flex:1 1 auto}
+#kfgBand .bsep{flex:0 0 auto;width:1px;height:20px;margin:0 4px;background:rgba(36,28,18,.12)}
+#kfgBandUtil{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#kfgBandUtil .signout{width:34px !important;height:34px !important;min-width:0 !important;padding:0 !important;flex:0 0 auto;
+  display:flex !important;align-items:center !important;justify-content:center !important;font-size:0 !important;line-height:0 !important;
+  border-radius:11px !important;background:rgba(255,255,255,.45) !important;border:1px solid rgba(255,255,255,.62) !important;box-shadow:none !important;color:transparent !important}
+#kfgBandUtil #refresh::before{content:"\21bb";font:400 17px/1 system-ui;color:#241c12}
+#kfgBandUtil #themeBtn::before{content:"";width:13px;height:13px;border-radius:50%;box-shadow:inset -3.5px -2px 0 0 #241c12}
+[data-theme="dark"] #kfgBand{background:rgba(14,36,68,.62);border-color:rgba(255,255,255,.10);box-shadow:0 8px 28px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+[data-theme="dark"] #kfgBand .btile{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+[data-theme="dark"] #kfgBand .btile svg{stroke:#e8eef8}
+[data-theme="dark"] #kfgBand .btile.on{background:rgba(200,16,46,.20);border-color:rgba(200,16,46,.45)}
+[data-theme="dark"] #kfgBand .btile.on svg{stroke:#ff8fa3}
+[data-theme="dark"] #kfgBand .btile .rl{color:#e8eef8}
+[data-theme="dark"] #kfgBand .bsep{background:rgba(255,255,255,.16)}
+[data-theme="dark"] #kfgBandUtil #refresh::before{color:#e8eef8}
+[data-theme="dark"] #kfgBandUtil #themeBtn::before{box-shadow:inset -3.5px -2px 0 0 #e8eef8}
+@media(max-width:760px){
+  #kfgBand{width:100%;max-width:100%;margin:0 0 6px;padding:6px 8px;border-radius:0;border-left:none;border-right:none;border-top:none;min-height:44px;gap:8px}
+  #kfgBand .bsep{height:20px;margin:0 2px}
+  #kfgBand .btile:hover,#kfgBand .btile:focus-visible{width:34px;padding:0;justify-content:center}
+  #kfgBand .btile:hover .rl,#kfgBand .btile:focus-visible .rl{display:none}
+  #kfgBand .btile.on .rl{display:inline-block}
+}
 </style>
 </head>
 <body>
@@ -506,6 +544,14 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
   <div class="acctmsg" id="acctMsg"></div>
 </div>
 <div class="wrap">
+  <!-- the page band: four pages at the left, the divider and the two controls at the right -->
+  <div id="kfgBand" role="navigation" aria-label="Pages">
+    <button type="button" class="btile" data-k="qa" aria-label="Quality"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6z"/><path d="M9 12.2l2.1 2.1L15.4 10"/></svg><span class="rl">Quality</span></button>
+    <button type="button" class="btile" data-k="project" data-scroll="wakpis" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.6a7.6 7.6 0 0 1-11.2 6.7L4 19.5l1.3-4.6A7.6 7.6 0 1 1 20 11.6z"/><path d="M8.8 9.2c.5 2.4 2.2 4 4.6 4.6"/></svg><span class="rl">WhatsApp</span></button>
+    <button type="button" class="btile" data-k="project" data-scroll="obcard" aria-label="Sales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.8V6.2A1.7 1.7 0 0 1 6.2 4.5h6.6l6.7 6.7-8.3 8.3z"/><circle cx="8.6" cy="8.6" r="1.25"/></svg><span class="rl">Sales</span></button>
+    <button type="button" class="btile" data-k="tl" aria-label="TL KPIs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M7.5 19v-5"/><path d="M12 19V7.5"/><path d="M16.5 19v-8"/></svg><span class="rl">TL KPIs</span></button>
+    <span class="bgap"></span><span class="bsep"></span><span id="kfgBandUtil"></span>
+  </div>
   <div class="banner" id="banner" role="status" style="display:none"><span class="dotb"></span><div id="bannerText"></div></div>
   <div class="banner" id="kfgWait" role="status" style="display:none"><span class="dotb"></span><div><b id="kfgWaitH">Pull running</b><div id="kfgWaitB"></div></div></div>
 
@@ -4814,6 +4860,44 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       }
     }
   });
+})();
+</script>
+<script>
+/* ---- the page band -----------------------------------------------------------
+   The two controls move into the band and keep their own listeners: a moved node
+   is the same node. Each tile opens the page it names through the page's own tab
+   button, so the band never keeps a second copy of what a tab does. */
+(function(){
+  var band = document.getElementById('kfgBand');
+  if(!band) return;
+  var util = document.getElementById('kfgBandUtil');
+  var rf = document.getElementById('refresh'), th = document.getElementById('themeBtn');
+  if(util && rf) util.appendChild(rf);
+  if(util && th) util.appendChild(th);
+  band.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('.btile') : null;
+    if(!b) return;
+    var k = b.getAttribute('data-k'), sc = b.getAttribute('data-scroll');
+    var t = document.querySelector('#tabs [data-k="' + k + '"]');
+    if(t) t.click();
+    if(sc) setTimeout(function(){
+      var el = document.getElementById(sc);
+      if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'});
+    }, 80);
+  });
+  function sync(){
+    var on = document.querySelector('#tabs .tab.on, #tabs .wbra.on');
+    var k = on ? on.getAttribute('data-k') : '';
+    var tiles = band.querySelectorAll('.btile');
+    for(var i = 0; i < tiles.length; i++){
+      var t = tiles[i];
+      var hit = !t.getAttribute('data-scroll') && t.getAttribute('data-k') === k;
+      t.classList.toggle('on', !!hit);
+    }
+  }
+  var tabs = document.getElementById('tabs');
+  if(tabs && window.MutationObserver) new MutationObserver(sync).observe(tabs, {subtree:true, attributes:true, attributeFilter:['class']});
+  sync();
 })();
 </script>
 </body></html>
