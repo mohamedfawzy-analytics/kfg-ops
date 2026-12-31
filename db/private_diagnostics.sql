@@ -13,4 +13,13 @@ create table if not exists kfg_diagnostics.run_details (
 );
 alter table kfg_diagnostics.run_details enable row level security;
 revoke all on table kfg_diagnostics.run_details from public, anon, authenticated, service_role;
+
+-- The workflow connects as kfg_pull_writer, not as the table owner, and RLS is
+-- on: without these it can neither reach the schema nor write a row, which is
+-- why the first version of the writer stored nothing.
+grant usage on schema kfg_diagnostics to kfg_pull_writer;
+grant select, insert, update, delete on kfg_diagnostics.run_details to kfg_pull_writer;
+drop policy if exists kfg_diag_writer_rw on kfg_diagnostics.run_details;
+create policy kfg_diag_writer_rw on kfg_diagnostics.run_details
+    for all to kfg_pull_writer using (true) with check (true);
 commit;
