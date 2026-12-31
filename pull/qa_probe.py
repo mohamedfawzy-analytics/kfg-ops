@@ -143,7 +143,7 @@ for q in sorted({str(r['q']) for r in team}):
 say('')
 say('=== OB tabs ===')
 OB = ['PH OB', 'BK OB', 'KB OB', 'TB OB', 'Sub OB']
-tot = collections.defaultdict(lambda: [0, 0.0])
+tot = {'orders': 0, 'amount': 0.0}
 for sn in OB:
     if sn not in wb.sheetnames:
         say('  %s missing' % sn)
