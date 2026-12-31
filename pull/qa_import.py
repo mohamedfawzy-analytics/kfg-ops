@@ -46,8 +46,9 @@ QUEUES = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp']
 # His Target Type per queue, for the team side. WhatsApp counts the Program Level
 # evaluations; OB Sales, Survey and CDM count the Agent Level ones. IB AR he has
 # not named, so every Target Type its rows carry is counted and the log names them.
-TARGET_TYPE = {'WhatsApp': 'manual program level', 'OB Sales': 'manual agent level',
-               'Survey': 'manual agent level', 'CDM': 'manual agent level'}
+TARGET_TYPE = {'IB AR': 'manual program level', 'WhatsApp': 'manual program level',
+               'OB Sales': 'manual agent level', 'Survey': 'manual agent level',
+               'CDM': 'manual agent level'}
 
 # What each stacked table is. The label is the one cell above its header row.
 BLOCKS = {
@@ -145,7 +146,7 @@ def targets():
     return out
 
 
-def queue_of(block_label, fixed, queue_cell, lang_cell):
+def queue_of(block_label, fixed, queue_cell, lang_cell, side=None):
     if fixed:
         return fixed
     q = str(queue_cell or '').strip()
@@ -160,7 +161,10 @@ def queue_of(block_label, fixed, queue_cell, lang_cell):
     if 'sales' in low:
         return 'OB Sales'
     if 'complaint' in low:
-        return 'Complaint'
+        # His inbound is the Arabic language, queues Inbound and Complaint: on the
+        # team side a Complaint row is part of the IB AR queue, and it carries that
+        # queue's NC attribute count. The client's tables name their own queue.
+        return 'IB AR' if side == 'team' else 'Complaint'
     if low in ('kfg-ob', 'kfg ob'):
         return 'OB'
     if low.startswith('kfg ib') or 'inbound' in low:
@@ -185,7 +189,8 @@ def read():
     not_qa = [0]
     no_english = [0]
     other_type = [0]
-    ib_types = {}
+    lang_out = [0]
+    diag = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
     seen_blocks = []
     for n, s in enumerate(starts):
         e = starts[n + 1] if n + 1 < len(starts) else len(rows[1])
@@ -227,32 +232,55 @@ def read():
                 if str(r[s + i_ti] or '').strip().lower() != 'qa':
                     not_qa[0] += 1
                     continue
-            q = queue_of(key, fixed,
-                         r[s + i_q] if i_q is not None and s + i_q < len(r) else None,
-                         r[s + i_lg] if i_lg is not None and s + i_lg < len(r) else None)
+            raw_q = str(r[s + i_q] or '').strip() if i_q is not None and s + i_q < len(r) else ''
+            lang = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
+            tt = str(r[s + i_tt] or '').strip() if i_tt is not None and s + i_tt < len(r) else ''
+            q = queue_of(key, fixed, raw_q, lang, side)
             if not q:
                 continue
+            rbc = 1 if num(r[s + i_bc] if i_bc is not None else 0) > 0 else 0
+            rcc = 1 if num(r[s + i_cc] if i_cc is not None else 0) > 0 else 0
+            rec = 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
+            rnc = int(round(num(r[s + i_nc] if i_nc is not None else 0)))
+            # Every combination the team side carries, counted before any filter, so
+            # the log can show what each one would give and nothing is decided blind.
+            if side == 'team':
+                k = (q, raw_q or '(blank)', lang or '(blank)', tt or '(blank)')
+                dd = diag[k]
+                dd['calls'] += 1
+                dd['bc'] += rbc
+                dd['cc'] += rcc
+                dd['ec'] += rec
+                dd['nc'] += rnc
+                dd['den'] += attr.get(q, 1)
             # His word: "the English row does not come into his calculation". The
             # English row is the IB EN queue on the team side; it is left out of
             # the team figures and counted so the log can say how many rows it is.
             if side == 'team' and q == 'IB EN':
                 no_english[0] += 1
                 continue
-            if side == 'team' and q in TARGET_TYPE and i_tt is not None:
-                if str(r[s + i_tt] or '').strip().lower() != TARGET_TYPE[q]:
+            if side == 'team' and q == 'IB AR':
+                # His words: the inbound is the Arabic language, queues Inbound and
+                # Complaint, Target Type Program Level.
+                if not lang.lower().startswith('ar'):
+                    lang_out[0] += 1
+                    continue
+                if i_tt is not None and tt.lower() != TARGET_TYPE['IB AR']:
                     other_type[0] += 1
                     continue
-            if side == 'team' and q not in TARGET_TYPE and i_tt is not None:
-                ib_types[str(r[s + i_tt] or '').strip()] = ib_types.get(str(r[s + i_tt] or '').strip(), 0) + 1
+            elif side == 'team' and q in TARGET_TYPE and i_tt is not None:
+                if tt.lower() != TARGET_TYPE[q]:
+                    other_type[0] += 1
+                    continue
             login = str(int(agn)) if agn == int(agn) else str(agn)
             c = per[(d, side, q, login)]
             c['calls'] += 1
-            c['bc'] += 1 if num(r[s + i_bc] if i_bc is not None else 0) > 0 else 0
-            c['cc'] += 1 if num(r[s + i_cc] if i_cc is not None else 0) > 0 else 0
-            c['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
-            c['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
+            c['bc'] += rbc
+            c['cc'] += rcc
+            c['ec'] += rec
+            c['nc'] += rnc
             c['den'] += attr.get(q, 1)
-    return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], ib_types)
+    return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], lang_out[0], diag)
 
 
 def main():
@@ -260,13 +288,16 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa, skipped_english, skipped_type, ib_types = meta
+    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag = meta
     if skipped_type:
         print('quality: %d team rows left out because their Target Type is not the one he named '
               'for that queue' % skipped_type)
-    if ib_types:
-        print('quality: IB AR carries these Target Type values and every one is counted:',
-              ', '.join('%s %d' % (k or '(blank)', v) for k, v in sorted(ib_types.items(), key=lambda x: -x[1])))
+    if skipped_lang:
+        print('quality: %d team IB AR / Complaint rows are not the Arabic language and are left '
+              'out of the team figures' % skipped_lang)
+    for k, v in sorted(diag.items(), key=lambda x: -x[1]['calls'])[:24]:
+        print('quality diag %-9s queue=%-20s lang=%-10s type=%-22s calls=%d bc=%d cc=%d ec=%d nc=%d den=%d'
+              % (k[0], k[1], k[2], k[3], v['calls'], v['bc'], v['cc'], v['ec'], v['nc'], v['den']))
     if skipped_english:
         print('quality: %d team rows are IB EN and are left out of the team figures, as he said'
               % skipped_english)
