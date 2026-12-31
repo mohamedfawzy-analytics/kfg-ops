@@ -2011,6 +2011,22 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
                   }
                 }
               }catch(eSum){}
+              /* the cards are drawn against the Targets row: read it too, or the
+                 project paint has nothing to compare with and draws nothing */
+              try{
+                var tr2 = await api('/rest/v1/kfg_pull_status?select=note&source=eq.targets');
+                if(tr2.ok){
+                  var trows2 = await tr2.json();
+                  var trow2 = trows2 && trows2[0];
+                  if(trow2 && trow2.note){
+                    var tj2 = JSON.parse(trow2.note);
+                    if(tj2 && typeof tj2 === 'object'){
+                      thresholds = tj2; window.__KFG_TARGETS = tj2;
+                      try{ BR = brandsNow(); paintTargetText(); }catch(eT){}
+                    }
+                  }
+                }
+              }catch(eTg){}
               try{ paintProject(); }catch(eProj){}
               try{
                 var bn2 = document.getElementById('banner'), bt2 = document.getElementById('bannerText');
