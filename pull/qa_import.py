@@ -194,6 +194,7 @@ def read():
     lang_out = [0]
     diag = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
     xtab = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0})
+    ttsample = []
     drops = collections.Counter()
     seen_blocks = []
     for n, s in enumerate(starts):
@@ -237,6 +238,10 @@ def read():
             # Every team row the sheet holds, keyed by everything a measure could
             # filter on, so the figures of any scope can be rebuilt from the log
             # instead of guessed at.
+            if side == 'team' and i_tt is not None and len(ttsample) < 8 and (label or '').lower().startswith('all except'):
+                ttsample.append('row %d: cells %d, TargeType at %d reads %r'
+                                % (len(ttsample) + 1, len(r), s + i_tt,
+                                   r[s + i_tt] if s + i_tt < len(r) else '<row too short>'))
             if side == 'team':
                 xrq = str(r[s + i_q] or '').strip() if i_q is not None and s + i_q < len(r) else ''
                 xlg = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
@@ -308,10 +313,10 @@ def read():
             c['nc'] += rnc
             c['den'] += attr.get(q, 1)
     return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], lang_out[0], diag,
-                 xtab, drops)
+                 xtab, drops, ttsample)
 
 
-def save_xtab(xtab, drops, blocks):
+def save_xtab(xtab, drops, blocks, ttsample=()):
     """Keep the cross-tab in the private diagnostics, never on the runner or here.
 
     The workbook is read for one run and gone with it, so the only way to answer
@@ -335,6 +340,8 @@ def save_xtab(xtab, drops, blocks):
         lines.append('# block %r side=%s fixed=%s columns=%d' % (label, side, fixed, width))
         if len(b) > 4:
             lines.append('#   headers: %s' % b[4])
+    for line in ttsample:
+        lines.append('# ' + line)
     text = '\n'.join(lines)
     try:
         con = gate.connect()
@@ -355,8 +362,8 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops = meta
-    save_xtab(xtab, drops, blocks)
+    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops, ttsample = meta
+    save_xtab(xtab, drops, blocks, ttsample)
     if skipped_type:
         print('quality: %d team rows left out because their Target Type is not the one he named '
               'for that queue' % skipped_type)

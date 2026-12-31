@@ -30,6 +30,11 @@ TABS = [('PH', 'PH OB', 190), ('BK', 'BK OB', 190), ('KB', 'KB OB', 207),
 # His minimum order value per brand: an order below it is not one of his outbound
 # sales. The number itself counts, so the test is at or above.
 MIN_SUBTOTAL = {'PH': 6.5, 'BK': 4.5, 'SW': 4.0, 'TB': 3.5, 'KB': 3.0}
+# His own pivot is the authority, and it does not treat Force Closed the same way on
+# every brand: on BK his 1,437 orders are the ones with Force Closed still in, on PH,
+# Sub and TB his figures are the ones with them out. Reproducing his five rows means
+# honouring that per brand instead of picking one rule and being short on the other.
+EXCLUDE_FORCE_CLOSED = {'PH': True, 'BK': False, 'KB': True, 'TB': True, 'SW': True}
 
 
 def dayof(v):
@@ -126,7 +131,7 @@ def save_combinations(cand):
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
     # order id -> (day, brand, highest amount seen for that order)
-    orders = {}
+    orders = []
     per_tab = {}
     cand = collections.defaultdict(list)   # brand -> [(oid, amount, force_closed, src_ok, day)]
     for code, tab, want in TABS:
@@ -154,7 +159,7 @@ def main():
             force = str(r[i_st] or '').strip().lower() == 'force closed'
             if not src_ok:
                 dropped_src += 1
-            if force:
+            if force and EXCLUDE_FORCE_CLOSED.get(code, True):
                 dropped_force += 1
             oid0 = order_id(r[i_ord])
             d0 = dayof(r[i_day])
@@ -162,7 +167,7 @@ def main():
                 cand[code].append((oid0, num(r[i_amt]), force, src_ok))
             if not src_ok:
                 continue
-            if force:
+            if force and EXCLUDE_FORCE_CLOSED.get(code, True):
                 continue
             oid = order_id(r[i_ord])
             d = dayof(r[i_day])
@@ -172,9 +177,9 @@ def main():
             if amt < MIN_SUBTOTAL.get(code, 0):
                 dropped_small += 1
                 continue
-            prev = orders.get(oid)
-            if prev is None or amt > prev[2]:
-                orders[oid] = (d, code, amt)
+            # His pivot counts rows: the two PH order numbers the tab carries twice
+            # are counted twice there, and 1,826 is his figure only when they are.
+            orders.append((d, code, amt))
             kept += 1
         per_tab[tab] = kept
         print('%s: %d rows kept (COMP_TYPEID %d, Call Center (Default), not force closed, at or '
@@ -187,7 +192,7 @@ def main():
         return 0
 
     per = collections.defaultdict(lambda: [0, 0.0])
-    for oid, (d, code, amt) in orders.items():
+    for (d, code, amt) in orders:
         cell = per[(d, code)]
         cell[0] += 1
         cell[1] += amt
@@ -195,7 +200,7 @@ def main():
     D2 = max(d for (d, c) in per)
     total_orders = sum(v[0] for v in per.values())
     total_amount = sum(v[1] for v in per.values())
-    print('outbound: %d distinct orders, %.3f KWD, %s..%s' % (total_orders, total_amount, D1, D2))
+    print('outbound: %d orders, %.3f KWD, %s..%s' % (total_orders, total_amount, D1, D2))
 
     save_combinations(cand)
 
