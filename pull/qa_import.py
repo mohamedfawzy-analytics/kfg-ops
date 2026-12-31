@@ -177,6 +177,7 @@ def read():
     attr = targets()
     per = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
     not_qa = [0]
+    no_english = [0]
     seen_blocks = []
     for n, s in enumerate(starts):
         e = starts[n + 1] if n + 1 < len(starts) else len(rows[1])
@@ -222,6 +223,12 @@ def read():
                          r[s + i_lg] if i_lg is not None and s + i_lg < len(r) else None)
             if not q:
                 continue
+            # His word: "the English row does not come into his calculation". The
+            # English row is the IB EN queue on the team side; it is left out of
+            # the team figures and counted so the log can say how many rows it is.
+            if side == 'team' and q == 'IB EN':
+                no_english[0] += 1
+                continue
             login = str(int(agn)) if agn == int(agn) else str(agn)
             c = per[(d, side, q, login)]
             c['calls'] += 1
@@ -230,7 +237,7 @@ def read():
             c['ec'] += 1 if num(r[s + i_ec] if i_ec is not None else 0) > 0 else 0
             c['nc'] += int(round(num(r[s + i_nc] if i_nc is not None else 0)))
             c['den'] += attr.get(q, 1)
-    return per, (seen_blocks, attr, not_qa[0])
+    return per, (seen_blocks, attr, not_qa[0], no_english[0])
 
 
 def main():
@@ -238,7 +245,10 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa = meta
+    blocks, attr, skipped_not_qa, skipped_english = meta
+    if skipped_english:
+        print('quality: %d team rows are IB EN and are left out of the team figures, as he said'
+              % skipped_english)
     for label, side, fixed, width in blocks:
         print('quality table %r -> %s / %s (%d columns)' % (label, side, fixed or 'from its Queue column', width))
     dates = sorted({k[0] for k in per})
