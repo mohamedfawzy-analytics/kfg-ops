@@ -4900,6 +4900,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         + '<div class="oc"><div class="ol">Amount</div><div class="ov" style="color:' + (pa === null ? 'var(--ink3)' : pa >= 100 ? 'var(--ok)' : 'var(--bad)') + '">'
         + (amt ? amt.toLocaleString('en-US', {minimumFractionDigits:3, maximumFractionDigits:3}) + ' KWD' : '\u2014') + '</div><div class="ot">'
         + (pa === null ? 'no target' : pa.toFixed(0) + '% of ' + ta.toLocaleString('en-US') + ' KWD \u00b7 ' + scope) + '</div></div>';
+      window.__obCard = {orders: o, amount: amt, scope: scope};
       var oh = document.getElementById('obHint');
       if(oh) oh.textContent = 'COMP_TYPEID 190 / KB 207 \u00b7 order date';
     }
@@ -5290,7 +5291,8 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         .filter(function(v, i, arr){ return arr.indexOf(v) === i; });
       var overall = key === 'wa' ? rollWa(allIds)
         : (PAGES.sa.account && PAGES.sa.account.length ? rollOb(PAGES.sa.account) : rollSa(allIds));
-      html += '<tr style="font-weight:600;border-top:2px solid #ded3bd"><td>All agents \u00b7 whole account</td>';
+      if(key === 'sa') window.__saOverall = {orders: overall.to, amount: overall.ta};
+      html += '<tr id="' + key + 'Overall" style="font-weight:600;border-top:2px solid #ded3bd"><td>All agents \u00b7 whole account</td>';
       html += key === 'wa' ? waCells(overall) : saCells(overall, brands);
       html += '</tr>';
       body.innerHTML = html;

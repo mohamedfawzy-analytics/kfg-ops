@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
+import { runRules } from './rules-check.mjs';
 
 const BASE = (process.env.KFG_BASE || 'https://mohamedfawzy-analytics.github.io/kfg-ops').replace(/\/$/, '');
 const EMAIL = process.env.KFG_MONITOR_EMAIL || '';
@@ -251,6 +252,21 @@ async function figures(page) {
         } else {
           say('FAIL  ' + view.name + ' ' + spec.id);
         }
+      }
+      /* His rules, on the live page, in his own words: a broken rule names itself
+         here instead of showing up as a figure somebody has to notice. */
+      try {
+        await page.evaluate(() => { document.querySelectorAll('.dpan').forEach((e) => e.remove()); }).catch(() => {});
+        await page.click('#tabs .tab[data-k="project"]');
+        await page.waitForTimeout(SETTLE + 600);
+        await page.click('.btile[data-page="sa"]');
+        await page.waitForFunction(() => !!(window.__saOverall && window.__obCard), null, { timeout: READY_MS }).catch(() => {});
+        await page.waitForTimeout(500);
+        const broke = await runRules(page);
+        for (const b of broke) fail(view.name, 'rules', b.id, b.rule + ' - ' + b.detail);
+        say(broke.length ? 'FAIL  ' + view.name + ' rules (' + broke.length + ')' : 'PASS  ' + view.name + ' rules');
+      } catch (e) {
+        fail(view.name, 'rules', 'run', 'the rule checks could not run: ' + e.message);
       }
       await context.close();
     }
