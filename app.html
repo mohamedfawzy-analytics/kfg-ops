@@ -2241,7 +2241,10 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       /* painted from the summary: its three rates are rebuilt from the sums it
          carries, the same calculation the rows would give */
       d.wf = window.__kfgSummary ? summaryWf(window.__kfgSummary) : computeWorkforce(res[5] || []);
-      d.ops = computeOps(res[6] || []);
+      /* the operators table stops earlier than the others: a day it does not
+         reach is no data, and a dash says that where a zero would claim a day with
+         no mistakes */
+      d.ops = (res[6] && res[6].length) ? computeOps(res[6]) : null;
       apply(d);
       renderDerived(d, res);
       window.__liveOk = true;
