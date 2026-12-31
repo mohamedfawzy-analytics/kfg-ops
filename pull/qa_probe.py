@@ -53,11 +53,10 @@ def oid(v):
 wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
 
 # =============================== A. outbound sales ==============================
-say('=== A. OUTBOUND SALES: every combination of his conditions ===')
-TABS = [('PH', 'PH OB', 190), ('BK', 'BK OB', 190), ('KB', 'KB OB', 207),
-        ('TB', 'TB OB', 190), ('SW', 'Sub OB', 190)]
+say('=== A. OUTBOUND SALES: every COMP_TYPEID in every OB tab ===')
+TABS = [('PH', 'PH OB'), ('BK', 'BK OB'), ('KB', 'KB OB'), ('TB', 'TB OB'), ('SW', 'Sub OB')]
 tabs = {}
-for code, tab, want in TABS:
+for code, tab in TABS:
     if tab not in wb.sheetnames:
         say('%s missing' % tab)
         continue
@@ -66,26 +65,33 @@ for code, tab, want in TABS:
     i = {k: hdr.index(k) for k in ('comp_typeid', 'comp_amount', 'ordr_subtotal', 'orders', 'dob') if k in hdr}
     i['src'] = hdr.index('src_name') if 'src_name' in hdr else None
     i['st'] = hdr.index('orderstatus') if 'orderstatus' in hdr else None
-    tabs[code] = (rows, i, want)
-    say('%s: %d rows; status %s' % (tab, len(rows) - 1,
-        dict(collections.Counter(str(r[i['st']]) for r in rows[1:]).most_common(5)) if i['st'] is not None else '-'))
+    i['cx'] = hdr.index('canceled_orders') if 'canceled_orders' in hdr else None
+    tabs[code] = (rows, i)
+    say('')
+    say('%s (%d rows)' % (tab, len(rows) - 1))
+    agg = collections.defaultdict(lambda: [0, 0.0, collections.Counter()])
+    for r in rows[1:]:
+        k = str(r[i['comp_typeid']])
+        a = agg[k]
+        a[0] += 1
+        a[1] += num(r[i['ordr_subtotal']])
+        if i['st'] is not None:
+            a[2][str(r[i['st']])] += 1
+    for k in sorted(agg, key=lambda x: -agg[x][0]):
+        n, amt, st = agg[k]
+        say('  COMP_TYPEID %-5s rows %-5d ORDR_SUBTOTAL %10.3f  status %s' % (k, n, amt, dict(st)))
 
-COMBOS = []
-for src in (0, 1):
-    for force in (0, 1):
-        for amt in ('comp_amount', 'ordr_subtotal'):
-            for cnt in ('distinct', 'rows'):
-                COMBOS.append((src, force, amt, cnt))
+say('')
+say('=== variants (amount = ORDR_SUBTOTAL unless named) ===')
 
 
-def totals(src, force, amt, cnt):
+def totals(src, force, amt, cnt, codes=None, cx=False):
     o = 0
     a = 0.0
-    per_brand = {}
-    for code, (rows, i, want) in tabs.items():
-        ids = set()
-        n = 0
-        s = 0.0
+    per = {}
+    for code, (rows, i) in tabs.items():
+        want = codes.get(code, 190) if codes else 190
+        ids, n, ssum = set(), 0, 0.0
         for r in rows[1:]:
             try:
                 if int(float(r[i['comp_typeid']])) != want:
@@ -96,28 +102,39 @@ def totals(src, force, amt, cnt):
                 continue
             if force and i['st'] is not None and str(r[i['st']] or '').strip().lower() == 'force closed':
                 continue
+            if cx and i['cx'] is not None and num(r[i['cx']]) > 0:
+                continue
             n += 1
-            s += num(r[i[amt]])
+            ssum += num(r[i[amt]])
             ids.add(oid(r[i['orders']]))
-        per_brand[code] = (len(ids) if cnt == 'distinct' else n, s)
+        per[code] = (len(ids), n, ssum)
         o += len(ids) if cnt == 'distinct' else n
-        a += s
-    return o, a, per_brand
+        a += ssum
+    return o, a, per
 
+
+VAR = [
+    ('190 only, any src, force in, distinct', 0, 0, 'ordr_subtotal', 'distinct', None, False),
+    ('190 only, any src, force out, distinct', 0, 1, 'ordr_subtotal', 'distinct', None, False),
+    ('190 only, CC only, force in, distinct', 1, 0, 'ordr_subtotal', 'distinct', None, False),
+    ('190 only, CC only, force out, distinct', 1, 1, 'ordr_subtotal', 'distinct', None, False),
+    ('190 only, CC only, force out, rows', 1, 1, 'ordr_subtotal', 'rows', None, False),
+    ('190 only, CC only, force out, canceled 0', 1, 1, 'ordr_subtotal', 'distinct', None, True),
+    ('KB 207, others 190, CC only, force out', 1, 1, 'ordr_subtotal', 'distinct', {'KB': 207}, False),
+    ('KB 207, others 190, any src, force out', 0, 1, 'ordr_subtotal', 'distinct', {'KB': 207}, False),
+    ('KB 207, others 190, CC only, force in', 1, 0, 'ordr_subtotal', 'distinct', {'KB': 207}, False),
+]
+say('%-42s %8s %12s' % ('variant', 'orders', 'KWD'))
+for label, src, force, amt, cnt, codes, cx in VAR:
+    o, a, per = totals(src, force, amt, cnt, codes, cx)
+    say('%-42s %8d %12.3f' % (label, o, a))
 
 say('')
-say('%-6s %-6s %-14s %-9s %8s %12s' % ('src', 'force', 'amount', 'orders', 'orders', 'KWD'))
-for src, force, amt, cnt in COMBOS:
-    o, a, _ = totals(src, force, amt, cnt)
-    say('%-6s %-6s %-14s %-9s %8d %12.3f'
-        % ('CC only' if src else 'any', 'excl' if force else 'incl', amt, cnt, o, a))
-
-say('')
-say('per brand, with both his filters and the amount on ORDR_SUBTOTAL:')
-o, a, pb = totals(1, 1, 'ordr_subtotal', 'distinct')
+say('per brand for: KB 207, others 190, CC only, force out, ORDR_SUBTOTAL, distinct')
+o, a, per = totals(1, 1, 'ordr_subtotal', 'distinct', {'KB': 207}, False)
 for code in ('PH', 'BK', 'KB', 'TB', 'SW'):
-    if code in pb:
-        say('  %-3s orders %-5d amount %10.3f' % (code, pb[code][0], pb[code][1]))
+    if code in per:
+        say('  %-3s orders %-5d rows %-5d amount %10.3f' % (code, per[code][0], per[code][1], per[code][2]))
 say('  total orders %d, amount %.3f' % (o, a))
 
 # =============================== B. quality team scope ==========================
@@ -288,5 +305,20 @@ say('closest 12:')
 for d, qn, tn, un, wn, bn, n, f in near[:12]:
     say('  %.3f %-20s | %-8s | %-16s | %-10s | %-16s | calls %d -> %.2f %.2f %.2f %.2f'
         % (d, qn, tn, un, wn, bn, n, f[0], f[1], f[2], f[3]))
+
+say('')
+say('=== C. QA team: Title x day window sweep (BC CC EC NC) ===')
+for title in ('QA', 'OP', None):
+    for last in range(10, 29):
+        rs = [r for r in recs
+              if (title is None or r['title'] == title)
+              and r['d'] <= datetime.date(2026, 12, last)]
+        f = figures(rs)
+        if not f:
+            continue
+        d = sum(abs(f[i] - WANT[i]) for i in range(4))
+        if d < 0.6:
+            say('  %-4s to %2d Dec calls %-4d -> %.2f %.2f %.2f %.2f  (dist %.3f)'
+                % (title or 'any', last, len(rs), f[0], f[1], f[2], f[3], d))
 
 print('\n'.join(out))
