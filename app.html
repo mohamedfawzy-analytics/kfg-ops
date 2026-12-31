@@ -4758,6 +4758,20 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   table.qaagent.qaagent th+th,table.qaagent.qaagent td+td{width:9.5%;padding:3px 0 !important}
   table.qaagent.qaagent td{font-size:7.5px !important;letter-spacing:-.03em;overflow:hidden}
   .tscroll:has(.qaagent){overflow-x:visible}
+  /* the four people tables fit the phone instead of scrolling sideways: the same
+     treatment the quality agent table already had, applied to the team-leader,
+     agent, WhatsApp and Sales tables, whose columns carry their own minimum widths
+     that would otherwise hold the table wider than the screen */
+  #v-tl .tscroll,#v-agent .tscroll,#v-wa .tscroll,#v-sa .tscroll{overflow-x:hidden}
+  #v-tl .tscroll table,#v-agent .tscroll table,#v-wa .tscroll table,#v-sa .tscroll table{table-layout:fixed !important;width:100% !important}
+  #v-tl .tscroll th,#v-tl .tscroll td,#v-agent .tscroll th,#v-agent .tscroll td,
+  #v-wa .tscroll th,#v-wa .tscroll td,#v-sa .tscroll th,#v-sa .tscroll td{
+    min-width:0 !important;width:auto !important;white-space:normal !important;
+    font-size:7.5px !important;padding:2px 1px !important;line-height:1.15;overflow:hidden;word-break:break-word}
+  #v-tl .tscroll th:first-child,#v-tl .tscroll td:first-child,
+  #v-agent .tscroll th:first-child,#v-agent .tscroll td:first-child,
+  #v-wa .tscroll th:first-child,#v-wa .tscroll td:first-child,
+  #v-sa .tscroll th:first-child,#v-sa .tscroll td:first-child{width:24% !important;font-size:8px !important}
   /* the overall cells keep one height and never squash */
   #qcard .q8{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
   #qcard .qc{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;padding:6px 9px !important}
