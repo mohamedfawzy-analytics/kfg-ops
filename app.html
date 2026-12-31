@@ -3436,7 +3436,15 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     for(var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('on', tabs[j].getAttribute('data-k') === kind);
     /* the per-agent views are the only ones that need one row per agent, so they
        read their three tables the first time one of them is opened */
-    if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsLoad) window.__kfgLevelsLoad();
+    if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsLoad){
+      var lv = window.__kfgLevelsLoad();
+      /* The AM page is drawn from the people rows. On a cold visit they are still
+         being read when the tab opens, so the page is drawn again the moment they
+         are in - otherwise it opens empty and nothing ever fills it. */
+      if(kind === 'am' && lv && lv.then) lv.then(function(){
+        if(document.documentElement.getAttribute('data-page') === 'am') paintAm();
+      }).catch(function(){});
+    }
     if(kind === 'tl') paintTl();
     if(kind === 'am') paintAm();
     if(kind === 'agent') paintAgent(agentPick && agentPick.value);
