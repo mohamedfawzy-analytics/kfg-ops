@@ -18,24 +18,30 @@ def main():
     for a, b in [('PGHOST','KFG_DB_HOST'),('PGUSER','KFG_DB_USER'),('PGPASSWORD','KFG_DB_PASSWORD')]:
         env[a] = env.get(a) or env[b]
     env.update(PGPORT='5432', PGDATABASE='postgres', PGSSLMODE='require')
+    chunks = []
     for index, path in enumerate(map(Path, paths)):
         if not path.is_file():
             continue
         with path.open('rb') as handle:
-            data = gzip.compress(handle.read(2_000_000))
-        if len(data) > 1_048_576:
-            continue
-        encoded = base64.b64encode(data).decode('ascii')
-        query = f'''begin;
-          insert into kfg_diagnostics.run_details(run_id,attempt,item,contents_gzip)
-            values ({run},{attempt},'{label}-{index}',decode('{encoded}','base64'))
-            on conflict (run_id,attempt,item) do update set contents_gzip=excluded.contents_gzip,saved_at=now();
-          delete from kfg_diagnostics.run_details where saved_at < now()-interval '7 days';
-          delete from kfg_diagnostics.run_details where (run_id,attempt,item) in (
-            select run_id,attempt,item from kfg_diagnostics.run_details order by saved_at desc,run_id desc,item offset 32);
-          commit;'''
-        cmd = ['psql','-X','-q','-w','-v','ON_ERROR_STOP=1','-f','-']
-        subprocess.run(cmd, input=query, text=True, env=env, capture_output=True, check=True)
+            contents = handle.read(2_000_000)
+        if contents:
+            chunks.append(('--- diagnostic %d ---\n' % index).encode('utf-8') + contents)
+    if not chunks:
+        return
+    data = gzip.compress(b'\n'.join(chunks))
+    if len(data) > 1_048_576:
+        return
+    encoded = base64.b64encode(data).decode('ascii')
+    query = f'''begin;
+      insert into kfg_diagnostics.run_details(run_id,attempt,item,contents_gzip)
+        values ({run},{attempt},'{label}',decode('{encoded}','base64'))
+        on conflict (run_id,attempt,item) do update set contents_gzip=excluded.contents_gzip,saved_at=now();
+      delete from kfg_diagnostics.run_details where saved_at < now()-interval '7 days';
+      delete from kfg_diagnostics.run_details where (run_id,attempt,item) in (
+        select run_id,attempt,item from kfg_diagnostics.run_details order by saved_at desc,run_id desc,item offset 32);
+      commit;'''
+    cmd = ['psql','-X','-q','-w','-v','ON_ERROR_STOP=1','-f','-']
+    subprocess.run(cmd, input=query, text=True, env=env, capture_output=True, check=True)
 
 
 if __name__ == '__main__':
