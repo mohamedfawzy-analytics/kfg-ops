@@ -392,6 +392,18 @@ ob = [
           from public.daily_ob_sales where extra is null and """ + W + """
          group by 1, 2 order by 1, 2""", **K)]
 
+# His choice was manual refresh only, so a scheduled job that rebuilds anything by
+# itself is a build he did not ask for. The database is the only place that can
+# answer it, so the pull asks and prints the answer instead of anyone guessing.
+try:
+    _jobs = con.run("select jobname, schedule from cron.job where jobname like 'kfg%' order by 1")
+    if _jobs:
+        print('scheduled database jobs: ' + '; '.join('%s %s' % (r[0], r[1]) for r in _jobs))
+    else:
+        print('scheduled database jobs: none')
+except Exception as _e:
+    print('scheduled database jobs: could not be read (%s)' % str(_e)[:120])
+
 payload = {
     'run': RUN,
     'data_to': D2,

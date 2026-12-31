@@ -1483,7 +1483,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     renderOps(res[6] || []);
     renderFteSpan(res[2] || []);
     fillSpans(spansOf(res));
-    keyFig('conformance', d && d.wf && d.wf.conformance != null ? p2(d.wf.conformance) + ' vs target ' + thresholds.conformance + '%' : '\u2014');
+    keyFig('conformance', d && d.wf && d.wf.conformance != null ? p2(d.wf.conformance) + ' vs Target ' + thresholds.conformance + '%' : '\u2014');
   }
 
   function kpiCard(txt){
@@ -1750,7 +1750,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
         fig.textContent = at + ' of ' + Object.keys(d.gca).length;
       }
       else if(name.indexOf('aht against target') >= 0) fig.textContent = d.aht == null ? '\u2014'
-        : (s1(d.aht) + ' vs target ' + thresholds.aht + 's \u00b7 ' + Math.abs(d.aht - thresholds.aht).toFixed(1) + 's ' + (d.aht > thresholds.aht ? 'over' : 'under'));
+        : (s1(d.aht) + ' vs Target ' + thresholds.aht + 's \u00b7 ' + Math.abs(d.aht - thresholds.aht).toFixed(1) + 's ' + (d.aht > thresholds.aht ? 'over' : 'under'));
     }
     /* time on the floor: his definitions */
     var floor = document.querySelectorAll('#timeFloor .brow');
@@ -4630,7 +4630,7 @@ document.addEventListener('click', function(e){
           return '<button type="button" class="cald' + on + '" data-d="' + d + '">' + Number(d.slice(8)) + '</button>';
         }).join('')
       + '</div><div class="calfoot"><button type="button" class="calclear" id="calClear">All days</button><span>'
-      + (window.KFG_DAYS.size ? window.KFG_DAYS.size + ' selected' : 'all days') + '</span></div>';
+      + (window.KFG_DAYS.size ? window.KFG_DAYS.size + ' selected' : '') + '</span></div>';
     Array.prototype.forEach.call(pop.querySelectorAll('.cald'), function(b){
       b.onclick = function(){
         var d = b.getAttribute('data-d');
