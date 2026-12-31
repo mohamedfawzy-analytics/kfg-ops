@@ -3567,7 +3567,19 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
 
     if(tlSel && tls.length){
       var keep = tlSel.value;
-      tlSel.innerHTML = tls.map(function(t){
+      /* One person, one entry. The Master Sheet can carry the same team leader under
+         an old login and a new one, and the twin with nobody under it opened a blank
+         page. Rows whose leader carries the same name are one entry, and the entry
+         kept is the one that actually holds people. */
+      var byName = {}, order = [];
+      tls.forEach(function(t){
+        var k = String(t.name || '').trim().toLowerCase() || ('login:' + t.login_id);
+        var holds = (agents || []).some(function(a){ return a.team_leader_id === t.id; });
+        if(!byName[k]){ byName[k] = {t: t, holds: holds}; order.push(k); }
+        else if(holds && !byName[k].holds){ byName[k] = {t: t, holds: true}; }
+      });
+      var tlsOne = order.map(function(k){ return byName[k].t; });
+      tlSel.innerHTML = tlsOne.map(function(t){
         return '<option value="' + esc(t.login_id) + '">' + esc(t.name) + (t.login_id ? ' \u00b7 ' + esc(t.login_id) : '') + '</option>';
       }).join('');
       if(keep){
@@ -4999,19 +5011,26 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     var keys = Object.keys(per).sort(function(a, b){
       return (names[a] || a).localeCompare(names[b] || b);
     });
-    var rows = '';
+    var rows = '', blank = 0;
     keys.forEach(function(k){
       var a = per[k], nm = names[k] || k;
       if(q && (nm + ' ' + k).toLowerCase().indexOf(q) < 0) return;
-      rows += '<tr><td>' + nm + '</td>';
+      /* His rule: no purposeless items. A person with nothing on either side has
+         nothing to say on this table, so the row is left out and the page says how
+         many people it left out rather than printing eight dashes for each. */
+      var cells = '', any = false;
       ['team', 'kfg'].forEach(function(side){
         ['bc', 'cc', 'ec', 'nc'].forEach(function(m){
           var v = pct(a[side], m);
-          rows += '<td>' + fmt(v) + '</td>';
+          if(v !== null) any = true;
+          cells += '<td>' + fmt(v) + '</td>';
         });
       });
-      rows += '</tr>';
+      if(!any){ blank++; return; }
+      rows += '<tr><td>' + nm + '</td>' + cells + '</tr>';
     });
+    if(blank) rows += '<tr><td class="none" colspan="9">' + blank
+      + (blank === 1 ? ' agent has' : ' agents have') + ' no quality evaluation in this period.</td></tr>';
     body.innerHTML = rows || '<tr><td class="none" colspan="9">No agent matches that search.</td></tr>';
     // His call, 31 December: no date beside the Agent figures heading. The text is
     // left empty rather than removed, so nothing shifts and nothing replaces it.
