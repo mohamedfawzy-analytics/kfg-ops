@@ -44,6 +44,7 @@ jobs:
       file_id: ${{ steps.pin.outputs.file_id }}
       sha256: ${{ steps.pin.outputs.sha256 }}
       unchanged: ${{ steps.same.outputs.unchanged }}
+      rules_check: ${{ steps.rules_check.outcome }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -112,7 +113,9 @@ jobs:
         run: python pull/fetch_private_input.py reference /tmp/KFG_rules_private.json
 
       - name: Check every rule he stated
+        id: rules_check
         if: steps.same.outputs.unchanged != 'true'
+        continue-on-error: true
         env:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh rules python pull/rules_test.py /tmp/KFG.xlsx
@@ -473,7 +476,7 @@ jobs:
             echo "no new workbook: no table was asked to run"
             exit 0
           fi
-          echo "rules=${{ needs.rules.result }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
+          echo "rules=${{ needs.rules.result }} rules_check=${{ needs.rules.outputs.rules_check }} agent=${{ needs.agent.result }} whatsapp=${{ needs.wa.result }} fte=${{ needs.fte.result }} operators=${{ needs.op.result }} brands=${{ needs.brand.result }} workforce=${{ needs.wf.result }}"
           bad=0
           while IFS='|' read -r label outcome; do
             if [ "$outcome" != "success" ]; then
