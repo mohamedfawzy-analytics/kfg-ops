@@ -4690,7 +4690,13 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
    and the five OB tabs), never from a figure kept on the page. A percentage is
    always one sum over another: the counts travel, the percentage does not. */
 (function(){
-  var Q6 = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp'];
+  /* The queues this page shows, from the rules row the pull publishes: his Targets
+     tab's own list when it names one, the approved order only when it does not. */
+  function queues(){
+    var r = (window.__KFG_TARGETS || {})._rules || {};
+    var q = r.queues;
+    return (q && q.length) ? q.slice() : ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp'];
+  }
   var M = ['BC', 'CC', 'EC', 'NC'];
   /* the brands this page charts: his Targets tab when it names them, the approved
      order otherwise. One list on the page, taken from the card that already owns it. */
@@ -4805,14 +4811,15 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       }
       cards.innerHTML = html;
       var rows = '';
-      for(var q = 0; q < Q6.length; q++){
+      var Q = queues();
+      for(var q = 0; q < Q.length; q++){
         // His call, 31 December: the KFG CLIENT table does not show an English
         // inbound row. The QA TEAM table keeps its own, and no figure changes:
         // this drops a row from the client table only.
-        if(cfg[2] === 'kfg' && Q6[q] === 'IB EN') continue;
-        var a = agg(qa, cfg[2], Q6[q], days);
-        if(!a.c){ rows += '<tr><td>' + Q6[q] + '</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td></tr>'; continue; }
-        rows += '<tr><td>' + Q6[q] + '</td>';
+        if(cfg[2] === 'kfg' && Q[q] === 'IB EN') continue;
+        var a = agg(qa, cfg[2], Q[q], days);
+        if(!a.c){ rows += '<tr><td>' + Q[q] + '</td><td>\u2014</td><td>\u2014</td><td>\u2014</td><td>\u2014</td></tr>'; continue; }
+        rows += '<tr><td>' + Q[q] + '</td>';
         for(var m = 0; m < M.length; m++){
           var v2 = pct(a, M[m].toLowerCase());
           var t2 = tg(cfg[3] + (M[m] === 'NC' ? 'NC' : M[m] === 'EC' ? 'EUC' : M[m]), 95);
