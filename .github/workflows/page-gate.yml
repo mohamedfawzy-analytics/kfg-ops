@@ -41,10 +41,15 @@ jobs:
         id: deploy
         run: |
           set -uo pipefail
+          # The file to look for is this run's, or main's if main has moved on since the
+          # push: a run that arrives late must check the page that is live, not fail
+          # because someone pushed after it started.
           want=$(sha256sum app.html | cut -d' ' -f1)
+          git fetch -q --depth=1 origin main || true
+          mainfile=$(git show origin/main:app.html 2>/dev/null | sha256sum | cut -d' ' -f1 || echo '')
           for i in $(seq 1 60); do
             got=$(curl -fsS "$KFG_BASE/app.html?gate=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
-            if [ "$got" = "$want" ]; then
+            if [ "$got" = "$want" ] || { [ -n "$mainfile" ] && [ "$got" = "$mainfile" ]; }; then
               echo "serving=$want" >> "$GITHUB_OUTPUT"
               echo "The live page is this commit."
               exit 0
