@@ -3,11 +3,15 @@ sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(_
 import gate
 XL=''+__import__('sys').argv[1] if len(__import__('sys').argv)>1 else '/tmp/KFG.xlsx'+''
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
-sheets={'PH':'Pizza Hut','BK':'Burger King','SW':'Subway','TB':'Taco Bell','KB&FF':'Kababji & FleyFley ','APB':'APB'}
+import rules as rulebook
+RULES=rulebook.from_workbook(wb)
+sheets=rulebook.brand_tabs(RULES)
+STATUS_OK=rulebook.order_status(RULES)
+SRC_OK=rulebook.source_name(RULES)
 # His GCA rule: an order that also appears in the brand's OB tab is a sales order,
 # not a call-centre order, so it is not counted in GCA. The OB tab carries the same
 # 'orders' id column as the brand tab, which is what the two are matched on.
-OB={'PH':'PH OB','BK':'BK OB','SW':'Sub OB','TB':'TB OB','KB&FF':'KB OB'}
+OB={code: tab for code, tab, _ in rulebook.ob_tabs(RULES)}
 def load(sn):
     ws=wb[sn]; rows=list(ws.iter_rows(values_only=True))
     hdr=[str(x).strip().lower() for x in rows[0]]
@@ -55,7 +59,7 @@ per_order=collections.defaultdict(dict)      # (day, brand) -> {order id: max su
 order_agent={}                               # (day, brand, order id) -> login
 for code,sn in sheets.items():
     for d,s,src,st,login,oid in load(sn):
-        if st=='Closed' and src=='Call Center (Default)':
+        if str(st).strip().casefold()==STATUS_OK and str(src).strip()==SRC_OK:
             k=(d,code)
             per_order[k][oid]=max(per_order[k].get(oid,0.0), s)
             if login and oid not in order_agent: order_agent[(d,code,oid)]=login

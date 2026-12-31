@@ -92,6 +92,15 @@ TOL_GCA = 0.05
 # ---------------------------------------------------------------- workbook side
 def compute_book(path, d1, d2):
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    # the brands, their tabs and the order rule come from his Targets tab, read
+    # from the same workbook this gate is checking; a tab that says nothing leaves
+    # the pairs the dashboard has always used
+    import rules as rulebook
+    RULES = rulebook.from_workbook(wb)
+    BRANDS = rulebook.brand_tabs(RULES)
+    OB_TABS = {code: tab for code, tab, _ in rulebook.ob_tabs(RULES)}
+    STATUS_OK = rulebook.order_status(RULES)
+    SRC_OK = rulebook.source_name(RULES)
     def inr(d): return d and d1 <= d <= d2
     def rows(sheet):
         return list(wb[sheet].iter_rows(values_only=True)) if sheet in wb.sheetnames else None
@@ -246,7 +255,7 @@ def compute_book(path, d1, d2):
         for r in sh[1:]:
             d = dayof(r[iD])
             if not inr(d): continue
-            if str(r[iSt]) != 'Closed' or str(r[iSrc]) != 'Call Center (Default)': continue
+            if str(r[iSt]).strip().casefold() != STATUS_OK or str(r[iSrc]).strip() != SRC_OK: continue
             oid = r[iO] if iO is not None else id(r)
             if oid in ob: continue                           # OB order: sales, not GCA
             # one order is one order: his DAX averages over distinct order ids and

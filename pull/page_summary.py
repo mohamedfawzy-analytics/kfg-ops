@@ -326,7 +326,11 @@ try:
             if r[2]:
                 login_to_id.setdefault(str(r[2]).strip(), r[0])   # the OB tabs still carry old short ids
         wbo = openpyxl.load_workbook(xlo, data_only=True, read_only=True)
-        for code, tab in OB_TABS:
+        import rules as rulebook
+        RULES = rulebook.from_workbook(wbo)
+        STATUS_OK = rulebook.order_status(RULES)
+        SRC_OK = rulebook.source_name(RULES)
+        for code, tab in [(c, t) for c, t, _ in rulebook.ob_tabs(RULES)]:
             if tab not in wbo.sheetnames:
                 continue
             it = wbo[tab].iter_rows(values_only=True)
@@ -337,7 +341,7 @@ try:
             jsub, jsrc, jst, jag = (hdr.index('ordr_subtotal'), hdr.index('src_name'),
                                     hdr.index('orderstatus'), hdr.index('agent'))
             for r in it:
-                if r[jsrc] != 'Call Center (Default)' or str(r[jst]) != 'Closed':
+                if str(r[jsrc]).strip() != SRC_OK or str(r[jst]).strip().casefold() != STATUS_OK:
                     continue
                 ag = r[jag]
                 login = str(int(ag)) if isinstance(ag, (int, float)) else str(ag or '').strip()

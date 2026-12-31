@@ -39,6 +39,9 @@ RULE_QA_ATTR = ('qa nc attribute', 'nc attribute', 'quality attribute count')
 RULE_OB_TAB = ('ob tab', 'outbound tab')
 RULE_STATUS = ('order status', 'orderstatus', 'closed status')
 RULE_SOURCE = ('source name', 'src name', 'call source')
+RULE_BRAND_TAB = ('brand tab', 'brand sheet', 'brand detail tab')
+RULE_QUEUES = ('queues', 'queue list', 'quality queues')
+RULE_TARGET_TYPE = ('target type',)
 
 
 def _rule_kind(label_key):
@@ -58,6 +61,14 @@ def _rule_kind(label_key):
         return 'order_status'
     if label_key in RULE_SOURCE:
         return 'source_name'
+    for pre in RULE_BRAND_TAB:
+        if label_key.startswith(pre + ' '):
+            return 'brand_tab'
+    if label_key in RULE_QUEUES:
+        return 'queues'
+    for pre in RULE_TARGET_TYPE:
+        if label_key.startswith(pre + ' '):
+            return 'target_type'
     return None
 
 
@@ -76,6 +87,29 @@ def _rule_value(kind, label_key, value):
         if not text:
             raise ValueError('needs a value')
         return text
+    if kind == 'queues':
+        parts = [p.strip() for p in str(value or '').replace(';', ',').split(',')]
+        return [p for p in parts if p]
+    if kind == 'target_type':
+        text = str(value or '').strip()
+        if '|' in text:
+            queue, tt = text.split('|', 1)
+        else:
+            bits = text.rsplit(None, 1)
+            if len(bits) != 2:
+                raise ValueError('needs a queue and a target type, like "WhatsApp|manual program level"')
+            queue, tt = bits
+        return [queue.strip(), tt.strip()]
+    if kind == 'brand_tab':
+        text = str(value or '').strip()
+        if '|' in text:
+            code, tab = text.split('|', 1)
+        else:
+            bits = text.rsplit(None, 1)
+            if len(bits) != 2:
+                raise ValueError('needs a brand and a tab, like "PH|Pizza Hut"')
+            code, tab = bits
+        return [code.strip(), tab.strip()]
     if kind == 'ob_tab':
         text = str(value or '').strip()
         if '|' in text:

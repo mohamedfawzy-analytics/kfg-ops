@@ -267,8 +267,18 @@ class Book(object):
 
     def _gca(self, wb):
         """His GCA: distinct order ids, max subtotal per order, Closed and Call
-        Center (Default) only, the brand's OB orders removed."""
-        missing = [s for s in list(BRAND_SHEETS.values()) + ['GCA Target'] if s not in wb.sheetnames]
+        Center (Default) only, the brand's OB orders removed.
+
+        The brand tabs, the OB tabs and the order rule come from his Targets tab,
+        read from this same workbook; a tab that says nothing leaves the pairs and
+        the rule the dashboard has always used."""
+        import rules as rulebook
+        RULES = rulebook.from_workbook(wb)
+        brand_sheets = rulebook.brand_tabs(RULES)
+        ob_sheets = {code: tab for code, tab, _ in rulebook.ob_tabs(RULES)}
+        status_ok = rulebook.order_status(RULES)
+        src_ok = rulebook.source_name(RULES)
+        missing = [s for s in list(brand_sheets.values()) + ['GCA Target'] if s not in wb.sheetnames]
         if missing:
             self.notes.append('no %s tab' % ', '.join(missing))
             return
@@ -285,7 +295,7 @@ class Book(object):
                     target[(d, code)] = num(r[i])
         per_order = collections.defaultdict(dict)
         order_agent = {}
-        for code, sheet in BRAND_SHEETS.items():
+        for code, sheet in brand_sheets.items():
             if sheet not in wb.sheetnames:
                 continue
             rs = wb[sheet].iter_rows(values_only=True)
@@ -300,7 +310,7 @@ class Book(object):
                 d = dayof(r[ix['dob']])
                 if not self._in(d):
                     continue
-                if str(r[ix['orderstatus']]) != 'Closed' or str(r[ix['src_name']]) != 'Call Center (Default)':
+                if str(r[ix['orderstatus']]).strip().casefold() != status_ok or str(r[ix['src_name']]).strip() != src_ok:
                     continue
                 oid = r[ix['orders']]
                 k = (d, code)
@@ -310,7 +320,7 @@ class Book(object):
                     order_agent[(d, code, oid)] = login
         for (d, code), orders in per_order.items():
             ob = set()
-            sheet = OB_SHEETS.get(code)
+            sheet = ob_sheets.get(code)
             if sheet and sheet in wb.sheetnames:
                 rs = wb[sheet].iter_rows(values_only=True)
                 h = [str(x).strip().lower() for x in next(rs)]

@@ -28,6 +28,7 @@ import openpyxl
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
+import rules as rulebook
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
 
@@ -40,15 +41,23 @@ TARGET_KEYS = {'IB AR': 'QA NC Attribute IB', 'IB EN': 'QA NC Attribute IB',
                'WhatsApp': 'QA NC Attribute IB WhatsApp', 'OB Sales': 'QA NC Attribute IB OB Sales',
                'CDM': 'QA NC Attribute IB CDM', 'Survey': 'QA NC Attribute IB Survey'}
 
-# The six queues his page shows, in his order.
-QUEUES = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp']
-
-# His Target Type per queue, for the team side. WhatsApp counts the Program Level
-# evaluations; OB Sales, Survey and CDM count the Agent Level ones. IB AR he has
-# not named, so every Target Type its rows carry is counted and the log names them.
-TARGET_TYPE = {'IB AR': 'manual program level', 'WhatsApp': 'manual program level',
-               'OB Sales': 'manual agent level', 'Survey': 'manual agent level',
-               'CDM': 'manual agent level'}
+# The queues his page shows, in his order, and the Target Type each one counts on
+# the team side, come from his Targets tab: a row "Queues |" and a row
+# "Target type WhatsApp | manual program level". A tab that names neither leaves
+# the values the page has always shown, and the pull says which ones it left.
+_RULES = None
+def load_rules():
+    global _RULES
+    if _RULES is not None:
+        return _RULES
+    try:
+        wb0 = openpyxl.load_workbook(XL, data_only=True, read_only=True)
+        _RULES = rulebook.from_workbook(wb0)
+        wb0.close()
+    except Exception as e:
+        print('the rules could not be read from the Targets tab:', str(e)[:120])
+        _RULES = {}
+    return _RULES
 
 # What each stacked table is. The label is the one cell above its header row.
 BLOCKS = {
@@ -418,11 +427,11 @@ def read():
                 if not lang.lower().startswith('ar'):
                     lang_out[0] += 1
                     continue
-                if i_tt is not None and tt.lower() != TARGET_TYPE['IB AR']:
+                if i_tt is not None and tt.lower() != rulebook.target_type(load_rules())['IB AR']:
                     other_type[0] += 1
                     continue
-            elif side == 'team' and q in TARGET_TYPE and i_tt is not None:
-                if tt.lower() != TARGET_TYPE[q]:
+            elif side == 'team' and q in rulebook.target_type(load_rules()) and i_tt is not None:
+                if tt.lower() != rulebook.target_type(load_rules())[q]:
                     other_type[0] += 1
                     continue
             login = str(int(agn)) if agn == int(agn) else str(agn)
@@ -583,18 +592,14 @@ def main():
         if v:
             print('  %-4s overall  BC %.2f  CC %.2f  EC %.2f  NC %.2f'
                   % (side, v[0], v[1], v[2], v[3] if v[3] is not None else float('nan')))
-        for q in QUEUES:
+        for q in rulebook.queues(load_rules()):
             v = pct(side, q)
             if v:
                 print('       %-9s BC %.2f  CC %.2f  EC %.2f  NC %.2f'
                       % (q, v[0], v[1], v[2], v[3] if v[3] is not None else float('nan')))
 
-    # --- his own reference figures, so a broken rule is visible in the log -----
-    # His Power BI screenshot of the client side (all dates): 84.02 / 99.70 / 89.64 / 91.88.
-    ref = pct('kfg')
-    if ref and abs(ref[0] - 84.02) > 0.05:
-        print('::warning title=Quality::the client overall BC reads %.2f against the 84.02 he showed'
-              % ref[0])
+    # His own figures are compared by the rules gate against the workbook's own
+    # cells; nothing here holds a number of his to compare against.
     gate.log(con, True, 'quality imported: %d rows, %s..%s' % (len(rows), D1, D2), 'quality', through=D2)
     con.close()
     return 0

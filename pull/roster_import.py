@@ -15,7 +15,7 @@ nameless person on the page is worse than a missing one.
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import openpyxl, gate
+import openpyxl, gate, re
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
 def _stop(t, e, tb):
@@ -45,8 +45,6 @@ def perm_denied(e):
     return False
 
 
-PREFIXES = ('TL-', 'QA-', 'TR-', 'AM-')
-
 def txt(v):
     return '' if v is None else str(v).strip()
 
@@ -58,12 +56,11 @@ def login_of(v):
 
 def plain(name):
     """'TL-Martin Nabil' -> 'Martin Nabil' so a team-leader cell can be matched
-    to the person it names."""
+    to the person it names. The prefix is whatever letters the sheet puts before
+    the dash, so a new kind of login needs no change here."""
     n = txt(name)
-    for p in PREFIXES:
-        if n.upper().startswith(p):
-            return n[len(p):].strip()
-    return n
+    m = re.match(r'^[A-Za-z]{1,5}\s*-\s*', n)
+    return n[m.end():].strip() if m else n
 
 wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
 if 'Master Sheet' not in wb.sheetnames:
