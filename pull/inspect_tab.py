@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
-WANT = os.environ.get('KFG_TAB', 'KPIS TL')
+WANT = os.environ.get('KFG_TAB', 'TL KPIs, AM KPIs')
 
 
 def find_tab(names, want):
@@ -32,21 +32,28 @@ def find_tab(names, want):
     return None
 
 
+def look(wb, want):
+    tab = find_tab(wb.sheetnames, want)
+    got = {'wanted': want, 'matched': tab}
+    if not tab:
+        return got
+    rows = []
+    for i, r in enumerate(wb[tab].iter_rows(values_only=True)):
+        rows.append([None if v is None else str(v)[:60] for v in r])
+        if i >= 14:
+            break
+    ws = wb[tab]
+    got['rows'] = getattr(ws, 'max_row', None)
+    got['cols'] = getattr(ws, 'max_column', None)
+    got['head'] = rows
+    return got
+
+
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
-    out = {'wanted': WANT, 'sheets': list(wb.sheetnames)}
-    tab = find_tab(wb.sheetnames, WANT)
-    out['matched'] = tab
-    if tab:
-        rows = []
-        for i, r in enumerate(wb[tab].iter_rows(values_only=True)):
-            rows.append([None if v is None else str(v)[:60] for v in r])
-            if i >= 12:
-                break
-        ws = wb[tab]
-        out['rows'] = getattr(ws, 'max_row', None)
-        out['cols'] = getattr(ws, 'max_column', None)
-        out['head'] = rows
+    out = {'wanted': WANT, 'sheets': list(wb.sheetnames), 'tabs': []}
+    for want in [w.strip() for w in WANT.split(',') if w.strip()]:
+        out['tabs'].append(look(wb, want))
     if 'Master Sheet' in wb.sheetnames:
         for r in wb['Master Sheet'].iter_rows(max_row=1, values_only=True):
             out['master_header'] = [None if v is None else str(v) for v in r]
