@@ -3437,13 +3437,25 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     /* the per-agent views are the only ones that need one row per agent, so they
        read their three tables the first time one of them is opened */
     if((kind === 'am' || kind === 'tl' || kind === 'agent') && window.__kfgLevelsLoad){
-      var lv = window.__kfgLevelsLoad();
-      /* The AM page is drawn from the people rows. On a cold visit they are still
-         being read when the tab opens, so the page is drawn again the moment they
-         are in - otherwise it opens empty and nothing ever fills it. */
-      if(kind === 'am' && lv && lv.then) lv.then(function(){
-        if(document.documentElement.getAttribute('data-page') === 'am') paintAm();
-      }).catch(function(){});
+      /* The per-person tabs are drawn from rows that are read after the tab is
+         pressed. On a cold visit the read cannot even start until the page knows
+         its period, so it is started the moment the tables land - and the AM page,
+         which draws itself from the people rows, is drawn again once they are in.
+         Without this the tab opens empty on a cold visit and nothing ever fills it. */
+      var kick = function(){
+        if(!window.__KFG_DATA_TO) return false;
+        var lv = window.__kfgLevelsLoad();
+        if(kind === 'am' && lv && lv.then) lv.then(function(){
+          if(document.documentElement.getAttribute('data-page') === 'am') paintAm();
+        }).catch(function(){});
+        return true;
+      };
+      if(!kick()){
+        document.addEventListener('kfg-data', function once(){
+          document.removeEventListener('kfg-data', once);
+          if(document.documentElement.getAttribute('data-page') === 'am') kick();
+        });
+      }
     }
     if(kind === 'tl') paintTl();
     if(kind === 'am') paintAm();
