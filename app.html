@@ -1176,8 +1176,19 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
      the rows that draw the element; nothing here is typed by hand.
      Thresholds come from the workbook target tab when present.
      ===================================================================== */
-  var DEFAULT_TARGETS = Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
-  var thresholds = DEFAULT_TARGETS;
+  /* The typed targets are on their way out: they are his numbers, and his numbers
+     belong in his Targets tab. With ?diag=1 the typed block is replaced by a proxy
+     that throws the moment anything reads a target, so the console names the exact
+     line that reaches for one before the workbook has supplied it. Without the
+     flag nothing changes for him. */
+  var DIAG = /[?&]diag=1\b/.test(location.search);
+  var DEFAULT_TARGETS = DIAG ? null
+    : Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
+  var thresholds = DIAG
+    ? new Proxy({}, {get: function(t, k){
+        throw new Error('KFG_TYPED_TARGETS_READ:' + String(k) + ' at ' + (new Error().stack || ''));
+      }})
+    : DEFAULT_TARGETS;
   window.DEFAULT_TARGETS = DEFAULT_TARGETS;
   window.KFG_TARGET = function(key){ return thresholds[key]; };
 
