@@ -140,8 +140,8 @@ def main():
     print('outbound: %d distinct orders, %.3f KWD, %s..%s' % (total_orders, total_amount, D1, D2))
 
     con = gate.connect()
-    con.run("delete from public.daily_ob_sales where metric_date between cast(:a as date) and cast(:b as date)",
-            a=str(D1), b=str(D2))
+    # derived from the five OB tabs on every pull: clear it, then write this run
+    con.run("delete from public.daily_ob_sales")
     CHUNK = 400
 
     def lit(v):

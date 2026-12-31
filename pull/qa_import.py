@@ -264,8 +264,10 @@ def main():
         print('quality: %d logins in the sheet are not on the roster; their rows are kept '
               'under the login id so nothing is lost: %s' % (len(unmatched), ', '.join(unmatched[:12])))
 
-    con.run("delete from public.daily_qa_metrics where metric_date between cast(:a as date) and cast(:b as date)",
-            a=str(D1), b=str(D2))
+    # The whole table is derived from this one tab on every pull, so a row this run
+    # did not produce is stale by definition: it is cleared, not left behind. A
+    # narrower delete kept the days an earlier import had written under other dates.
+    con.run("delete from public.daily_qa_metrics")
     rows = []
     for (d, side, q, login), c in sorted(per.items()):
         rows.append((str(d), side, q, login, login_to_id.get(login), c['calls'], c['bc'], c['cc'],
