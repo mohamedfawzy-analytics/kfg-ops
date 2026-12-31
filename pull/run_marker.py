@@ -21,6 +21,11 @@ import gate
 SOURCE = 'dashboard-release'
 REQUIRED = {'rules', 'roster', 'workforce', 'action', 'operators', 'fte', 'perf', 'whatsapp', 'brand-aht', 'targets'}
 DATED = {'workforce', 'action', 'operators', 'fte', 'perf', 'whatsapp', 'targets'}
+# His rules report, they do not veto. The row still has to be written and its
+# verdict is still logged and shown, but a broken rule no longer stops the page
+# from publishing (he confirmed this on 31 Dec 2026). Every other row below keeps
+# its veto, so a table that failed its import or its gate still blocks.
+ADVISORY = {'rules'}
 
 
 def run_id(env=os.environ):
@@ -75,7 +80,8 @@ def finish(con, run, jobs_ok):
         through = ledger.get('perf', (False, None))[1]
         through = str(through)[:10] if through is not None else None
         good = bool(jobs_ok) and through is not None and all(
-            ledger.get(source, (False, None))[0] is True
+            source in ledger
+            and (ledger[source][0] is True or source in ADVISORY)
             and (source not in DATED or str(ledger[source][1])[:10] == through)
             for source in REQUIRED)
         con.run('''update public.kfg_pull_status
@@ -107,7 +113,7 @@ def settle(con, run, through, state):
         return False          # nothing of this run's is pending: leave the marker alone
     for source in REQUIRED:
         row = state.get(source)
-        if not row or row[0] is not True:
+        if not row or (row[0] is not True and source not in ADVISORY):
             return False
         if source in DATED and str(row[1])[:10] != str(through)[:10]:
             return False
