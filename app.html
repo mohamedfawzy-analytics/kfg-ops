@@ -2261,6 +2261,23 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       try{ document.dispatchEvent(new Event('kfg-data')); }catch(e){}
       window.__liveAt = new Date().toISOString();
       document.documentElement.setAttribute('data-live', 'on');
+      /* The four people pages each read their own table when they are opened, so the
+         first person to open one waits for it. The project page is live now, so the
+         rest are read in the background, one after another, and by the time a tab is
+         pressed its table is already there. Nothing is painted until a page is
+         opened: this only fills the same cache the page would fill itself. */
+      try{
+        setTimeout(function(){
+          var next = 0, pages = ['qa', 'wa', 'sa'];
+          (function step(){
+            if(next >= pages.length) return;
+            var k = pages[next++];
+            try{ loadPage(k); }catch(e){}
+            setTimeout(step, 900);
+          })();
+        }, 1500);
+      }catch(e){}
+
       clearWarn();
       hideWait();
       stampData();
