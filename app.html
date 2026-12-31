@@ -4823,7 +4823,11 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   /* the same fit, stated against the table itself: the wide metric table carries its
      own minimum widths (a 330px cell among them) that hold it 1,491px wide whatever
      the wrapper does, so the table and its cells are overridden directly */
-  #v-tl table,#v-agent table,#v-wa table,#v-sa table{table-layout:fixed !important;width:100% !important}
+  /* .tbl carries min-width:max-content, which is what actually holds these tables
+     wider than the screen: the table's own minimum has to be released, not only the
+     cells' */
+  #v-tl table,#v-agent table,#v-wa table,#v-sa table{
+    table-layout:fixed !important;width:100% !important;min-width:0 !important;max-width:100% !important}
   #v-tl table th,#v-tl table td,#v-agent table th,#v-agent table td,
   #v-wa table th,#v-wa table td,#v-sa table th,#v-sa table td{
     min-width:0 !important;max-width:none !important;white-space:normal !important;
