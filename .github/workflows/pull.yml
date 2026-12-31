@@ -139,6 +139,12 @@ jobs:
           KFG_XL: /tmp/KFG.xlsx
         run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python roster_import.py'
 
+      # His TL KPIs tab is the KPI list, the weights and the targets the team-leader
+      # page reads. It is imported on every pull so the page never holds a KPI, a
+      # weight or a target of its own.
+      - name: Import the TL KPIs tab
+        run: bash monitor/quiet-step.sh "${GITHUB_JOB}-import" bash -c 'cd pull && python tl_kpis_import.py'
+
   agent:
     needs: rules
     if: needs.rules.result == 'success' && needs.rules.outputs.unchanged != 'true'
