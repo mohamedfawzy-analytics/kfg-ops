@@ -70,6 +70,9 @@ class Conn:
         s = _load()
         t = ' '.join(sql.split()).lower()
         s['sql'].append(t)
+        if 'information_schema.columns' in t:
+            # the writer asks the table what columns it has before it writes to one
+            return [[1]] if kw.get('c') == 'staff_function' else []
         if t.startswith('select id::text, login_id'):
             return [list(r) for r in s['agents']]
         if t.startswith('select id::text, name from agents'):
@@ -101,6 +104,13 @@ def main():
     tmp = tempfile.mkdtemp()
     xl = os.path.join(tmp, 'book.xlsx')
     make_sheet(xl)
+    # the importer is copied out of the repository and run as its own script, so
+    # what is tested is exactly the file the pull runs, never a hand-kept twin
+    importer = os.path.join(tmp, 'roster_new.py')
+    with open(os.path.join(HERE, 'roster_import.py')) as f:
+        src = f.read()
+    with open(importer, 'w') as f:
+        f.write(src)
     state = os.path.join(tmp, 'state.json')
     with open(state, 'w') as f:
         json.dump({'agents': [list(a) for a in AGENTS], 'writes': [], 'sql': [],
@@ -113,7 +123,7 @@ def main():
     env['KFG_XL'] = xl
     env['ROSTER_STATE'] = state
     env['PYTHONPATH'] = pkg + os.pathsep + env.get('PYTHONPATH', '')
-    r = subprocess.run([sys.executable, IMPORTER], env=env, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, importer], env=env, capture_output=True, text=True)
     out = r.stdout + r.stderr
     with open(state) as f:
         s = json.load(f)

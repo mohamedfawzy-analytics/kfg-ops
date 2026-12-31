@@ -18,6 +18,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import openpyxl, gate
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
+def _stop(t, e, tb):
+    """A failure here is public in the log, so it says what kind of failure it was
+    and nothing about the sheet: the class, and the database's own state code."""
+    code = ''
+    for a in (getattr(e, 'args', None) or ()):
+        if isinstance(a, str) and len(a) == 5 and a.isdigit():
+            code = a
+    print('roster: stopped with %s%s' % (t.__name__, (' sqlstate ' + code) if code else ''))
+sys.excepthook = _stop
+
 PREFIXES = ('TL-', 'QA-', 'TR-', 'AM-')
 
 def txt(v):
@@ -97,14 +107,36 @@ for r in rows[1:]:
 print('Master Sheet rows', len(sheet))
 
 con = gate.connect()
-# The queue a person works is part of the roster the sheet already carries, so it
-# belongs on the agent row next to the team leader and the account manager. The
-# column is added once and then only written; a pull that cannot add it says so
-# instead of quietly writing nothing.
 # What a person does - OB Sales, WhatsApp, CDM, a brand queue - is the sheet's
 # Queue column and is written to agents.staff_function, which is where the pages
 # read it. Nothing about it is typed into a page.
-QF = ", coalesce(staff_function,'')"
+#
+# The column is added once if the table does not carry it yet, and a pull that
+# cannot add it still writes the rest of the roster: a person's name, leader and
+# manager matter more than their queue, and losing them because one column could
+# not be added would be the worse failure. The queue is then reported as left
+# alone rather than silently dropped.
+def has_col(name):
+    return bool(con.run("select 1 from information_schema.columns where table_schema='public' "
+                        "and table_name='agents' and column_name=:c limit 1", c=name))
+
+CAN_Q = has_col('staff_function')
+if not CAN_Q:
+    try:
+        con.run('alter table agents add column if not exists staff_function text')
+        CAN_Q = has_col('staff_function')
+    except Exception as e:
+        print('roster: the staff_function column could not be added, the function is left as it is:',
+              str(e)[:160])
+if CAN_Q and has_col('queue'):
+    # the function used to be written to agents.queue; carry it across once, so a
+    # person's function does not vanish when the column it lives in changes
+    try:
+        con.run("update agents set staff_function = queue where coalesce(staff_function,'') = '' "
+                "and coalesce(queue,'') <> ''")
+    except Exception as e:
+        print('roster: the old queue column could not be carried across:', str(e)[:160])
+QF = ", coalesce(staff_function,'')" if CAN_Q else ", ''"
 people = {}
 for r in con.run("select id::text, login_id, name, coalesce(team_leader_id::text,''), coalesce(account_manager_id::text,'')" + QF + " from agents"):
     if r[1]:
@@ -149,9 +181,14 @@ for row in sheet:
     ins.append((row['login'], row['name'], tl_id, am_id, row['q']))
 
 for login, name, tl_id, am_id, q in ins:
-    con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status, staff_function)
-               values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active', :q)""",
-            l=login, n=name, t=tl_id, a=am_id, q=q)
+    if CAN_Q:
+        con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status, staff_function)
+                   values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active', :q)""",
+                l=login, n=name, t=tl_id, a=am_id, q=q)
+    else:
+        con.run("""insert into agents (login_id, name, team_leader_id, account_manager_id, status)
+                   values (:l, :n, cast(:t as uuid), cast(:a as uuid), 'active')""",
+                l=login, n=name, t=tl_id, a=am_id)
 print('roster: created', len(ins))
 
 # the new rows change what a name resolves to, so the tree is read again before the
@@ -185,14 +222,18 @@ for row in sheet:
         keep_am = False
     new_name = row['name'] or p['name']
     if (new_name == p['name'] and (tl_id or '') == p['tl'] and (am_id or '') == p['am']
-            and (QUEUE is None or row['q'] == (p.get('q') or ''))):
+            and (QUEUE is None or not CAN_Q or row['q'] == (p.get('q') or ''))):
         same += 1
         continue
     upd.append((p['id'], new_name, tl_id, am_id, row['q']))
 
 for uid, name, tl_id, am_id, q in upd:
-    con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid), staff_function = :q where id = cast(:i as uuid)",
-            n=name, t=tl_id, a=am_id, q=q, i=uid)
+    if CAN_Q:
+        con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid), staff_function = :q where id = cast(:i as uuid)",
+                n=name, t=tl_id, a=am_id, q=q, i=uid)
+    else:
+        con.run("update agents set name = :n, team_leader_id = cast(:t as uuid), account_manager_id = cast(:a as uuid) where id = cast(:i as uuid)",
+                n=name, t=tl_id, a=am_id, i=uid)
 print('roster: updated', len(upd), 'unchanged', same, 'created', len(ins),
       'sheet logins still with no agent row', len(missing))
 if missing:
