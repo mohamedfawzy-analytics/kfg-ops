@@ -44,6 +44,28 @@ RULE_QUEUES = ('queues', 'queue list', 'quality queues')
 RULE_TARGET_TYPE = ('target type',)
 
 
+RULE_PREFIXES = {'brands': RULE_BRANDS, 'ob_min': RULE_OB_MIN, 'qa_attr': RULE_QA_ATTR,
+                 'ob_tab': RULE_OB_TAB, 'brand_tab': RULE_BRAND_TAB,
+                 'target_type': RULE_TARGET_TYPE}
+
+
+def _rule_name(kind, label):
+    """What the row is about: the words he wrote after the rule's own name.
+
+    "QA NC Attribute IB AR" is about "IB AR", not about "AR"; "Target type OB
+    Sales" is about "OB Sales". Taking the last word loses every name that is
+    two words long, so the prefix is measured and removed instead."""
+    prefixes = RULE_PREFIXES.get(kind) or ()
+    words = str(label or '').split()
+    low = [w.casefold() for w in words]
+    best = 0
+    for pre in prefixes:
+        pw = pre.split()
+        if low[:len(pw)] == pw and len(pw) > best:
+            best = len(pw)
+    return ' '.join(words[best:]).strip() if best else ''
+
+
 def _rule_kind(label_key):
     for pre in RULE_BRANDS:
         if label_key == pre:
@@ -92,24 +114,18 @@ def _rule_value(kind, label_key, value):
         return [p for p in parts if p]
     if kind == 'target_type':
         text = str(value or '').strip()
+        if not text:
+            raise ValueError('needs a target type, like "Target type WhatsApp" and "manual program level"')
         if '|' in text:
-            queue, tt = text.split('|', 1)
-        else:
-            bits = text.rsplit(None, 1)
-            if len(bits) != 2:
-                raise ValueError('needs a queue and a target type, like "WhatsApp|manual program level"')
-            queue, tt = bits
-        return [queue.strip(), tt.strip()]
+            text = text.split('|', 1)[1].strip()
+        return text
     if kind == 'brand_tab':
         text = str(value or '').strip()
+        if not text:
+            raise ValueError('needs the workbook tab, like "Brand tab PH" and "Pizza Hut"')
         if '|' in text:
-            code, tab = text.split('|', 1)
-        else:
-            bits = text.rsplit(None, 1)
-            if len(bits) != 2:
-                raise ValueError('needs a brand and a tab, like "PH|Pizza Hut"')
-            code, tab = bits
-        return [code.strip(), tab.strip()]
+            text = text.split('|', 1)[1].strip()
+        return text
     if kind == 'ob_tab':
         text = str(value or '').strip()
         if '|' in text:
@@ -172,16 +188,23 @@ def read(wb):
                 got = _rule_value(kind, label_key, value_cell.value)
             except (TypeError, ValueError) as e:
                 raise ValueError(f'Target row {i}: {label!r} {e}') from None
+            name = _rule_name(kind, label)
             if kind == 'brands':
                 rules['brands'] = got
             elif kind == 'ob_min':
-                rules.setdefault('ob_minimum', {})[label_key.split()[-1].upper()] = got
+                rules.setdefault('ob_minimum', {})[name.upper()] = got
             elif kind == 'qa_attr':
-                rules.setdefault('qa_attr', {})[label.split()[-1]] = got
+                rules.setdefault('qa_attr', {})[name] = got
             elif kind == 'ob_tab':
-                rules.setdefault('ob_tabs', []).append([label_key.split()[-1].upper(), got[0], got[1]])
+                rules.setdefault('ob_tabs', []).append([name.upper(), got[0], got[1]])
             elif kind in ('order_status', 'source_name'):
                 rules[kind] = got
+            elif kind == 'brand_tab':
+                rules.setdefault('brand_tabs', {})[name.upper()] = got
+            elif kind == 'queues':
+                rules['queues'] = got
+            elif kind == 'target_type':
+                rules.setdefault('target_type', {})[name] = got
             continue
         key = aliases.get(label_key, label)
         duplicate_key = aliases.get(label_key, label_key)

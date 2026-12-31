@@ -4891,7 +4891,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     var kfg = api('daily_qa_metrics', COLS + '&source=eq.kfg');
     Promise.all([team, kfg]).then(function(res){
       QAROWS = (res[0] || []).concat(res[1] || []);
-      if(!AG) return api('agents', '?select=id,name,login_id').then(function(a){ AG = a || []; paintAgents(); });
+      if(!AG) return api('agents', '?select=id,name,login_id,team_leader_id,staff_function').then(function(a){ AG = a || []; paintAgents(); });
       paintAgents();
     });
   }
