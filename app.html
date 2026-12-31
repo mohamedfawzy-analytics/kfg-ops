@@ -2027,7 +2027,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
                   }
                 }
               }catch(eTg){}
-              try{ if(window.__kfgPaintProject) window.__kfgPaintProject(); else if(typeof paintProject === 'function') paintProject(); }catch(eProj){}
+              try{ paintProject(); }catch(eProj){}
               try{
                 var bn2 = document.getElementById('banner'), bt2 = document.getElementById('bannerText');
                 if(bn2 && bt2){
@@ -4826,7 +4826,6 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   function fmt(v){ return v === null ? '\u2014' : Number(v).toFixed(2); }
   function tone(v, t){ return v === null ? 'var(--ink3)' : (v + 0.005 >= t ? 'var(--ok)' : 'var(--bad)'); }
 
-  window.__kfgPaintProject = function(){ return paintProject.apply(null, arguments); };
   function paintProject(){
     var p = window.__kfgSummary || {};
     var qa = p.qa || [], ob = p.ob || [];
