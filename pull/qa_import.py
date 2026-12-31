@@ -235,10 +235,22 @@ def read():
                 continue
             if not agn:                       # a blank row: not an evaluation
                 drops['no agent id'] += 1
+                if side == 'team':
+                    _t = ''
+                    if i_ti is not None and s + i_ti < len(r):
+                        _t = str(r[s + i_ti] or '').strip()
+                    if _t:
+                        drops['no agent id, Title=%r' % _t] += 1
                 continue
             d = dayof(r[s + i_dt])
             if d is None:                     # no call date: not an evaluation
                 drops['no call date'] += 1
+                if side == 'team':
+                    _t2 = ''
+                    if i_ti is not None and s + i_ti < len(r):
+                        _t2 = str(r[s + i_ti] or '').strip()
+                    if _t2:
+                        drops['no call date, Title=%r' % _t2] += 1
                 continue
             # Every team row the sheet holds, keyed by everything a measure could
             # filter on, so the figures of any scope can be rebuilt from the log
