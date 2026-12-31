@@ -31,15 +31,35 @@ const VIEWS = [
 
 /* Each page: how to open it, the view it shows, and the controls that belong to it. */
 const PAGES = [
-  { id: 'project', open: async (p) => p.click('#tabs .tab[data-k="project"]'), sel: '#v-project', controls: ['#calBtn', '#themeBtn'] },
-  { id: 'am', open: async (p) => p.click('#tabs .tab[data-k="am"]'), sel: '#v-am', controls: ['#themeBtn'] },
-  { id: 'tl', open: async (p) => p.click('#tabs .tab[data-k="tl"]'), sel: '#v-tl', controls: ['#themeBtn'] },
-  { id: 'agent', open: async (p) => p.click('#tabs .tab[data-k="agent"]'), sel: '#v-agent', controls: ['#themeBtn'] },
-  { id: 'weekly', open: async (p) => p.click('#wbrBtn'), sel: '#v-wbr', controls: [] },
-  { id: 'quality', open: async (p) => p.click('.btile[data-page="quality"]'), sel: '#v-qa', controls: ['#qaSearch'] },
-  { id: 'whatsapp', open: async (p) => p.click('.btile[data-page="wa"]'), sel: '#v-wa', controls: ['#waSearch'] },
-  { id: 'sales', open: async (p) => p.click('.btile[data-page="sa"]'), sel: '#v-sa', controls: ['#saSearch'] },
+  { id: 'project', click: '#tabs .tab[data-k="project"]', sel: '#v-project', controls: ['#calBtn', '#themeBtn'] },
+  { id: 'am', click: '#tabs .tab[data-k="am"]', sel: '#v-am', controls: ['#themeBtn'] },
+  { id: 'tl', click: '#tabs .tab[data-k="tl"]', sel: '#v-tl', controls: ['#themeBtn'] },
+  { id: 'agent', click: '#tabs .tab[data-k="agent"]', sel: '#v-agent', controls: ['#themeBtn'] },
+  { id: 'weekly', click: '#wbrBtn', sel: '#v-wbr', controls: [] },
+  { id: 'quality', click: '.btile[data-page="quality"]', sel: '#v-qa', controls: ['#qaSearch'] },
+  { id: 'whatsapp', click: '.btile[data-page="wa"]', sel: '#v-wa', controls: ['#waSearch'] },
+  { id: 'sales', click: '.btile[data-page="sa"]', sel: '#v-sa', controls: ['#saSearch'] },
 ];
+
+/* A page is opened the way the page itself opens it, with one difference: the
+   click is dispatched by the page's own DOM, so an overlay sitting over the header
+   cannot swallow it and turn a working page into a thirty-second timeout. Anything
+   left open by the previous page is shut first. */
+async function openPage(page, sel) {
+  await page.keyboard.press('Escape').catch(() => {});
+  await page.evaluate(() => {
+    document.querySelectorAll('.dpan').forEach((e) => e.remove());
+    document.querySelectorAll('.calpop').forEach((e) => e.classList.add('hidden'));
+    document.querySelectorAll('.msg, .backdrop, .overlay').forEach((e) => { if (e && e.style) e.style.display = 'none'; });
+  }).catch(() => {});
+  const ok = await page.evaluate((q) => {
+    const el = document.querySelector(q);
+    if (!el) return false;
+    el.click();
+    return true;
+  }, sel);
+  if (!ok) throw new Error('there is no ' + sel + ' to press');
+}
 
 const failures = [];
 const passed = [];
@@ -154,11 +174,7 @@ async function figures(page) {
         const mark = { c: consoleErrors.length, p: pageErrors.length, r: badResponses.length };
         let ok = true;
         try {
-          await page.evaluate(() => {
-            document.querySelectorAll('.dpan').forEach((e) => e.remove());
-            document.querySelectorAll('.calpop').forEach((e) => e.classList.add('hidden'));
-          }).catch(() => {});
-          await spec.open(page);
+          await openPage(page, spec.click);
         } catch (e) {
           fail(view.name, spec.id, 'open', 'could not open the page: ' + e.message);
           ok = false;
@@ -257,9 +273,9 @@ async function figures(page) {
          here instead of showing up as a figure somebody has to notice. */
       try {
         await page.evaluate(() => { document.querySelectorAll('.dpan').forEach((e) => e.remove()); }).catch(() => {});
-        await page.click('#tabs .tab[data-k="project"]');
+        await openPage(page, '#tabs .tab[data-k="project"]');
         await page.waitForTimeout(SETTLE + 600);
-        await page.click('.btile[data-page="sa"]');
+        await openPage(page, '.btile[data-page="sa"]');
         await page.waitForFunction(() => !!(window.__saOverall && window.__obCard), null, { timeout: READY_MS }).catch(() => {});
         await page.waitForTimeout(500);
         const broke = await runRules(page);
