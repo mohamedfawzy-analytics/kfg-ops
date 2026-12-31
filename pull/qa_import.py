@@ -227,11 +227,21 @@ def read():
             continue
         for r in rows[2:]:
             if s + i_ag >= len(r):
+                drops['row too short for the block'] += 1
                 continue
             ag = r[s + i_ag]
             try:
                 agn = float(ag)
             except (TypeError, ValueError):
+                # An agent id that is not a number is dropped here, and until now it
+                # was dropped silently: no counter, no name. Everything such a row
+                # carries is counted so the rows can be seen, not guessed at.
+                drops['agent id not a number'] += 1
+                if side == 'team':
+                    def _cell(i):
+                        return str(r[s + i] or '').strip() if i is not None and s + i < len(r) else ''
+                    drops['agent id not a number: id=%r queue=%r lang=%r title=%r type=%r'
+                          % (str(ag)[:24], _cell(i_q), _cell(i_lg), _cell(i_ti), _cell(i_tt))] += 1
                 continue
             if not agn:                       # a blank row: not an evaluation
                 drops['no agent id'] += 1
