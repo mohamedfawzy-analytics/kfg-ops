@@ -4765,8 +4765,10 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       rows += '</tr>';
     });
     body.innerHTML = rows || '<tr><td class="none" colspan="9">No agent matches that search.</td></tr>';
+    // His call, 31 December: no date beside the Agent figures heading. The text is
+    // left empty rather than removed, so nothing shifts and nothing replaces it.
     var h = document.getElementById('qaAgentHint');
-    if(h) h.textContent = QADAY ? ('day ' + QADAY) : '';
+    if(h) h.textContent = '';
   }
   function loadAgents(){
     var day = newestDay();
