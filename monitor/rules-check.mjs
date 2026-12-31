@@ -31,6 +31,21 @@ export const RULES = [
     },
   },
   {
+    id: 'sales-columns-sum',
+    rule: 'The columns on the Sales page add up to its own total row: no order sits in the total without a column.',
+    async check(page) {
+      const sa = await page.evaluate(() => window.__saOverall || null);
+      if (!sa) return 'the Sales page published no whole-account figure to check';
+      if (Math.round(sa.columnOrders) !== Math.round(sa.orders)) {
+        return 'the columns hold ' + sa.columnOrders + ' orders against a total of ' + sa.orders;
+      }
+      if (Math.abs(sa.columnAmount - sa.amount) > 0.01) {
+        return 'the columns hold ' + sa.columnAmount.toFixed(3) + ' KWD against a total of ' + sa.amount.toFixed(3);
+      }
+      return null;
+    },
+  },
+  {
     id: 'no-person-twice',
     rule: 'One person, one row: nobody appears twice on a team-leader table.',
     async check(page) {

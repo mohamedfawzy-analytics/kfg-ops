@@ -5111,11 +5111,38 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     if(page.ask) return;
     if(body) body.innerHTML = '<tr><td class="none">Reading the table\u2026</td></tr>';
     page.ask = roster().then(function(){
-      return apiAll(key === 'wa' ? 'daily_whatsapp_metrics' : 'daily_agent_brand_metrics',
-        key === 'wa'
-          ? '?select=id,agent_id,metric_date,assigned,answered,abandoned,first_response_sec_total,agent_respond_sec_total' + periodQ() + '&order=id.asc'
-          : '?select=id,agent_id,metric_date,brand,orders,sales' + periodQ() + '&order=id.asc');
-    }).then(function(rows){ page.rows = rows || []; page.ask = null; render(key); });
+      if(key === 'sa'){
+        /* Sales is outbound sales: the account row and the brand columns come from
+           daily_ob_sales, the same rows the OB Sales card on the Project page reads,
+           and the person rows come from daily_ob_sales_agent, which is the same
+           orders cut by the agent who took them. One computation, two grains, so
+           the account row and the card cannot disagree. */
+        return Promise.all([
+          apiAll('daily_ob_sales', '?select=id,metric_date,brand,orders,amount' + periodQ() + '&order=id.asc'),
+          apiAll('daily_ob_sales_agent', '?select=id,metric_date,brand,login_id,orders,amount' + periodQ() + '&order=id.asc')
+        ]);
+      }
+      return apiAll('daily_whatsapp_metrics',
+        '?select=id,agent_id,metric_date,assigned,answered,abandoned,first_response_sec_total,agent_respond_sec_total' + periodQ() + '&order=id.asc');
+    }).then(function(rows){
+      if(key === 'sa'){
+        var byLogin = {};
+        (AG || []).forEach(function(a){ if(a.login_id) byLogin[String(a.login_id).trim()] = a.id; });
+        var account = (rows[0] || []).map(function(r){
+          return {metric_date: r.metric_date, brand: r.brand, orders: r.orders, sales: r.amount};
+        });
+        var mine = [];
+        (rows[1] || []).forEach(function(r){
+          var id = byLogin[String(r.login_id || '').trim()];
+          if(id) mine.push({agent_id: id, metric_date: r.metric_date, brand: r.brand,
+                            orders: r.orders, sales: r.amount});
+        });
+        page.rows = mine; page.account = account;
+      } else {
+        page.rows = rows || [];
+      }
+      page.ask = null; render(key);
+    });
   }
 
   /* the numbers for one person, over every row he has */
@@ -5145,10 +5172,22 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     });
     return t;
   }
+  /* the account's own rows: one per brand-day, the same grain the OB card reads */
+  function rollOb(rows){
+    var t = {o: {}, a: {}, to: 0, ta: 0};
+    (rows || []).forEach(function(r){
+      var b = r.brand || '?';
+      t.o[b] = (t.o[b] || 0) + n0(r.orders);
+      t.a[b] = (t.a[b] || 0) + (Number(r.sales) || 0);
+      t.to += n0(r.orders); t.ta += Number(r.sales) || 0;
+    });
+    return t;
+  }
   function saBrandsFor(ids){
     var BR = brands();
     var has = {};
-    rollSa(ids).o && Object.keys(rollSa(ids).o).forEach(function(b){ if(rollSa(ids).o[b] > 0) has[b] = 1; });
+    var base = (PAGES.sa.account && PAGES.sa.account.length) ? rollOb(PAGES.sa.account) : rollSa(ids);
+    Object.keys(base.o).forEach(function(b){ if(base.o[b] > 0) has[b] = 1; });
     var out = [];
     BR.forEach(function(b){ if(has[b]){ out.push(b); delete has[b]; } });
     Object.keys(has).sort().forEach(function(b){ out.push(b); });
@@ -5250,8 +5289,14 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
          above it */
       var allIds = (key === 'wa' ? PAGES.wa.rows : PAGES.sa.rows).map(function(r){ return r.agent_id; })
         .filter(function(v, i, arr){ return arr.indexOf(v) === i; });
-      var overall = key === 'wa' ? rollWa(allIds) : rollSa(allIds);
-      if(key === 'sa') window.__saOverall = {orders: overall.to, amount: overall.ta};
+      var overall = key === 'wa' ? rollWa(allIds)
+        : (PAGES.sa.account && PAGES.sa.account.length ? rollOb(PAGES.sa.account) : rollSa(allIds));
+      if(key === 'sa'){
+        var oSum = 0, aSum = 0;
+        (brands || []).forEach(function(b){ oSum += overall.o[b] || 0; aSum += overall.a[b] || 0; });
+        window.__saOverall = {orders: overall.to, amount: overall.ta, brands: (brands || []).slice(),
+                              columnOrders: oSum, columnAmount: aSum};
+      }
       html += '<tr id="' + key + 'Overall" style="font-weight:600;border-top:2px solid #ded3bd"><td>All agents \u00b7 whole account</td>';
       html += key === 'wa' ? waCells(overall) : saCells(overall, brands);
       html += '</tr>';

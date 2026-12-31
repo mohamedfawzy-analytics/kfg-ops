@@ -178,6 +178,9 @@ def main():
             print('the %s tab does not carry %s: nothing read from it' % (tab, ', '.join(need)))
             continue
         i_type, i_amt, i_ord, i_day, i_src, i_st = (hdr.index(k) for k in need)
+        # the same order export names the agent who took the order, so the person
+        # grain comes from the same rows under the same conditions
+        i_ag = hdr.index('agent') if 'agent' in hdr else None
         kept = 0
         dropped_src = dropped_force = dropped_small = 0
         for r in rows[1:]:
@@ -213,7 +216,12 @@ def main():
                 continue
             # His pivot counts rows: the two PH order numbers the tab carries twice
             # are counted twice there, and 1,826 is his figure only when they are.
-            orders.append((d, code, amt))
+            login = ''
+            if i_ag is not None:
+                ag = r[i_ag]
+                login = (str(int(ag)) if isinstance(ag, (int, float)) and float(ag).is_integer()
+                         else str(ag or '').strip())
+            orders.append((d, code, amt, login))
             kept += 1
         per_tab[tab] = kept
         print('%s: %d rows kept (COMP_TYPEID %d, Call Center (Default), not force closed, at or '
@@ -226,10 +234,15 @@ def main():
         return 0
 
     per = collections.defaultdict(lambda: [0, 0.0])
-    for (d, code, amt) in orders:
+    per_agent = collections.defaultdict(lambda: [0, 0.0])
+    for (d, code, amt, login) in orders:
         cell = per[(d, code)]
         cell[0] += 1
         cell[1] += amt
+        if login:
+            a = per_agent[(d, code, login)]
+            a[0] += 1
+            a[1] += amt
     D1 = min(d for (d, c) in per)
     D2 = max(d for (d, c) in per)
     total_orders = sum(v[0] for v in per.values())
@@ -256,6 +269,15 @@ def main():
         con.run("""insert into public.daily_ob_sales (metric_date, brand, orders, amount)
                    values """ + vals)
     print('outbound table: %d brand-days written' % len(rows))
+    # the person grain, in its own table: same rows, same conditions, one sum apart
+    con.run("delete from public.daily_ob_sales_agent")
+    arows = [(str(d), code, login, v[0], round(v[1], 3))
+             for (d, code, login), v in sorted(per_agent.items())]
+    for i in range(0, len(arows), CHUNK):
+        vals = ','.join('(' + ','.join(lit(x) for x in r) + ')' for r in arows[i:i + CHUNK])
+        con.run("""insert into public.daily_ob_sales_agent (metric_date, brand, login_id, orders, amount)
+                   values """ + vals)
+    print('outbound by agent: %d agent-days written' % len(arows))
     r = con.run("""select coalesce(sum(orders),0), coalesce(sum(amount),0)
                      from public.daily_ob_sales
                     where metric_date between cast(:a as date) and cast(:b as date)""",
