@@ -30,11 +30,11 @@ TABS = [('PH', 'PH OB', 190), ('BK', 'BK OB', 190), ('KB', 'KB OB', 207),
 # His minimum order value per brand: an order below it is not one of his outbound
 # sales. The number itself counts, so the test is at or above.
 MIN_SUBTOTAL = {'PH': 6.5, 'BK': 4.5, 'SW': 4.0, 'TB': 3.5, 'KB': 3.0}
-# His own pivot is the authority, and it does not treat Force Closed the same way on
-# every brand: on BK his 1,437 orders are the ones with Force Closed still in, on PH,
-# Sub and TB his figures are the ones with them out. Reproducing his five rows means
-# honouring that per brand instead of picking one rule and being short on the other.
-EXCLUDE_FORCE_CLOSED = {'PH': True, 'BK': False, 'KB': True, 'TB': True, 'SW': True}
+# His instruction, 31 December: ORDERSTATUS must equal "Closed" — a whitelist, not
+# "everything except Force Closed". The two are the same set only if the column
+# carries nothing else, which is why the distinct status values are counted and
+# carried out with the run.
+STATUS_OK = 'closed'
 
 
 def dayof(v):
@@ -90,15 +90,17 @@ def save_combinations(cand):
     run, att = os.environ.get('GITHUB_RUN_ID'), os.environ.get('GITHUB_RUN_ATTEMPT')
     if not (run and att):
         return
-    lines = ['# brand | source | force | min | dedupe | orders | amount']
+    lines = ['# brand | source | force | min | dedupe | orders | amount',
+             '# force=in means ORDERSTATUS = Closed only; force=out means every status except Force Closed']
     for code in sorted(cand):
         rows = cand[code]
         for src in (True, False):
             for force in (False, True):
                 for mini in (True, False):
                     for dedupe in (True, False):
-                        sel = [(o, a) for (o, a, f, s_ok) in rows
-                               if (s_ok or not src) and (not f or force)
+                        sel = [(o, a) for (o, a, st, s_ok) in rows
+                               if (s_ok or not src)
+                               and (st == STATUS_OK if force else st != 'force closed')
                                and (a >= MIN_SUBTOTAL.get(code, 0) or not mini)]
                         if dedupe:
                             best = {}
@@ -113,6 +115,17 @@ def save_combinations(cand):
                                         'in' if force else 'out',
                                         'in' if mini else 'out',
                                         'yes' if dedupe else 'no', n, tot))
+    lines.append('# distinct ORDERSTATUS values per brand, on the rows that pass COMP_TYPEID and Call Center (Default)')
+    for code in sorted(cand):
+        st = collections.Counter()
+        amt = collections.defaultdict(float)
+        for (o, a, status, s_ok) in cand[code]:
+            if not s_ok:
+                continue
+            st[status or '(blank)'] += 1
+            amt[status or '(blank)'] += a
+        for k, v in sorted(st.items(), key=lambda x: -x[1]):
+            lines.append('#   %s %-14s rows=%-5d amount=%.3f' % (code, k, v, amt[k]))
     text = '\n'.join(lines)
     try:
         con = gate.connect()
@@ -153,21 +166,22 @@ def main():
                     continue
             except (TypeError, ValueError):
                 continue
-            # his two conditions, always both: the call centre's own orders, and no
-            # order he force-closed. The status text in his sheet is 'Force Closed'.
+            # his conditions: the call centre's own orders, and the status whitelist
+            # he named — ORDERSTATUS equals "Closed" exactly.
             src_ok = str(r[i_src] or '').strip() == 'Call Center (Default)'
-            force = str(r[i_st] or '').strip().lower() == 'force closed'
+            status = str(r[i_st] or '').strip().lower()
+            force = status == 'force closed'
             if not src_ok:
                 dropped_src += 1
-            if force and EXCLUDE_FORCE_CLOSED.get(code, True):
+            if status != STATUS_OK:
                 dropped_force += 1
             oid0 = order_id(r[i_ord])
             d0 = dayof(r[i_day])
             if oid0 and d0 is not None:
-                cand[code].append((oid0, num(r[i_amt]), force, src_ok))
+                cand[code].append((oid0, num(r[i_amt]), status, src_ok))
             if not src_ok:
                 continue
-            if force and EXCLUDE_FORCE_CLOSED.get(code, True):
+            if status != STATUS_OK:
                 continue
             oid = order_id(r[i_ord])
             d = dayof(r[i_day])
