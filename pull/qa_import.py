@@ -148,6 +148,43 @@ def targets():
     return out
 
 
+def master_language():
+    """The language his Master Sheet gives each login.
+
+    He says the language is read from the Master Sheet's own column, joined by
+    Login ID. The quality tab carries a column with the same name, so the two can
+    be compared row by row instead of argued about.
+    """
+    out = {}
+    try:
+        wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
+        if 'Master Sheet' not in wb.sheetnames:
+            wb.close()
+            return out
+        it = wb['Master Sheet'].iter_rows(values_only=True)
+        hdr = next(it, None) or ()
+        li = lg = None
+        for i, h in enumerate(hdr):
+            n = ' '.join(str(h or '').replace('\xa0', ' ').split()).lower()
+            if li is None and n in ('login id', 'login', 'legacy login id'):
+                li = i
+            if lg is None and 'language' in n:
+                lg = i
+        if li is not None and lg is not None:
+            for r in it:
+                if li >= len(r):
+                    continue
+                k = str(r[li] or '').strip()
+                if k.endswith('.0') and k[:-2].isdigit():
+                    k = k[:-2]
+                if k:
+                    out[k] = str(r[lg] or '').strip()
+        wb.close()
+    except Exception as e:
+        say('quality: the Master Sheet language could not be read:', str(e)[:120])
+    return out
+
+
 def queue_of(block_label, fixed, queue_cell, lang_cell, side=None):
     if fixed:
         return fixed
@@ -182,6 +219,34 @@ def read():
         wb.close()
         return None, None
     rows = list(wb['Quality'].iter_rows(values_only=True))
+    # Where else could a quality row live? Every sheet is named, and inside the
+    # Quality sheet every row that carries an "agent id" cell is located, so a
+    # second pivot below the first cannot hide.
+    say('quality sheet census: %d sheets in the workbook' % len(wb.sheetnames))
+    for nm in wb.sheetnames:
+        ws = wb[nm]
+        try:
+            found = 0
+            hits = []
+            for ri, row in enumerate(ws.iter_rows(values_only=True), start=1):
+                for ci, v in enumerate(row, start=1):
+                    if v is None:
+                        continue
+                    t = str(v).strip().lower()
+                    if t == 'targe' or t == 'targertype' or t == 'targetype':
+                        found += 1
+                        if len(hits) < 3:
+                            hits.append('row %d col %d' % (ri, ci))
+            if found:
+                say('quality census: sheet %r carries a TargeType-style header %d times: %s'
+                    % (nm, found, ', '.join(hits)))
+        except Exception as e:
+            say('quality census: sheet %r could not be scanned: %s' % (nm, str(e)[:80]))
+    say('quality census: the Quality sheet has %d rows; the first block header sits in row 2' % len(rows))
+    for ri, row in enumerate(rows, start=1):
+        for ci, v in enumerate(row, start=1):
+            if v is not None and str(v).strip().lower() == 'agent id':
+                say('quality census: "Agent ID" at row %d column %d' % (ri, ci))
     wb.close()
     if len(rows) < 3:
         return None, None
@@ -196,6 +261,8 @@ def read():
     lang_out = [0]
     diag = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
     xtab = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0})
+    mlang = collections.Counter()
+    master = master_language()
     ttsample = []
     drops = collections.Counter()
     seen_blocks = []
@@ -276,6 +343,12 @@ def read():
                                 % (len(ttsample) + 1, len(r), s + i_tt,
                                    r[s + i_tt] if s + i_tt < len(r) else '<row too short>'))
             if side == 'team':
+                _rq = str(r[s + i_q] or '').strip() if i_q is not None and s + i_q < len(r) else ''
+                if ' '.join(_rq.lower().split()) in ('kfg ib', 'kfg-complaint'):
+                    _bl = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
+                    _lg2 = str(int(agn)) if agn == int(agn) else str(agn)
+                    mlang[(_bl or '(blank)', master.get(_lg2, '(not on the Master Sheet)') or '(blank)',
+                           str(r[s + i_ti] or '').strip() if i_ti is not None and s + i_ti < len(r) else '(blank)')] += 1
                 xrq = str(r[s + i_q] or '').strip() if i_q is not None and s + i_q < len(r) else ''
                 xlg = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
                 xti = str(r[s + i_ti] or '').strip() if i_ti is not None and s + i_ti < len(r) else ''
@@ -346,10 +419,10 @@ def read():
             c['nc'] += rnc
             c['den'] += attr.get(q, 1)
     return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], lang_out[0], diag,
-                 xtab, drops, ttsample)
+                 xtab, drops, ttsample, mlang)
 
 
-def save_xtab(xtab, drops, blocks, ttsample=()):
+def save_xtab(xtab, drops, blocks, ttsample=(), mlang=()):
     """Keep the cross-tab in the private diagnostics, never on the runner or here.
 
     The workbook is read for one run and gone with it, so the only way to answer
@@ -377,6 +450,9 @@ def save_xtab(xtab, drops, blocks, ttsample=()):
                          % [' '.join((h or '').replace('\xa0', ' ').split()).lower() for h in b[4]])
     for line in ttsample:
         lines.append('# ' + line)
+    lines.append('# KFG IB and KFG-Complaint rows: language in the tab | language on the Master Sheet | Title | rows')
+    for k, v in sorted(mlang.items(), key=lambda x: -x[1]):
+        lines.append('#   tab=%-10s master=%-26s title=%-6s rows=%d' % (k[0], k[1], k[2], v))
     text = '\n'.join(lines)
     try:
         con = gate.connect()
@@ -397,8 +473,8 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops, ttsample = meta
-    save_xtab(xtab, drops, blocks, ttsample)
+    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops, ttsample, mlang = meta
+    save_xtab(xtab, drops, blocks, ttsample, mlang)
     if skipped_type:
         print('quality: %d team rows left out because their Target Type is not the one he named '
               'for that queue' % skipped_type)
