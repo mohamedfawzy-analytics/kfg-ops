@@ -2011,6 +2011,10 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       if(gen !== LOADGEN) return null;
       window.__kfgWaiting = false;
       window.__LOADERR = String(e);
+      /* the stack as well as the words: a boot that fails before it can name itself
+         is a boot nobody can fix, so the last failure keeps its stack where a person
+         (or the diag flag) can read it */
+      try{ window.__LOADERR_STACK = String((e && e.stack) || e); }catch(_e){}
       dataUnavailable();
       return false;
     }
