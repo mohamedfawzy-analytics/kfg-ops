@@ -1,6 +1,18 @@
 import sys, datetime; sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__))); import gate
 import openpyxl, datetime, json, pg8000.native as pg
 XL=__import__('os').environ.get('KFG_XL','/tmp/KFG.xlsx')
+
+def record_private(label, text):
+    """Keep a note in the private diagnostics sink, never in the public log."""
+    import os, subprocess, tempfile
+    try:
+        path=os.path.join(tempfile.gettempdir(), 'kfg-%s.txt' % label)
+        with open(path,'w',encoding='utf-8') as fh: fh.write(text)
+        root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        subprocess.run([sys.executable, os.path.join(root,'monitor','private-diagnostic.py'), label, path],
+                       check=False, capture_output=True, timeout=60)
+    except Exception:
+        pass
 wb=openpyxl.load_workbook(XL, data_only=True, read_only=True)
 D1, D2 = gate.window(wb)
 ws=wb['WhatsApp Data']
@@ -39,27 +51,12 @@ for r in con.run("select metric_date::text, agent_id::text, id::text from daily_
 ins=0; upd=0; skipped=0
 # His definition needs both of these on every row that is used:
 #   Avg Responded Per Reply = SUM(Total Agent Respond) / SUM(Avg Message Per Chat x Assigned)
-# A blank or zero count cannot be repaired by dividing by one - that is a made-up
-# number - so the import refuses the workbook and the page keeps the last good data.
-bad=[]
-for r in rows[1:]:
-    d=r[iD]
-    if not isinstance(d,(datetime.datetime,datetime.date)) and not str(d)[:4].isdigit(): continue
-    if not (isinstance(d,datetime.datetime) or isinstance(d,datetime.date)):
-        try: d=datetime.datetime.fromisoformat(str(d)[:19]).date()
-        except Exception: continue
-    if isinstance(d,datetime.datetime): d=d.date()
-    if not (D1 <= d <= D2): continue
-    a=r[iAsg]; m=r[iN]
-    try: a=float(a); m=float(m)
-    except (TypeError,ValueError): a=m=0.0
-    if a <= 0 or m <= 0:
-        bad.append('%s assigned=%r avg message per chat=%r' % (d, r[iAsg], r[iN]))
-if bad:
-    print('WHATSAPP REFUSED: %d row(s) have no Assigned or no Avg Message Per Chat, so his Avg Responded Per Reply cannot be computed:' % len(bad))
-    for b in bad[:10]: print('   ', b)
-    print('WHATSAPP REFUSED: nothing was written; the page keeps the last good data')
-    sys.exit(1)
+# A blank count is not a zero and not a reason to stop. He said on 31 Dec 2026
+# that the row stays and the blank is simply left out of the average: the row
+# imports with its own figures, and its missing count adds nothing to the
+# denominator. It is stored as null, so the page's own sum skips it the same way.
+# Which rows carried a blank is kept in the private diagnostics, never publicly.
+blank=[]
 plan_upd, plan_ins = [], []
 for r in rows[1:]:
     d=r[iD]
@@ -73,6 +70,11 @@ for r in rows[1:]:
     emp=str(int(ray)) if isinstance(ray,(int,float)) else (str(ray).strip() if ray else '')
     uid=amap.get(emp) or mp.get(key)
     if not uid: skipped+=1; continue
+    a=r[iAsg]; m=r[iN]
+    try: a=float(a); m=float(m)
+    except (TypeError,ValueError): a=m=0.0
+    if a <= 0 or m <= 0:
+        blank.append('%s agent %s: assigned=%r avg message per chat=%r' % (d, uid, r[iAsg], r[iN]))
     extra={'agent_id_per_conv':key,'avg_responded_per_reply':r[iM],'avg_messages_per_chat':r[iN],'count_of_agent_respond':r[iO]}
     row=have.get((str(d), str(uid)))
     if row:
@@ -105,7 +107,11 @@ for i in range(0, len(plan_ins), CHUNK):
         values %s""" % ','.join(
             '(cast(%s as date), cast(%s as uuid), %s, %s, %s, %s, %s, %s, %s, cast(%s as jsonb))' % tuple(lit(x) for x in row)
             for row in part))
-print('whatsapp table: inserted', ins, 'updated', upd, 'skipped (no agent match)', skipped)
+print('whatsapp table: inserted', ins, 'updated', upd, 'skipped (no agent match)', skipped, 'blank count left out of the average', len(blank))
+if blank:
+    record_private('wa-blank', '\n'.join(['WhatsApp import, window %s to %s' % (D1, D2),
+        '%d row(s) kept with a blank Assigned or Avg Message Per Chat; the blank is left out of Avg Responded Per Reply:' % len(blank)]
+        + ['  ' + x for x in blank[:100]] + ['inserted %d, updated %d' % (ins, upd)]) + '\n')
 print(con.run("select min(metric_date), max(metric_date), sum(answered), sum(assigned) from daily_whatsapp_metrics"))
 # --- reconciliation gate (WhatsApp card) ---
 note,bad=gate.finish(con,XL,D1,D2,'daily_whatsapp_metrics','metric_date',['id','metric_date','agent_id','assigned','answered','abandoned','first_response_sec_total','avg_first_response_sec','agent_respond_sec_total','avg_agent_respond_sec','extra'],['wa_answered','wa_first','wa_per_reply','daily_wa_*'],'whatsapp',SNAP)
