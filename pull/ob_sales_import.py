@@ -1,9 +1,14 @@
 """Outbound sales, computed from the five OB tabs on every pull.
 
-His rule, as he stated it: the orders and the amount come from all the OB tabs,
-with COMP_TYPEID = 190 on every brand and 207 on KB OB. One order is one order:
-an order number that the tabs carry twice is counted once, at its highest amount,
-the same way his GCA measure collapses a repeated order.
+His conditions, as he stated them, all applied together:
+  * COMP_TYPEID = 190 on every brand, and 207 on KB OB (his words: "COMP_TYPEID
+    all brand = 190 only KB OB=207").
+  * SRC_NAME = Call Center (Default).
+  * ORDERSTATUS excluding Force Closed (his sheet's status text is "Force Closed").
+  * the amount is ORDR_SUBTOTAL, in KWD.
+  * the block is every agent's outbound orders, whatever their queue.
+One order is one order: an order number the tabs carry twice is counted once, at
+its highest amount, the same way his GCA measure collapses a repeated order.
 
 What the page shows is read from these rows, so a day, a brand or the month is a
 sum over them and never a remembered figure.
@@ -77,17 +82,26 @@ def main():
             continue
         rows = list(wb[tab].iter_rows(values_only=True))
         hdr = [str(x).strip().lower() for x in rows[0]]
-        need = ('comp_typeid', 'comp_amount', 'orders', 'dob')
+        need = ('comp_typeid', 'ordr_subtotal', 'orders', 'dob', 'src_name', 'orderstatus')
         if not all(k in hdr for k in need):
             print('the %s tab does not carry %s: nothing read from it' % (tab, ', '.join(need)))
             continue
-        i_type, i_amt, i_ord, i_day = (hdr.index(k) for k in need)
+        i_type, i_amt, i_ord, i_day, i_src, i_st = (hdr.index(k) for k in need)
         kept = 0
+        dropped_src = dropped_force = 0
         for r in rows[1:]:
             try:
                 if int(float(r[i_type])) != want:
                     continue
             except (TypeError, ValueError):
+                continue
+            # his two conditions, always both: the call centre's own orders, and no
+            # order he force-closed. The status text in his sheet is 'Force Closed'.
+            if str(r[i_src] or '').strip() != 'Call Center (Default)':
+                dropped_src += 1
+                continue
+            if str(r[i_st] or '').strip().lower() == 'force closed':
+                dropped_force += 1
                 continue
             oid = order_id(r[i_ord])
             d = dayof(r[i_day])
@@ -99,7 +113,9 @@ def main():
                 orders[oid] = (d, code, amt)
             kept += 1
         per_tab[tab] = kept
-        print('%s: %d rows carry COMP_TYPEID %d' % (tab, kept, want))
+        print('%s: %d rows carry COMP_TYPEID %d from Call Center (Default) and are not force '
+              'closed; %d left out for another source, %d for Force Closed'
+              % (tab, kept, want, dropped_src, dropped_force))
     wb.close()
     if not orders:
         print('no outbound orders in the workbook: nothing to import')
