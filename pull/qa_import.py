@@ -218,7 +218,10 @@ def read():
         # His sheet heads this column "TargeType" — one letter short of the word,
         # exactly as his DAX spells it. Without that spelling the reader found no
         # column and every Target Type filter he gave us silently did nothing.
-        i_tt = idx(hdr, 'targettype', 'target type', 'targertype')
+        # His column is headed "TargeType": T-a-r-g-e-T-y-p-e, which lowercases to
+        # "targetype". The spelling in his DAX is not the spelling in the header, and
+        # looking for the DAX spelling is what kept this column unread.
+        i_tt = idx(hdr, 'targettype', 'target type', 'targertype', 'targetype')
         seen_blocks.append((label or 'unnamed', side, fixed, len(hdr), ' ~ '.join(h or '(blank)' for h in hdr)))
         if side is None or i_ag is None or i_dt is None:
             continue
