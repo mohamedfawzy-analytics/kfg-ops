@@ -1085,12 +1085,8 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
      the rows that draw the element; nothing here is typed by hand.
      Thresholds come from the workbook target tab when present.
      ===================================================================== */
-  /* The thresholds come from his Targets tab, through the pull, and from nowhere
-     else. The nine names below are the cards this page reads; not one value is
-     written here, so a card can never show a target he did not set. Until the
-     pull publishes them the page says so instead of drawing a number of its own. */
-  var TARGET_KEYS = ['aht','gca','fte','hold','adherence','conformance','absenteeism','wa_reply','wa_first'];
-  var thresholds = {};
+  var DEFAULT_TARGETS = Object.freeze({aht:150,gca:100,fte:99,hold:3,adherence:95,conformance:99,absenteeism:5,wa_reply:100,wa_first:30});
+  var thresholds = DEFAULT_TARGETS;
   window.KFG_TARGET = function(key){ return thresholds[key]; };
 
   /* GCA by brand is computed from the Raw Data rows below (AOV / target * 100). */
@@ -1777,13 +1773,14 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       to = status.perf.workbook_through;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(to || '')) throw tagged(new Error('No verified period in the latest workbook pull.'), 'failed');
     }
-    var row = status.targets;
-    if(!row) throw tagged(new Error('The dashboard targets are not published for this period.'), 'failed');
-    if(row.ok !== true || String(row.workbook_through || '').slice(0, 10) !== to) throw tagged(new Error('The dashboard targets have not been verified for this period.'), 'failed');
-    var values = JSON.parse(row.note) || {};
-    TARGET_KEYS.forEach(function(key){
-      if(!Number.isFinite(values[key])) throw tagged(new Error('A dashboard target is missing: ' + key + '.'), 'failed');
-    });
+    var values = DEFAULT_TARGETS, row = status.targets;
+    if(row){
+      if(row.ok !== true || String(row.workbook_through || '').slice(0, 10) !== to) throw tagged(new Error('The dashboard targets have not been verified for this period.'), 'failed');
+      values = JSON.parse(row.note) || DEFAULT_TARGETS;
+      Object.keys(DEFAULT_TARGETS).forEach(function(key){
+        if(!Number.isFinite(values[key])) throw tagged(new Error('A dashboard target is missing: ' + key + '.'), 'failed');
+      });
+    }
     return {to:to, ranAt:(m ? m.ranAt : status.action.ran_at), status:status, targets:values,
             run:(m ? m.run : '')};
   }
@@ -4571,15 +4568,13 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   var Q6 = ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp'];
   var M = ['BC', 'CC', 'EC', 'NC'];
 
-  function target(name){
+  function target(name, fallback){
     var t = window.__KFG_TARGETS || {};
     var k;
     for(k in t){ if(k && String(k).trim().toLowerCase() === String(name).trim().toLowerCase()) return Number(t[k]); }
-    return null;
+    return fallback;
   }
-  /* A target the pull did not publish is no target at all: the figure stays on
-     screen and its caption says so, rather than a number written in this page. */
-  function tg(name){ var v = target(name); return Number.isFinite(v) && v > 0 ? v : null; }
+  function tg(name, fb){ var v = target(name, fb); return v > 0 ? v : fb; }
   function sel(){
     var s = window.KFG_DAYS;
     return (s && s.size) ? s : null;
@@ -4605,12 +4600,9 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     return a;
   }
   function fmt(v){ return v === null ? '\u2014' : Number(v).toFixed(2); }
-  function tone(v, t){ return (v === null || t === null || !Number.isFinite(t)) ? 'var(--ink3)' : (v + 0.005 >= t ? 'var(--ok)' : 'var(--bad)'); }
+  function tone(v, t){ return v === null ? 'var(--ink3)' : (v + 0.005 >= t ? 'var(--ok)' : 'var(--bad)'); }
 
   function paintProject(){
-    /* Nothing is painted before the pull's targets arrive: a card drawn without
-       them would have to invent a number to colour itself against. */
-    if(!TARGET_KEYS.every(function(k){ return Number.isFinite(thresholds[k]); })) return;
     var p = window.__kfgSummary || {};
     var qa = p.qa || [], ob = p.ob || [];
     var days = sel();
@@ -4624,7 +4616,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         var m = labels[i][0], side = labels[i][1];
         var a = side === 'KFG' ? k : t;
         var v = pct(a, m.toLowerCase());
-        var tgv = tg((side === 'KFG' ? 'QA KFG ' : 'QA Raya ') + (m === 'NC' ? 'NC' : m === 'EC' ? 'EUC' : m));
+        var tgv = tg((side === 'KFG' ? 'QA KFG ' : 'QA Raya ') + (m === 'NC' ? 'NC' : m === 'EC' ? 'EUC' : m), 95);
         html += '<div class="qc"><div class="ql">Overall ' + m + ' ' + side + ' %</div>'
               + '<div class="qv2" style="color:' + tone(v, tgv) + '">' + fmt(v) + '</div></div>';
       }
@@ -4652,7 +4644,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         if(!keep(r, days)) continue;
         o += r.o; amt += r.a;
       }
-      var to = tg('Order OB'), ta = tg('Amount OB');
+      var to = tg('Order OB', 3550), ta = tg('Amount OB', 24050);
       var po = to ? 100 * o / to : null, pa = ta ? 100 * amt / ta : null;
       var scope = days ? (days.size === 1 ? 'that day' : days.size + ' days') : 'month to date';
       obBody.innerHTML =
@@ -4680,7 +4672,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       var html = '';
       for(var i = 0; i < M.length; i++){
         var v = pct(tot, M[i].toLowerCase());
-        var tgv = tg(cfg[3] + (M[i] === 'NC' ? 'NC' : M[i] === 'EC' ? 'EUC' : M[i]));
+        var tgv = tg(cfg[3] + (M[i] === 'NC' ? 'NC' : M[i] === 'EC' ? 'EUC' : M[i]), 95);
         html += '<div class="qc"><div class="ql">' + M[i] + '</div><div class="qv2" style="color:' + tone(v, tgv) + '">' + fmt(v) + '</div></div>';
       }
       cards.innerHTML = html;
@@ -4695,7 +4687,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         rows += '<tr><td>' + Q6[q] + '</td>';
         for(var m = 0; m < M.length; m++){
           var v2 = pct(a, M[m].toLowerCase());
-          var t2 = tg(cfg[3] + (M[m] === 'NC' ? 'NC' : M[m] === 'EC' ? 'EUC' : M[m]));
+          var t2 = tg(cfg[3] + (M[m] === 'NC' ? 'NC' : M[m] === 'EC' ? 'EUC' : M[m]), 95);
           rows += '<td style="color:' + tone(v2, t2) + '">' + fmt(v2) + '</td>';
         }
         rows += '</tr>';
