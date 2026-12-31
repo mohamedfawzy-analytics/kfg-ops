@@ -1550,10 +1550,13 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     d.idle = sum(A, function(r){ return num(r.idle_sec); });
     d.logged = log;
     d.notready = sum(A, function(r){ return num(r.not_ready_sec); });
-    d.wa_answered = sum(W, function(r){ return num(r.answered); });
-    d.wa_offered = sum(W, function(r){ return num(r.assigned); });
-    d.wa_first = waAvgFirst(W);
-    d.wa_per_reply = waAvgPerReply(W);
+    /* A day the WhatsApp table does not reach is no data, not a day nobody wrote
+       in: an empty set paints a dash, and a zero is only ever a real zero. */
+    var waEmpty = !W.length;
+    d.wa_answered = waEmpty ? null : sum(W, function(r){ return num(r.answered); });
+    d.wa_offered = waEmpty ? null : sum(W, function(r){ return num(r.assigned); });
+    d.wa_first = waEmpty ? null : waAvgFirst(W);
+    d.wa_per_reply = waEmpty ? null : waAvgPerReply(W);
     var ds = W.map(function(r){ return r.metric_date; }).sort();
     d.wa_span = ds.length ? (Number(ds[0].slice(8)) + '\u2013' + Number(ds[ds.length - 1].slice(8)) + ' ' + monthOf(ds[ds.length - 1])) : '';
     var fq = {};
@@ -1665,7 +1668,8 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     put(kpiCard('short calls'), int(d.short), d.answered ? (d.short / d.answered * 100).toFixed(2) + '% of answered' : '');
     put(kpiCard('hold'), big(d.hold_pct == null ? '\u2014' : p2(d.hold_pct), d.hold_pct == null ? 'var(--ink3)' : (d.hold_pct > thresholds.hold ? BAD : OK)), 'Target ' + thresholds.hold + '%');
 
-    put(waCard('whatsapp answered'), int(d.wa_answered), 'of ' + int(d.wa_offered) + ' offered');
+    put(waCard('whatsapp answered'), d.wa_answered == null ? '\u2014' : int(d.wa_answered),
+        d.wa_offered == null ? 'no data for these days' : 'of ' + int(d.wa_offered) + ' offered');
     put(waCard('avg responded per reply'), big(d.wa_per_reply == null ? '\u2014' : s2(d.wa_per_reply), d.wa_per_reply == null ? 'var(--ink3)' : (d.wa_per_reply > thresholds.wa_reply ? BAD : OK), 800), 'Target ' + thresholds.wa_reply + 's');
     put(waCard('avg first respond'), big(d.wa_first == null ? '\u2014' : s2(d.wa_first), d.wa_first == null ? 'var(--ink3)' : (d.wa_first > thresholds.wa_first ? BAD : OK), 800), 'Target ' + thresholds.wa_first + 's');
 
@@ -1984,6 +1988,41 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       watchMarkerSoon();
       return null;
     }
+    /* The snapshot carries the seven tables but not the summary the eight overall
+       cells are drawn from, and the cards are drawn against the Targets row. Both
+       are small rows, so they are read beside the snapshot and the page is painted
+       whole: a pull that failed and a pull that is still running look the same. */
+    async function snapshotExtras(){
+      try{
+        var sr2 = await api('/rest/v1/kfg_pull_status?select=note,workbook_through&source=eq.page-summary');
+        if(sr2.ok){
+          var srows2 = await sr2.json();
+          var srow2 = srows2 && srows2[0];
+          if(srow2 && srow2.note){
+            var pj2 = JSON.parse(srow2.note);
+            if(pj2 && pj2.qa){
+              window.__kfgSummary = pj2;
+              if(srow2.workbook_through) window.__KFG_DATA_TO = String(srow2.workbook_through).slice(0, 10);
+            }
+          }
+        }
+      }catch(eSum){}
+      try{
+        var tr2 = await api('/rest/v1/kfg_pull_status?select=note&source=eq.targets');
+        if(tr2.ok){
+          var trows2 = await tr2.json();
+          var trow2 = trows2 && trows2[0];
+          if(trow2 && trow2.note){
+            var tj2 = JSON.parse(trow2.note);
+            if(tj2 && typeof tj2 === 'object'){
+              thresholds = tj2; window.__KFG_TARGETS = tj2;
+              try{ BR = brandsNow(); paintTargetText(); }catch(eT){}
+            }
+          }
+        }
+      }catch(eTg){}
+      try{ paintProject(); }catch(eProj){}
+    }
     for(;;){
       if(gen !== LOADGEN) return null;
       var start;
@@ -1998,40 +2037,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
             snapTried = true;
             if(await paintSnapshot()){
               window.__kfgWaiting = false;
-              /* The eight overall cells are drawn from the summary the pull
-                 published, which the snapshot itself does not carry: read that one
-                 small row and paint them, so the page is whole and not half full. */
-              try{
-                var sr2 = await api('/rest/v1/kfg_pull_status?select=note,workbook_through&source=eq.page-summary');
-                if(sr2.ok){
-                  var srows2 = await sr2.json();
-                  var srow2 = srows2 && srows2[0];
-                  if(srow2 && srow2.note){
-                    var pj2 = JSON.parse(srow2.note);
-                    if(pj2 && pj2.qa){
-                      window.__kfgSummary = pj2;
-                      if(srow2.workbook_through) window.__KFG_DATA_TO = String(srow2.workbook_through).slice(0, 10);
-                    }
-                  }
-                }
-              }catch(eSum){}
-              /* the cards are drawn against the Targets row: read it too, or the
-                 project paint has nothing to compare with and draws nothing */
-              try{
-                var tr2 = await api('/rest/v1/kfg_pull_status?select=note&source=eq.targets');
-                if(tr2.ok){
-                  var trows2 = await tr2.json();
-                  var trow2 = trows2 && trows2[0];
-                  if(trow2 && trow2.note){
-                    var tj2 = JSON.parse(trow2.note);
-                    if(tj2 && typeof tj2 === 'object'){
-                      thresholds = tj2; window.__KFG_TARGETS = tj2;
-                      try{ BR = brandsNow(); paintTargetText(); }catch(eT){}
-                    }
-                  }
-                }
-              }catch(eTg){}
-              try{ paintProject(); }catch(eProj){}
+              await snapshotExtras();
               try{
                 var bn2 = document.getElementById('banner'), bt2 = document.getElementById('bannerText');
                 if(bn2 && bt2){
@@ -2052,7 +2058,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
           window.__kfgWaiting = true;
           if(!snapTried){
             snapTried = true;
-            if(await paintSnapshot()){ window.__kfgWaiting = false; return keepFigures(); }
+            if(await paintSnapshot()){ await snapshotExtras(); window.__kfgWaiting = false; return keepFigures(); }
           }
           showWait(e.marker, e.status);
           await sleep(3000);
@@ -5247,7 +5253,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       var brands = key === 'sa' ? saBrandsFor(mine.map(function(a){ return a.id; })) : null;
       page.brands = brands;
       head.innerHTML = key === 'wa'
-        ? '<tr><th style="min-width:250px">Team leader</th><th class="r" style="min-width:100px">Assigned</th><th class="r" style="min-width:100px">Answered</th><th class="r" style="min-width:104px">Abandoned</th><th class="r" style="min-width:100px">Abandon %</th><th class="r" style="min-width:156px">Avg first response</th><th class="r" style="min-width:136px">Avg respond</th><th class="r" style="min-width:70px">Days</th></tr>'
+        ? '<tr><th style="min-width:250px">Team leader</th><th class="r" style="min-width:100px">Assigned</th><th class="r" style="min-width:100px">Answered</th><th class="r" style="min-width:104px">Abandoned</th><th class="r" style="min-width:100px">Abandon %</th><th class="r" style="min-width:156px">Avg first response</th><th class="r" style="min-width:136px">Avg respond per chat</th><th class="r" style="min-width:70px">Days</th></tr>'
         : saHeadHtml(brands, 'Team leader');
       var html = '';
       order.forEach(function(i){
@@ -5299,7 +5305,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       if(back) back.style.display = '';
       var brands = key === 'sa' ? (page.brands && page.brands.length ? page.brands : saBrandsFor(mine.map(function(a){ return a.id; }))) : null;
       head.innerHTML = key === 'wa'
-        ? '<tr><th style="min-width:250px">Agent</th><th class="r" style="min-width:100px">Assigned</th><th class="r" style="min-width:100px">Answered</th><th class="r" style="min-width:104px">Abandoned</th><th class="r" style="min-width:100px">Abandon %</th><th class="r" style="min-width:156px">Avg first response</th><th class="r" style="min-width:136px">Avg respond</th><th class="r" style="min-width:70px">Days</th></tr>'
+        ? '<tr><th style="min-width:250px">Agent</th><th class="r" style="min-width:100px">Assigned</th><th class="r" style="min-width:100px">Answered</th><th class="r" style="min-width:104px">Abandoned</th><th class="r" style="min-width:100px">Abandon %</th><th class="r" style="min-width:156px">Avg first response</th><th class="r" style="min-width:136px">Avg respond per chat</th><th class="r" style="min-width:70px">Days</th></tr>'
         : saHeadHtml(brands, 'Agent');
       kids.sort(function(x, y){
         var a = key === 'wa' ? rollWa([x]).an : rollSa([x]).to;
