@@ -262,6 +262,7 @@ def read():
     diag = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0, 'den': 0})
     xtab = collections.defaultdict(lambda: {'calls': 0, 'bc': 0, 'cc': 0, 'ec': 0, 'nc': 0})
     mlang = collections.Counter()
+    ibl = []
     master = master_language()
     ttsample = []
     drops = collections.Counter()
@@ -345,6 +346,20 @@ def read():
             if side == 'team':
                 _rq = str(r[s + i_q] or '').strip() if i_q is not None and s + i_q < len(r) else ''
                 if ' '.join(_rq.lower().split()) in ('kfg ib', 'kfg-complaint'):
+                    _lg3 = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
+                    _tt3 = str(r[s + i_tt] or '').strip() if i_tt is not None and s + i_tt < len(r) else ''
+                    _ti3 = str(r[s + i_ti] or '').strip() if i_ti is not None and s + i_ti < len(r) else ''
+                    _why = 'taken'
+                    if _ti3.lower() != 'qa':
+                        _why = 'title=%r' % _ti3
+                    elif not _lg3.lower().startswith('ar'):
+                        _why = 'language=%r' % _lg3
+                    elif _tt3.lower() != 'manual program level':
+                        _why = 'targe=%r' % _tt3
+                    ibl.append('%s|%s|%s|%s|%s|%s|%s'
+                               % (str(int(agn)) if agn == int(agn) else str(agn), d.isoformat(),
+                                  _lg3, _tt3, _ti3, _rq, _why))
+                if ' '.join(_rq.lower().split()) in ('kfg ib', 'kfg-complaint'):
                     _bl = str(r[s + i_lg] or '').strip() if i_lg is not None and s + i_lg < len(r) else ''
                     _lg2 = str(int(agn)) if agn == int(agn) else str(agn)
                     mlang[(_bl or '(blank)', master.get(_lg2, '(not on the Master Sheet)') or '(blank)',
@@ -419,10 +434,10 @@ def read():
             c['nc'] += rnc
             c['den'] += attr.get(q, 1)
     return per, (seen_blocks, attr, not_qa[0], no_english[0], other_type[0], lang_out[0], diag,
-                 xtab, drops, ttsample, mlang)
+                 xtab, drops, ttsample, mlang, ibl)
 
 
-def save_xtab(xtab, drops, blocks, ttsample=(), mlang=()):
+def save_xtab(xtab, drops, blocks, ttsample=(), mlang=(), ibl=()):
     """Keep the cross-tab in the private diagnostics, never on the runner or here.
 
     The workbook is read for one run and gone with it, so the only way to answer
@@ -453,6 +468,16 @@ def save_xtab(xtab, drops, blocks, ttsample=(), mlang=()):
     lines.append('# KFG IB and KFG-Complaint rows: language in the tab | language on the Master Sheet | Title | rows')
     for k, v in sorted(mlang.items(), key=lambda x: -x[1]):
         lines.append('#   tab=%-10s master=%-26s title=%-6s rows=%d' % (k[0], k[1], k[2], v))
+    if ibl:
+        try:
+            con0 = gate.connect()
+            con0.run('insert into kfg_diagnostics.run_details(run_id,attempt,item,contents_gzip)\n                         values (:run,:attempt,:item,:data)\n                       on conflict (run_id,attempt,item) do update\n                         set contents_gzip=excluded.contents_gzip,saved_at=now()',
+                     run=int(run), attempt=int(att), item='qa-ibrows',
+                     data=gzip.compress(('\n'.join(ibl)).encode('utf-8')))
+            con0.close()
+            print('quality: %d KFG IB / KFG-Complaint rows carried out one per line' % len(ibl))
+        except Exception as e:
+            print('quality: the inbound row list could not be saved:', str(e)[:140])
     text = '\n'.join(lines)
     try:
         con = gate.connect()
@@ -473,8 +498,8 @@ def main():
     if per is None:
         print('no Quality tab in the workbook: no quality figures, nothing to import')
         return 0
-    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops, ttsample, mlang = meta
-    save_xtab(xtab, drops, blocks, ttsample, mlang)
+    blocks, attr, skipped_not_qa, skipped_english, skipped_type, skipped_lang, diag, xtab, drops, ttsample, mlang, ibl = meta
+    save_xtab(xtab, drops, blocks, ttsample, mlang, ibl)
     if skipped_type:
         print('quality: %d team rows left out because their Target Type is not the one he named '
               'for that queue' % skipped_type)
