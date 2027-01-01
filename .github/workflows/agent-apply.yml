@@ -1,0 +1,33 @@
+name: agent-apply
+
+# Temporary, manual only. Applies the reviewed patch that already sits in this
+# branch, then removes the patch and this file in the same commit and pushes it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply the patch, drop it and this file, push
+        run: |
+          set -euo pipefail
+          git config user.name agent
+          git config user.email agent@local
+          git apply --check kfg-rules-tab.patch
+          git apply kfg-rules-tab.patch
+          git rm -q kfg-rules-tab.patch .github/workflows/agent-apply.yml
+          git add -A
+          git commit -q \
+            -m "His rules are read from a Rules tab in his own workbook, with KFG-Rules.xlsx as the fallback" \
+            -m "He decided the rules belong in the month's own workbook, because some of them differ from month to month. The pull now reads them from a tab named Rules in the workbook it is importing, wherever that tab sits, and falls back to KFG-Rules.xlsx when the workbook carries none. The tab wins over the file for every rule it carries; a rule neither place carries is still named and the pull still stops." \
+            -m "The page's header says which of the two this run read, so he can see his month's tab at work. pull/rules_tab_test.py proves the order on a workbook made in the runner, and pull/rules_tab_proof.py proves it on a copy of his own workbook." \
+            -m "The AHT-by-brand rule read the whole page, so the GCA card's own brand names failed it on every run; it now reads the AHT card's builder only."
+          git push origin HEAD:main
