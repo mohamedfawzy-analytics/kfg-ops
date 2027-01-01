@@ -16,7 +16,8 @@ FN = 'https://lwoysbznsqjebkwpwjvb.supabase.co/functions/v1/kfg-pull'
 CACHE = None
 
 RULES = ('brands', 'queues', 'client_hide', 'ob_minimum', 'ob_tabs', 'brand_tabs',
-         'target_type', 'qa_attr', 'order_status', 'source_name', 'brand_labels', 'aht_cdm')
+         'target_type', 'qa_attr', 'order_status', 'source_name', 'brand_labels', 'aht_cdm',
+         'targets')
 
 
 def _get(url, headers=None, timeout=180):
@@ -101,6 +102,12 @@ def parse(path):
                 comp = None
             if item and str(val or '').strip():
                 out.setdefault('ob_tabs', []).append([item.upper(), str(val).strip(), comp])
+        elif rule == 'target':
+            try:
+                if item and str(val or '').strip() != '':
+                    out.setdefault('targets', {})[item.strip().lower()] = float(val)
+            except (TypeError, ValueError):
+                pass
         elif rule == 'brand_labels':
             if item and str(val or '').strip():
                 out.setdefault('brand_labels', {})[item.upper()] = str(val).strip()

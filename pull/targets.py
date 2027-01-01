@@ -262,6 +262,18 @@ def read(wb):
         eff = {}
     eff['from_file'] = sorted(eff.keys())
     out['_rules'] = eff
+    # A target his rules file carries is his too, dated there in his own file. It
+    # fills a card his Targets tab leaves blank, so a value he approved is never
+    # lost and never has to live in the code.
+    from_rules = (eff.get('targets') or {})
+    for key, value in from_rules.items():
+        if key in METRICS and key not in out:
+            try:
+                v = float(value)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(v) and v >= 0:
+                out[key] = v
     absent = sorted(set(METRICS) - set(k for k in out if k != '_rules'))
     out['_missing'] = absent
     if absent:
