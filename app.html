@@ -2036,7 +2036,12 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
         try{ BR = brandsNow(); paintTargetText(); paintRulesSource(); }catch(eT0){}
       }
       try{
-        if(window.__kfgSummary && window.__kfgSummary.qa && window.__KFG_TARGETS){ paintProject(); return; }
+        if(window.__kfgSummary && window.__kfgSummary.qa && window.__KFG_TARGETS){
+          /* the figures and the targets arrived after the cards were first drawn, so
+             the page repaints through its own signal instead of leaving them empty */
+          document.dispatchEvent(new Event('kfg-data'));
+          return;
+        }
       }catch(eBaked){}
       try{
         var sr2 = await api('/rest/v1/kfg_pull_status?select=note,workbook_through&source=eq.page-summary');
@@ -2066,7 +2071,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
           }
         }
       }catch(eTg){}
-      try{ paintProject(); }catch(eProj){}
+      try{ document.dispatchEvent(new Event('kfg-data')); }catch(eProj){}
     }
     for(;;){
       if(gen !== LOADGEN) return null;
