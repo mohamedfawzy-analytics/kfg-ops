@@ -1,0 +1,79 @@
+name: prove-rules-tab
+
+# His decision, 1 January 2027: the rules live inside the month's own Raw Data
+# workbook, because some of them differ from month to month. This proves it on
+# his real workbook before he is asked to paste anything into it.
+#
+# It builds a copy of his workbook with a Rules tab in the runner, runs the same
+# pull code against the copy, and shows: the rules came from the tab, they are the
+# same rules his file carries, every figure the gate computes is identical, the
+# figures still equal the live tables, and a value changed in the tab alone is the
+# value that computes. The copy is deleted with the runner; his workbook is never
+# written to.
+#
+# Manual only: no schedule, no pull-request trigger, so a fork can never reach the
+# repository secrets.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kfg-prove-rules-tab
+  cancel-in-progress: false
+
+env:
+  KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+  KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
+  KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
+  KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}
+
+jobs:
+  prove:
+    name: The rules from his month tab
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet openpyxl pg8000
+
+      # The mechanism, on a workbook made in the runner: no Drive, no database.
+      - name: The tab is read first, the file is the fallback
+        run: python pull/rules_tab_test.py
+
+      - name: Fetch his workbook and his rules file from Drive
+        run: |
+          for attempt in 1 2 3; do
+            if bash monitor/quiet-step.sh "prove-workbook-$attempt" python pull/fetch_workbook.py /tmp/KFG.xlsx; then
+              echo "workbook fetched on attempt $attempt"
+              exit 0
+            fi
+            echo "::warning::fetch attempt $attempt failed"
+            if [ "$attempt" != "3" ]; then sleep 20; fi
+          done
+          echo "::error title=Workbook fetch failed::three attempts to fetch the workbook from Drive failed"
+          exit 1
+
+      # His rules file is fetched by the same step; if it is missing the proof
+      # stops here rather than pretending the tab carried nothing.
+      - name: Refuse to run without his rules file
+        run: |
+          set -euo pipefail
+          test -s /tmp/KFG-Rules.xlsx || { echo "::error title=No rules file::KFG-Rules.xlsx was not fetched"; exit 1; }
+
+      # The proof itself: a copy with a Rules tab, the same pull code, and the
+      # live tables read through the gate the pull uses.
+      - name: The tab wins, and the figures do not move
+        env:
+          KFG_XL: /tmp/KFG.xlsx
+        run: python pull/rules_tab_proof.py /tmp/KFG.xlsx /tmp/KFG-Rules.xlsx --db
+
+      - name: Remove the workbook and its copies from the runner
+        if: always()
+        run: rm -f /tmp/KFG.xlsx /tmp/KFG-Rules.xlsx /tmp/KFG-WithRules.xlsx /tmp/KFG-WithRules-Changed.xlsx
