@@ -91,3 +91,27 @@ summary = os.environ.get('GITHUB_STEP_SUMMARY')
 if summary:
     with open(summary, 'a') as fh:
         fh.write(line + '\n')
+
+# ---------------------------------------------------------------- his rules file
+# The rules live in KFG-Rules.xlsx in the same folder, in his hands, not in the
+# code. Every job fetches it for its own run, the same way it fetches the
+# workbook, so nothing is kept between steps and a change of his lands on the
+# next pull without touching the code. A file that is not there is said plainly;
+# the importers then stop with the rule they need, rather than using a value of
+# their own.
+RULES_NAME = 'KFG-Rules'
+RULES_OUT = '/tmp/KFG-Rules.xlsx'
+try:
+    rfiles = [f for f in listing("name contains '%s' and trashed = false" % RULES_NAME)
+              if (f.get('name') or '').startswith(RULES_NAME)]
+    if rfiles:
+        rf = sorted(rfiles, key=lambda x: x.get('modifiedTime') or '', reverse=True)[0]
+        rdata = get('https://www.googleapis.com/drive/v3/files/%s?alt=media' % rf['id'],
+                    {'Authorization': 'Bearer ' + tok})
+        with open(RULES_OUT, 'wb') as out:
+            out.write(rdata)
+        print('rules file: %s, modified %s, %d bytes' % (rf.get('name'), rf.get('modifiedTime'), len(rdata)))
+    else:
+        print('rules file: no %s file in Drive; the importers will name the rule they need' % RULES_NAME)
+except Exception as e:
+    print('rules file: could not be fetched (%s); the importers will name the rule they need' % str(e)[:120])
