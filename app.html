@@ -1855,6 +1855,10 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     if(!r.ok) throw tagged(new Error('Could not verify the latest workbook pull.'), 'unreachable');
     var status = Object.create(null);
     (await r.json()).forEach(function(row){ status[row.source] = row; });
+    /* which place this run's rules were read from: his own workbook's Rules tab, or
+       KFG-Rules.xlsx. The pull writes it in the note of its 'rules' row, so the page
+       repeats what the pull said and never guesses */
+    rulesSource(status.rules && status.rules.note);
     var m = markerOf(status), to;
     /* A run that has started but not finished is a wait, not a failure: the
        tables are mid-write, and no figure read now is one workbook's figures. */
@@ -2416,11 +2420,27 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
     b.textContent = on ? '\u21bb Updating\u2026' : '\u21bb Refresh';
   }
   var PULL_AT = null;
+  /* Where the rules came from, as the pull wrote it in the note of its 'rules' row:
+     his own workbook's Rules tab, or KFG-Rules.xlsx. He decides which, and he changes
+     month to month, so the header says it instead of leaving him to open the workbook
+     and the code to find out. */
+  var RULES_SRC = '', RULES_SRC_FULL = '';
+  function rulesSource(note){
+    var s = String(note || ''), i = s.indexOf('from:');
+    if(i < 0) return;
+    var v = s.slice(i + 5).trim();
+    if(!v) return;
+    RULES_SRC_FULL = v;
+    RULES_SRC = /^the Rules tab/i.test(v) ? 'rules from his month tab' : 'rules from KFG-Rules.xlsx';
+  }
   function stampData(){
-    /* the header carries two facts: when the pull last ran, and the newest day the
-       figures themselves cover, so nobody reads stale numbers as current. */
+    /* the header carries three facts: when the pull last ran, the newest day the
+       figures themselves cover, and where his rules came from, so nobody reads
+       stale numbers as current and he can see his month's tab at work. */
     var dt = window.__KFG_DATA_TO ? ' \u00b7 data to ' + dayLabel(window.__KFG_DATA_TO) : '';
-    stamp((PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet') + dt);
+    stamp((PULL_AT ? 'Last refresh ' + whenLabel(PULL_AT) : 'Last refresh not read yet') + dt
+          + (RULES_SRC ? ' \u00b7 ' + RULES_SRC : ''));
+    if(stampEl && RULES_SRC_FULL) stampEl.title = 'Rules read from ' + RULES_SRC_FULL;
   }
   /* Refresh is the one button: it asks the database to fetch the workbook from
      Drive now (the same kfg-dispatch call the pull makes), waits for a new row in

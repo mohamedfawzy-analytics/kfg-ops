@@ -623,11 +623,20 @@ def check_brand_grouping(ctx):
         r.fail('the AHT by brand chart is no longer built from his rules file')
         return
     if not order:
-        r.fail('KFG-Rules.xlsx carries no brand_labels rows, so the chart has no wording or order from him')
+        r.fail('his rules carry no brand_labels rows (%s), so the chart has no wording or order from him'
+               % rules.source_line())
         return
-    if 'PH & WS' in app or 'APB & IHOP' in app:
-        r.fail('the page still writes a brand label itself; his rules file is the only source')
-    r.note('from his file: ' + ', '.join(order))
+    # Only the AHT card's own builder is checked: the GCA card names its brands the
+    # way his sheet does, and that is another card's wording, not this one's. The
+    # check used to read the whole page, so the GCA card's own names failed it on
+    # every run.
+    m3 = re.search(r'function buildAhtRows\(\)\{(.*?)\n\}', app, re.S)
+    if not m3 or not m3.group(1).strip():
+        r.fail('the AHT by brand builder could not be read out of the page')
+        return
+    if 'PH & WS' in m3.group(1) or 'APB & IHOP' in m3.group(1):
+        r.fail('the AHT card still writes a brand label itself; his rules file is the only source')
+    r.note('from his rules: ' + ', '.join(order))
 
 
 @rule('Lower is better for AHT and the WhatsApp reply times, higher for GCA and FTE')
@@ -777,6 +786,26 @@ def check_per_agent_orders(ctx):
     r.note('%d brand-days compared' % len(agent))
 
 
+@rule('The page says whether his rules came from the month tab or from the rules file')
+def check_rules_source_on_page(ctx):
+    """He decides where the rules live, and he changes month to month, so the page
+    has to say which place this run read them from: his own workbook's Rules tab or
+    the rules file. Without that line he cannot tell whether the month's own tab is
+    being used without opening the workbook and the code."""
+    r = ctx['rule']
+    app = ctx['app']
+    if app is None:
+        r.fail('app.html was not found, so the page cannot be checked')
+        return
+    for needle, text in (
+            ('rules from his month tab', 'the page no longer says the rules came from his month tab'),
+            ('rules from KFG-Rules.xlsx', 'the page no longer says the rules came from the rules file'),
+            ("indexOf('from:')", 'the page no longer reads the source of the rules out of the pull status')):
+        if needle not in app:
+            r.fail(text)
+    r.note('the header names the source of the rules')
+
+
 @rule('A tab name with a stray space on the end still finds its tab')
 def check_tab_names(ctx):
     """His tabs are typed by hand, so one can carry a space on the end. The sheet
@@ -824,6 +853,10 @@ def main():
         print('RULES FAILED: the private reference fixture is unavailable or invalid.')
         return 1
     xl = sys.argv[1] if len(sys.argv) > 1 else os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
+    # The workbook named on the command line is the workbook whose rules are
+    # checked: a run pointed at a copy must read that copy's Rules tab, not the
+    # one the environment happened to name.
+    os.environ['KFG_XL'] = xl
     allow_no_db = '--no-db' in sys.argv
     if not os.path.exists(xl):
         print('RULES FAILED: the workbook is not at %s, so no rule could be checked' % xl)
@@ -851,7 +884,28 @@ def main():
         return 1
     window = gate.window(wb)
     ctx = {'wb': wb, 'con': con, 'app': app, 'window': window}
+    # The rules are read from his workbook's own Rules tab when it has one, and
+    # from KFG-Rules.xlsx when it does not. Read once here, so a broken tab or a
+    # broken file is named before any check runs, and so every note below says
+    # which of the two this run used.
+    try:
+        import rules_file as _rf
+        _rf.load()
+        src = _rf.source_line()
+    except SystemExit as exc:
+        if con is not None:
+            gate.log(con, False, 'rules failed: %s' % str(exc)[:200], 'rules')
+        print('RULES FAILED: %s' % exc)
+        return 1
     print('Checking his rules against %s' % os.path.basename(xl))
+    print('Rules read from %s' % src)
+    step_summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if step_summary:
+        try:
+            with open(step_summary, 'a', encoding='utf-8') as fh:
+                fh.write('Rules read from %s\n' % src)
+        except OSError:
+            pass
     print('Window: %s to %s' % (window[0], window[1]))
     print('')
     broken = 0
@@ -874,14 +928,15 @@ def main():
         print('RULES FAILED: %d of %d rules broke. Nothing was published.' % (broken, len(RESULTS)))
         if con is not None:
             try:
-                gate.log(con, False, 'rules failed: %d of %d' % (broken, len(RESULTS)), 'rules')
+                gate.log(con, False, 'rules failed: %d of %d \u00b7 from: %s'
+                         % (broken, len(RESULTS), src), 'rules')
             except Exception:
                 pass
         return 1
     print('Every rule holds (%d checked).' % len(RESULTS))
     if con is not None:
         try:
-            gate.log(con, True, 'rules ok: %d checked' % len(RESULTS), 'rules')
+            gate.log(con, True, 'rules ok: %d checked \u00b7 from: %s' % (len(RESULTS), src), 'rules')
         except Exception:
             pass
     return 0

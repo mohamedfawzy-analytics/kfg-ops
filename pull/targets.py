@@ -251,16 +251,21 @@ def read(wb):
     # them his tab actually named, so a value that is still the approved default is
     # never mistaken for his.
     if tab_rules:
-        print('the Targets tab also carries %s; KFG-Rules.xlsx is the file that counts'
-              % ', '.join(sorted(tab_rules)))
-    # The rules live in KFG-Rules.xlsx, his own rules workbook, not in the code and
-    # not in this tab. They are published with the targets so the page reads its
-    # brand list, its queue list and the quality labels from his file.
+        print('the Targets tab also carries %s; his rules (from %s) are what count'
+              % (', '.join(sorted(tab_rules)), rulebook.source_line()))
+    # The rules live in his own workbook, not in the code and not in this tab: the
+    # Rules tab of the workbook being imported when it has one, KFG-Rules.xlsx when
+    # it does not. They are published with the targets so the page reads its brand
+    # list, its queue list and the quality labels from there.
     try:
         eff = dict(rulebook.from_workbook(None) or {})
+        src = rulebook.source()
     except SystemExit:
         eff = {}
+        src = {}
     eff['from_file'] = sorted(eff.keys())
+    eff['_from'] = src.get('from')
+    eff['_source'] = rulebook.source_line()
     out['_rules'] = eff
     # A target his rules file carries is his too, dated there in his own file. It
     # fills a card his Targets tab leaves blank, so a value he approved is never

@@ -72,6 +72,39 @@ of publishing a wrong number.
 So a change to the page or to the pull reaches him only if all thirteen rules
 pass and every table's cards match the workbook.
 
+## Where the rules are read from
+
+His rules - the brands, the queues, the outbound tabs and their COMP_TYPEID, each
+brand's own tab, the smallest order a brand counts, the order status, the source
+name, how each brand is written on the AHT card, the quality attribute counts, the
+Target Types and his four thresholds - are his, not the code's. He decided on
+1 January 2027 that they belong in the month's own workbook, because some of them
+differ from month to month.
+
+So the pull reads them in this order:
+
+1. **A tab named `Rules` inside the Raw Data workbook the pull is importing.** It
+   can sit anywhere in the workbook, first or last. This is the one he uses.
+2. **`KFG-Rules.xlsx`** in the same Drive folder, when the workbook carries no
+   such tab. This is the fallback, so nothing breaks before he adds the tab.
+
+The tab needs a header row with the columns **`Rule`**, **`Item`** and **`Value`**,
+and optionally **`Detail`** (the outbound tabs' COMP_TYPEID lives there). Each row
+below the header is one rule, in the same shape `KFG-Rules.xlsx` already uses, so
+his rules sheet can be moved into the workbook as it is: right-click the `Rules`
+tab in `KFG-Rules.xlsx`, Move or Copy, and copy it into the Raw Data workbook.
+
+The tab wins over the file for every rule it carries. A rule neither place carries
+is named and the pull stops - nothing is ever substituted. The page's header says
+which of the two this run read, `rules from his month tab` or
+`rules from KFG-Rules.xlsx`, so he can see his month's tab at work.
+
+`pull/rules_tab_test.py` proves the order on a workbook made in the runner, and
+`pull/rules_tab_proof.py` proves it on a copy of his own workbook: same rules, same
+figures, and a value changed in the tab is the value that computes. The
+`prove-rules-tab` workflow runs the second one; the copy is deleted with the runner
+and his workbook is never written to.
+
 ## The rules themselves
 
 1. Every sheet is joined on Login ID, never on a name.

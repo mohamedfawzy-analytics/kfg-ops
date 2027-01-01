@@ -1,13 +1,18 @@
-"""The rules the importers read, from KFG-Rules.xlsx in his Drive folder.
+"""The rules the importers read, from the workbook he edits himself.
 
 His instruction, 1 January: nothing that is data may live in the code. A rule he
 can change - which brands the dashboard carries, the smallest order a brand
 counts, how many quality attributes a queue has, which workbook tabs are outbound
 and under which COMP_TYPEID, which tab holds each brand's own figures, which
 queues the page shows, which Target Type each queue counts, the order status and
-the source name - lives in the rules workbook he edits himself.
+the source name - lives in his own workbook, because some of them differ from
+month to month.
 
-There are no fallback values here any more. A rule the file does not carry is
+Where they are read from is decided in rules_file: the Rules tab of the Raw Data
+workbook the pull is importing when it carries one, and KFG-Rules.xlsx in the same
+Drive folder when it does not.
+
+There are no fallback values here any more. A rule neither place carries is
 named, and the pull stops with that sentence instead of using a number of its own:
 a figure nobody gave is not a figure.
 """
@@ -23,9 +28,9 @@ class RuleMissing(SystemExit):
     def __init__(self, what):
         SystemExit.__init__(
             self,
-            'KFG-Rules.xlsx carries no value for %s. Add that row to the rules file '
-            '(columns Rule / Item / Value) and run again; the pull will not use a value of its own.'
-            % what)
+            'No rule carries a value for %s. The pull reads his rules from %s. Add that row '
+            '(columns Rule / Item / Value) there and run again; the pull will not use a value of its own.'
+            % (what, rules_file.source_line()))
 
 
 def _rules(rules):
@@ -132,9 +137,22 @@ def source_name(rules=None):
 
 
 def from_workbook(wb=None):
-    """The rules in hand. The workbook is no longer their home: they live in
-    KFG-Rules.xlsx, so the argument stays only so call sites read the same."""
+    """The rules in hand. The argument stays only so call sites read the same: the
+    rules are read from the workbook the pull is importing (its Rules tab) or from
+    KFG-Rules.xlsx, never from the workbook object passed here."""
     return rules_file.load()
+
+
+def source():
+    """Where this run's rules came from: the tab in his workbook, or the file."""
+    rules_file.load()
+    return rules_file.source()
+
+
+def source_line():
+    """The same, as one sentence a person reads. Never loads anything itself, so a
+    caller that has already failed to read the rules can still say where it looked."""
+    return rules_file.source_line()
 
 
 def missing(rules=None):

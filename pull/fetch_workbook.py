@@ -93,12 +93,12 @@ if summary:
         fh.write(line + '\n')
 
 # ---------------------------------------------------------------- his rules file
-# The rules live in KFG-Rules.xlsx in the same folder, in his hands, not in the
-# code. Every job fetches it for its own run, the same way it fetches the
-# workbook, so nothing is kept between steps and a change of his lands on the
-# next pull without touching the code. A file that is not there is said plainly;
-# the importers then stop with the rule they need, rather than using a value of
-# their own.
+# The rules live in his hands, not in the code: in a tab named Rules inside the
+# workbook fetched above when it carries one, and in KFG-Rules.xlsx in the same
+# folder when it does not. Every job fetches the file for its own run anyway, the
+# same way it fetches the workbook, so the fallback is always in hand and nothing
+# is kept between steps. A file that is not there is said plainly; the importers
+# then stop with the rule they need, rather than using a value of their own.
 RULES_NAME = 'KFG-Rules'
 RULES_OUT = '/tmp/KFG-Rules.xlsx'
 try:
