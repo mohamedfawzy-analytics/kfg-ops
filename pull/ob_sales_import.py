@@ -30,17 +30,13 @@ import gate
 import rules as rulebook
 
 XL = os.environ.get('KFG_XL', '/tmp/KFG.xlsx')
-# Which tabs are outbound, and the smallest order each brand counts, are his rules
-# and live in the Targets tab. What is left here is the fallback the code has
-# always used, in one place, so a tab that says nothing changes nothing.
-TABS = rulebook.DEFAULT_OB_TABS
-MIN_SUBTOTAL = rulebook.DEFAULT_OB_MINIMUM
-# His instruction, 31 December: ORDERSTATUS must equal "Closed" — a whitelist, not
-# "everything except Force Closed". The two are the same set only if the column
-# carries nothing else, which is why the distinct status values are counted and
-# carried out with the run.
-STATUS_OK = rulebook.DEFAULT_STATUS
-SRC_OK = rulebook.DEFAULT_SOURCE
+# Which tabs are outbound, the smallest order each brand counts, the order status
+# and the source name are his rules and live in KFG-Rules.xlsx. There is no value
+# of the code's own: a rule the file does not carry stops this import and says so.
+TABS = None
+MIN_SUBTOTAL = {}
+STATUS_OK = None
+SRC_OK = None
 
 
 def dayof(v):
@@ -149,20 +145,18 @@ def save_combinations(cand):
 
 def main():
     wb = openpyxl.load_workbook(XL, data_only=True, read_only=True)
-    # his own rules, from the Targets tab when it carries them
+    # His rules, from KFG-Rules.xlsx. A rule the file does not carry stops the
+    # outbound import with a sentence naming it; nothing is substituted.
     global TABS, MIN_SUBTOTAL, STATUS_OK, SRC_OK
-    try:
-        import targets as tgt
-        RULES = tgt.read(wb).get('_rules') or {}
-        TABS = rulebook.ob_tabs(RULES)
-        STATUS_OK = rulebook.order_status(RULES)
-        SRC_OK = rulebook.source_name(RULES)
-        MIN_SUBTOTAL = {code: rulebook.ob_minimum(RULES, code) for code, _, _ in TABS}
-        if rulebook.unused(RULES):
-            print('outbound: the Targets tab does not carry %s, the approved values stay'
-                  % ', '.join(rulebook.unused(RULES)))
-    except Exception as e:
-        print('outbound: the Targets tab could not be read, the approved rules stay:', str(e)[:140])
+    RULES = rulebook.from_workbook(None)
+    absent = rulebook.unused(RULES)
+    if absent:
+        raise SystemExit('outbound: KFG-Rules.xlsx does not carry %s. Add that row and run again.'
+                         % ', '.join(absent))
+    TABS = rulebook.ob_tabs(RULES)
+    STATUS_OK = rulebook.order_status(RULES)
+    SRC_OK = rulebook.source_name(RULES)
+    MIN_SUBTOTAL = {code: rulebook.ob_minimum(RULES, code) for code, _, _ in TABS}
     # order id -> (day, brand, highest amount seen for that order)
     orders = []
     per_tab = {}

@@ -469,9 +469,10 @@ def check_fte(ctx):
     if app is None:
         r.fail('app.html was not found, so the per-queue FTE target cannot be checked')
     else:
-        defaults = re.search(r'var DEFAULT_TARGETS = Object\.freeze\(\{([^}]*)\}\)', app)
-        if not defaults or not re.search(r'(?:^|,)\s*fte\s*:\s*99\s*(?:,|$)', defaults[1]):
-            r.fail('the page no longer defaults FTE to 99% when no Target tab is supplied')
+        # His rule, 1 January: no figure and no target of the page's own. A typed
+        # default list coming back is the failure, whatever it holds.
+        if re.search(r'DEFAULT_TARGETS', app):
+            r.fail('the page carries a typed default target list again; his Targets row must be the only source')
         if 'thresholds = end.targets;' not in app or "'Target ' + thresholds.fte + '% each" not in app:
             r.fail('the FTE card must show the verified target separately for each queue')
     expected = [q for q, _, _ in FTE_QUEUES]
@@ -837,8 +838,9 @@ def main():
             return 1
     app_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app.html')
     app = open(app_path, encoding='utf-8').read() if os.path.exists(app_path) else None
-    # An absent target tab keeps the approved thresholds; an invalid present tab
-    # fails before any importer runs, rather than silently retaining old values.
+    # An absent target tab leaves those cards with no target, which the page says
+    # in words; an invalid present tab fails before any importer runs, rather than
+    # silently retaining old values.
     try:
         import targets
         targets.read(wb)

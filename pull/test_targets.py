@@ -4,7 +4,7 @@ import io
 import unittest
 
 from openpyxl import Workbook
-from targets import DEFAULT_TARGETS, read
+from targets import read
 
 
 class TargetsTest(unittest.TestCase):
@@ -31,9 +31,10 @@ class TargetsTest(unittest.TestCase):
         self.assertIsNone(read(Workbook()))
         for title in ('Targets', ' Target ', ' تارجت '):
             result = self.quiet_read(self.available(title)[0])
-            self.assertEqual(result, dict(aht=150, gca=100, fte=99, hold=3,
-                                          adherence=95, conformance=99, absenteeism=5,
-                                          wa_reply=100, wa_first=30))
+            got = {k: v for k, v in result.items() if not str(k).startswith('_')}
+            self.assertEqual(got, dict(aht=150.0, gca=100.0, fte=99.0, hold=3.0,
+                                       adherence=95.0, conformance=99.0, absenteeism=5.0,
+                                       wa_reply=100.0, wa_first=30.0))
 
     def test_new_metric_names_are_kept_without_rejecting_large_values(self):
         workbook, tab = self.available()
@@ -41,7 +42,7 @@ class TargetsTest(unittest.TestCase):
         tab.append(['Order OB', 3550])
         tab.append(['Amount OB', 24050])
         result = self.quiet_read(workbook)
-        self.assertEqual(result['QA NC Attribute IB'], 9)
+        # the attribute rows are rules now and live in KFG-Rules.xlsx, not here
         self.assertEqual(result['Order OB'], 3550)
         self.assertEqual(result['Amount OB'], 24050)
         self.assertEqual(result['aht'], 150)
@@ -57,7 +58,8 @@ class TargetsTest(unittest.TestCase):
         workbook, tab = self.available()
         tab.delete_rows(10)
         result = self.quiet_read(workbook)
-        self.assertEqual(result['wa_first'], DEFAULT_TARGETS['wa_first'])
+        self.assertIn('wa_first', result.get('_missing') or [])
+        self.assertNotIn('wa_first', result)
 
     def test_duplicate_known_or_custom_metrics_still_fail(self):
         workbook, tab = self.available()

@@ -11,6 +11,9 @@ permissions:
   contents: read
 
 env:
+  # the rules live in KFG-Rules.xlsx in his Drive folder, so this job needs the
+  # same Drive token the pull uses to read them
+  KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
   KFG_DB_HOST: ${{ secrets.KFG_DB_HOST }}
   KFG_DB_USER: ${{ secrets.KFG_DB_USER }}
   KFG_DB_PASSWORD: ${{ secrets.KFG_DB_PASSWORD }}

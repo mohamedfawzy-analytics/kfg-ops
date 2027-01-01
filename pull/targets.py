@@ -142,12 +142,9 @@ def _rule_value(kind, label_key, value):
         return [tab.strip(), int(str(comp).strip())]
     return None
 
-# The approved thresholds the page has always used. A tab that names only some of
-# the cards is a person setting the ones he cares about, not a broken tab: the
-# rest keep exactly these values, so nothing on a card moves because a row is
-# absent. Kept identical to DEFAULT_TARGETS in app.html on purpose.
-DEFAULT_TARGETS = {'aht': 150, 'gca': 100, 'fte': 99, 'hold': 3, 'adherence': 95,
-                   'conformance': 99, 'absenteeism': 5, 'wa_reply': 100, 'wa_first': 30}
+# There are no approved thresholds in the code. A card his Targets tab does not
+# name has no target, and the page says so: a figure nobody gave is not a figure.
+# Which cards those are is published with the targets, so the page can name them.
 
 
 def norm(value):
@@ -175,6 +172,7 @@ def read(wb):
     out = {}
     rules = {}
     seen = set()
+    tab_rules = set()
     for i, row in enumerate(rows, 2):
         label_cell, value_cell = row[mi], row[ti]
         label = str(label_cell.value or '').strip()
@@ -188,6 +186,7 @@ def read(wb):
             if label_key in seen:
                 raise ValueError(f'Target row {i}: duplicate rule {label!r}.')
             seen.add(label_key)
+            tab_rules.add(kind)
             try:
                 got = _rule_value(kind, label_key, value_cell.value)
             except (TypeError, ValueError) as e:
@@ -251,22 +250,23 @@ def read(wb):
     # labels from here, so it carries no list of its own. from_tab says which of
     # them his tab actually named, so a value that is still the approved default is
     # never mistaken for his.
-    eff = dict(rules)
-    eff['brands'] = rules.get('brands') or list(rulebook.DEFAULT_BRANDS)
-    eff['queues'] = rules.get('queues') or list(rulebook.DEFAULT_QUEUES)
-    eff['qa_attr'] = rules.get('qa_attr') or dict(rulebook.DEFAULT_ATTR)
-    eff['ob_minimum'] = rules.get('ob_minimum') or dict(rulebook.DEFAULT_OB_MINIMUM)
-    eff['target_type'] = rules.get('target_type') or dict(rulebook.DEFAULT_TARGET_TYPE)
-    eff['brand_tabs'] = rules.get('brand_tabs') or dict(rulebook.DEFAULT_BRAND_TABS)
-    eff['ob_tabs'] = rules.get('ob_tab') or [list(t) for t in rulebook.DEFAULT_OB_TABS]
-    eff['from_tab'] = sorted(rules.keys())
+    if tab_rules:
+        print('the Targets tab also carries %s; KFG-Rules.xlsx is the file that counts'
+              % ', '.join(sorted(tab_rules)))
+    # The rules live in KFG-Rules.xlsx, his own rules workbook, not in the code and
+    # not in this tab. They are published with the targets so the page reads its
+    # brand list, its queue list and the quality labels from his file.
+    try:
+        eff = dict(rulebook.from_workbook(None) or {})
+    except SystemExit:
+        eff = {}
+    eff['from_file'] = sorted(eff.keys())
     out['_rules'] = eff
-    missing = sorted(set(METRICS) - out.keys())
-    for key in missing:
-        out[key] = DEFAULT_TARGETS[key]
-    if missing:
-        print('Target tab leaves %d card(s) on the approved defaults: %s' % (
-            len(missing), ', '.join('%s %s' % (METRICS[k][0], DEFAULT_TARGETS[k]) for k in missing)))
+    absent = sorted(set(METRICS) - set(k for k in out if k != '_rules'))
+    out['_missing'] = absent
+    if absent:
+        print('His Targets tab carries no target for %d card(s): %s' % (
+            len(absent), ', '.join(METRICS[k][0] for k in absent)))
     return out
 
 
