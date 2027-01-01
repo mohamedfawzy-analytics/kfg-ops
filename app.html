@@ -659,7 +659,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
             <div id="gca"><div class="gplot"><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#1f6b45">—</span><i style="height:0px;background:#3f8f5b"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#a8321f">—</span><i style="height:0px;background:#c0492e"></i></div><div class="gcol"><span class="gval" style="bottom:6px;color:#1f6b45">—</span><i style="height:0px;background:#3f8f5b"></i></div></div><div class="gaxis"><span data-b="PH">PH</span><span data-b="BK">BK</span><span data-b="KB&FF">KB &amp; FF</span><span data-b="TB">TB</span><span data-b="SW">SW</span><span data-b="APB">APB &amp; IHOP</span></div><div class="gsrc">Source: KFG-Raw Data-Dec 26.xlsx · brand tabs (AOV vs GCA Target)</div></div></section>
           <section class="card" style="margin:0">
             <div class="hd"><span class="cih2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>AHT by brand</h3><button class="db" type="button" data-c="aht">Daily detail</button><span class="hint" data-span="abrand" id="ahtBrandHint" data-tgt="aht"></span></div>
-            <div id="ahtBrand"><div class="brow" data-b="PH"><span class="bname">PH &amp; WS</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="BK"><span class="bname">BK</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="KB&FF"><span class="bname">KB &amp; FF</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="TB"><span class="bname">TB</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="SW"><span class="bname">SW</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="APB"><span class="bname">APB &amp; IHOP</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div><div class="brow" data-b="CDM"><span class="bname">CDM</span><div class="btrack"><div class="bfill" style="width:0%;background:transparent"></div><div class="bmark" style="left:50%"></div></div><span class="bval" style="color:var(--ink3)">—</span></div></div>
+            <div id="ahtBrand"></div>
           </section>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;margin-top:13px;align-items:start">
@@ -1736,6 +1736,7 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       if(bar){ bar.style.height = h.toFixed(1) + 'px'; bar.style.background = good ? '#3f8f5b' : '#c0492e'; }
     }
 
+    if(window.__buildAhtRows) window.__buildAhtRows();
     var al = axis('#ahtBrand .bname'), arows = document.querySelectorAll('#ahtBrand .brow');
     for(var k = 0; k < arows.length && k < al.length; k++){
       /* the label is his wording ("PH & WS"), the data-b attribute is the brand
@@ -4364,8 +4365,39 @@ function brandsNow(){
   }
   return out;
 }
+/* The AHT-by-brand rows come from his rules file: the order and the wording are
+   the brand_labels rows he keeps, and any brand his AHT rows carry that the file
+   does not name is added after them. No brand and no wording is typed here. */
+function buildAhtRows(){
+  var box = document.getElementById('ahtBrand');
+  if(!box) return;
+  var r = (window.__KFG_TARGETS || {})._rules || {};
+  var labels = r.brand_labels || {};
+  var list = [], k;
+  for(k in labels){ if(Object.prototype.hasOwnProperty.call(labels, k)) list.push(k); }
+  var extra = (window.__kfgSummary || {}).ab || [];
+  for(var i = 0; i < extra.length; i++){
+    var b = extra[i] && extra[i].b;
+    if(b && list.indexOf(b) < 0) list.push(b);
+  }
+  var want = list.join('|');
+  if(box.getAttribute('data-rows') === want) return;
+  var html = '';
+  for(var j = 0; j < list.length; j++){
+    var code = String(list[j]);
+    html += '<div class="brow" data-b="' + code + '"><span class="bname">'
+          + (labels[code] || code) + '</span><div class="btrack">'
+          + '<div class="bfill" style="width:0%;background:transparent"></div>'
+          + '<div class="bmark" style="left:50%"></div></div>'
+          + '<span class="bval" style="color:var(--ink3)">\u2014</span></div>';
+  }
+  box.innerHTML = html;
+  box.setAttribute('data-rows', want);
+}
 var BR = brandsNow();
 window.__kfgBrands = brandsNow;
+window.__buildAhtRows = buildAhtRows;
+document.addEventListener('DOMContentLoaded', function(){ buildAhtRows(); });
 var KINDS = {"gca": {"t": "GCA by Brand", "s": "% of that brand\u2019s own target"},
              "aht": {"t": "AHT by Brand", "s": "seconds \u00b7 lower is better"},
              "perf": {"t": "Performance over time", "s": "seconds \u00b7 the trend line is the pooled day"},
@@ -5586,6 +5618,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   });
 
   document.addEventListener('kfg-data', function(){
+    if(window.__buildAhtRows) window.__buildAhtRows();
     paintProject();
     /* the targets arrive with the same signal, so the "Target ..." text on every
        card is drawn again with them: a card painted before them said "undefined" */

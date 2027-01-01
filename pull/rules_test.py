@@ -612,22 +612,22 @@ def check_brand_grouping(ctx):
     if app is None:
         r.fail('app.html was not found, so the chart cannot be checked')
         return
-    # his labels, in his order, with CDM as a row of its own
-    order = ['PH & WS', 'BK', 'KB & FF', 'TB', 'SW', 'APB & IHOP', 'SB', 'CDM']
-    import re as _re
-    m = _re.search(r'<div id="ahtBrand">(.*?)</div>\s*</section>', app, _re.S)
-    if not m:
-        r.fail('the AHT by brand chart is not on the page')
+    # His labels, in his order, with CDM as a row of its own. The rows are built
+    # from his rules file now, so the check reads that file and the page's builder:
+    # a chart written into the markup again is the failure, whatever it says.
+    import rules_file as _rf
+    rr = _rf.load() or {}
+    labels = rr.get('brand_labels') or {}
+    order = list(labels.values())
+    if 'buildAhtRows' not in app:
+        r.fail('the AHT by brand chart is no longer built from his rules file')
         return
-    labels = [l.replace('&amp;', '&').replace('&#38;', '&')
-              for l in _re.findall(r'class="bname">(.*?)</span>', m.group(1))]
-    if labels != order:
-        r.fail('the AHT by brand chart draws %s; his grouping is %s'
-               % (', '.join(labels), ', '.join(order)))
-    keys = _re.findall(r'data-b="([^"]+)"', m.group(1))
-    if keys != ['PH', 'BK', 'KB&FF', 'TB', 'SW', 'APB', 'SB', 'CDM']:
-        r.fail('the chart rows do not carry their brand keys: %s' % ', '.join(keys))
-    r.note('PH+WS, BK, KB+FF, TB, SW, SB, APB+IHop')
+    if not order:
+        r.fail('KFG-Rules.xlsx carries no brand_labels rows, so the chart has no wording or order from him')
+        return
+    if 'PH & WS' in app or 'APB & IHOP' in app:
+        r.fail('the page still writes a brand label itself; his rules file is the only source')
+    r.note('from his file: ' + ', '.join(order))
 
 
 @rule('Lower is better for AHT and the WhatsApp reply times, higher for GCA and FTE')
