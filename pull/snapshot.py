@@ -79,6 +79,29 @@ def main():
                     s=table, r=run, t=through, p=body)
             total += len(body)
             print('%s: %d bytes' % (table, len(body)))
+        # The cards are not all drawn from those seven tables. The outbound card,
+        # the quality tables and the AHT-by-brand card are drawn from the summary
+        # row, and the targets come from the targets row, so the snapshot carries
+        # both as well. Without them a page painted from the snapshot shows those
+        # cards at zero, which is what happened on 1 January: a failed pull took
+        # the outbound card to 0 while the last verified pull said 3,740.
+        for source in ('page-summary', 'targets'):
+            row = con.run("select note from public.kfg_pull_status where source = :s", s=source)
+            note = row[0][0] if row and row[0][0] else None
+            if not note:
+                print('%s: no published row to keep; the page will say it has none' % source)
+                continue
+            try:
+                payload = json.loads(note)
+            except ValueError:
+                print('%s: the published row is not readable; not kept' % source)
+                continue
+            con.run("""insert into public.kfg_snapshot(source, built_at, run, workbook_through, payload)
+                       values(:s, now(), :r, cast(:t as date), cast(:p as jsonb))
+                       on conflict (source) do update set built_at = now(), run = :r,
+                         workbook_through = cast(:t as date), payload = cast(:p as jsonb)""",
+                    s=source, r=run, t=through, p=json.dumps(payload))
+            print('%s: kept' % source)
         print('snapshot published for %s through %s (%d bytes)' % (run, through, total))
         return 0
     finally:

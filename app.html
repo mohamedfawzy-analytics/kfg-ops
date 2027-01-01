@@ -2022,6 +2022,22 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
        are small rows, so they are read beside the snapshot and the page is painted
        whole: a pull that failed and a pull that is still running look the same. */
     async function snapshotExtras(){
+      /* first the copies baked beside the figures: they belong to the same verified
+         run as the rows on the page. Only when the snapshot does not carry them is
+         the status row read, and only then can a pull be writing it. */
+      var baked = window.__kfgSnapBy || {};
+      if(baked['page-summary'] && baked['page-summary'].payload && baked['page-summary'].payload.qa){
+        window.__kfgSummary = baked['page-summary'].payload;
+        var bto = baked['page-summary'].workbook_through;
+        if(bto) window.__KFG_DATA_TO = String(bto).slice(0, 10);
+      }
+      if(baked['targets'] && baked['targets'].payload && typeof baked['targets'].payload === 'object'){
+        thresholds = baked['targets'].payload; window.__KFG_TARGETS = thresholds;
+        try{ BR = brandsNow(); paintTargetText(); paintRulesSource(); }catch(eT0){}
+      }
+      try{
+        if(window.__kfgSummary && window.__kfgSummary.qa && window.__KFG_TARGETS){ paintProject(); return; }
+      }catch(eBaked){}
       try{
         var sr2 = await api('/rest/v1/kfg_pull_status?select=note,workbook_through&source=eq.page-summary');
         if(sr2.ok){
@@ -2335,6 +2351,10 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
         if(!to) to = String(x.workbook_through || '').slice(0, 10);
       }
       if(!res[0] || !res[0].length || !to) return false;
+      /* the snapshot also carries the summary and the targets, so the outbound
+         card, the quality tables and the AHT card can be drawn from the same
+         verified run instead of from a table a pull may be writing */
+      window.__kfgSnapBy = by;
       PULL_AT = by[SNAP_TABLES[0]].built_at;
       window.__KFG_DATA_TO = to;
       window.__KFGRES = res.map(function(v){ return v.slice(); });
