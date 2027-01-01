@@ -1,0 +1,22 @@
+diff --git a/app.html b/app.html
+index 5400c18..782214e 100644
+--- a/app.html
++++ b/app.html
+@@ -220,7 +220,7 @@
+ #v-wbr .wbrside{position:sticky;top:10px}
+ #v-wbr .wbrhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+ #v-wbr .wbrtitle{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+-#v-wbr .wbrnav{display:flex;align-items:center;gap:6px}
++#v-wbr .wbrnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+ #v-wbr .wbrnav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+ #v-wbr .wbrnav button:hover{background:#f5efe2}
+ #v-wbr .wbrnav button[disabled]{opacity:.4;cursor:default}
+@@ -229,7 +229,7 @@
+ #wbrGroups button{display:block;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:9px 11px;font:inherit;font-size:11.5px;font-weight:700;text-align:left;cursor:pointer}
+ #wbrGroups button:hover{background:#f5efe2}
+ #wbrGroups button.on{background:linear-gradient(150deg,#ef7f36,#d0551d);border-color:transparent;color:#fff}
+-#wbrTabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:0 0 8px;-webkit-overflow-scrolling:touch}
++#wbrTabs{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:0 0 8px}
+ #wbrTabs button{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+ #wbrTabs button:hover{background:#f5efe2}
+ #wbrTabs button b{font-size:9.5px;color:var(--ink3);font-weight:700}
