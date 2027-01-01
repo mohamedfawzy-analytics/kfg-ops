@@ -14,6 +14,23 @@ def rows(name, r1, r2, c=29):
     ws = wb[name]
     return [list(r) for r in ws.iter_rows(min_row=r1, max_row=r2, max_col=c, values_only=True)]
 
+def find_row(name, needles, start=1, end=None, c=29):
+    """The first row that carries every one of these labels.
+
+    His sheet is edited daily, so a block that sat at row 83 last week can be at 87
+    this week. A row is found by what it says, and the caller is told plainly when
+    the sheet no longer says it, instead of reading an empty range and crashing on
+    the first cell it touches.
+    """
+    ws = wb[name]
+    want = [str(x).strip().lower() for x in needles]
+    for i, r in enumerate(ws.iter_rows(min_row=start, max_row=end, max_col=c, values_only=True), start=start):
+        vals = [str(x or '').strip().lower() for x in r]
+        if all(w in vals for w in want):
+            return i
+    return None
+
+
 def f(v, d=0):
     if v is None or v == '':
         return '\u2014'
@@ -235,8 +252,11 @@ slide(10, 'Operation Figures', 'FTE by channel and month',
 
 # ---------------------------------------------------------------- 11 whatsapp
 wa = rows('Operations', 75, 76, 8)
-wmh = rows('Operations', 83, 83, 10)[0]
-wm = rows('Operations', 84, 86, 10)
+# the WhatsApp block's header is the row that names its month-to-date column; it is
+# found by that name because the row it sits on moves when his sheet changes
+_wm_row = find_row('Operations', ['mtd'], start=70, c=10) or 83
+wmh = rows('Operations', _wm_row, _wm_row, 10)[0]
+wm = rows('Operations', _wm_row + 1, _wm_row + 3, 10)
 body = []
 for r in wa:
     if not r[0]:

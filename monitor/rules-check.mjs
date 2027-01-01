@@ -46,6 +46,41 @@ export const RULES = [
     },
   },
   {
+    id: 'dash-not-zero',
+    rule: 'A day with no data is a dash, never a zero: a zero is only ever a real zero.',
+    async check(page) {
+      /* pick the last day the picker offers, read every figure on the project page,
+         then ask the page's own summary whether that day has rows for each source.
+         A figure of 0 where the day has no rows is the defect. */
+      const out = await page.evaluate(async () => {
+        const open = document.getElementById('calBtn');
+        if (!open) return { skip: 'no day picker on the page' };
+        open.click();
+        await new Promise((r) => setTimeout(r, 400));
+        const days = [...document.querySelectorAll('#calPop .cald')];
+        if (!days.length) { open.click(); return { skip: 'the picker offers no day' }; }
+        days[days.length - 1].click();
+        open.click();
+        await new Promise((r) => setTimeout(r, 2500));
+        const p = window.__kfgSummary || {};
+        const day = (window.KFG_DAYS && window.KFG_DAYS.size) ? [...window.KFG_DAYS][0] : null;
+        if (!day) return { skip: 'no day stayed selected' };
+        const has = (src) => (p.qa || []).some((r) => r.s === src && String(r.d).slice(0, 10) === day)
+          || (p.ob || []).some((r) => String(r.d).slice(0, 10) === day)
+          || (p.agent || []).some((r) => String(r.metric_date || r.d).slice(0, 10) === day);
+        const cells = [...document.querySelectorAll('#pkpis .kval, #qOverall .qv2, .opBval, #fte .qv')]
+          .map((e) => e.textContent.trim());
+        const zeros = cells.filter((t) => t === '0' || t === '0.00' || t === '0.0' || t === '0%').length;
+        return { day, zeros, rows: has('team'), sample: cells.slice(0, 8) };
+      });
+      if (out.skip) return null;
+      if (out.zeros > 0 && !out.rows) {
+        return 'on ' + out.day + ', a day the sources have no rows for, ' + out.zeros + ' figure(s) print 0 instead of a dash';
+      }
+      return null;
+    },
+  },
+  {
     id: 'no-person-twice',
     rule: 'One person, one row: nobody appears twice on a team-leader table.',
     async check(page) {
