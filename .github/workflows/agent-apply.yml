@@ -1,0 +1,31 @@
+name: agent-apply
+
+# Temporary, manual only. Applies the reviewed patch that already sits in this
+# branch and pushes it. The patch file is removed in the same commit; this file
+# is removed by hand straight afterwards, because a push made with the workflow
+# token is not allowed to touch a workflow file.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply the patch, drop it, push
+        run: |
+          set -euo pipefail
+          git config user.name agent
+          git config user.email agent@local
+          git apply --check kfg-rail.patch
+          git apply kfg-rail.patch
+          git rm -q kfg-rail.patch
+          git add -A
+          git commit -q -m "The slide rail wraps on a phone instead of running off the edge" -m "The phone page gate still failed on one element: the slide-number rail laid its twenty-five buttons out in one row, 750px wide, and hid the overflow, so the last buttons were unreachable and the row measured past the screen. The rail now wraps onto as many lines as it needs at 390 wide. The desktop rail is untouched."
+          git push origin HEAD:main
