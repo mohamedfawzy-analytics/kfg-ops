@@ -11,6 +11,7 @@ import openpyxl
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
+from pptx.oxml.ns import qn
 from pptx.util import Emu
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -199,6 +200,41 @@ def chart_replace(deck, n, i, cats, series):
     for name, vals in series:
         cd.add_series(name, [None if v is None else float(v) for v in vals])
     sh.chart.replace_data(cd)
+
+
+def fit_rows(tbl, need, header=1, tail=0):
+    """Make the table draw exactly `need` body rows, keeping the template's own row
+    for the shape of a new one and the table's own height for all of them.
+
+    His month grows and shrinks: the workbook carries a dated row per day, and the
+    deck has to follow it instead of refusing to be built. A row is cloned from the
+    last body row (so its fonts, fills and borders are the template's), and every
+    body row is then given an equal share of the height the template gave the block,
+    so the block stays the same size on the slide however many days it holds."""
+    tbl_el = tbl._tbl
+    rows = tbl_el.findall(qn('a:tr'))
+    have = len(rows) - header - tail
+    if need <= 0 or have <= 0 or have == need:
+        return tbl
+    total = sum(int(r.get('h') or 0) for r in rows[header:header + have])
+    if have < need:
+        model = rows[header + have - 1]
+        anchor = rows[header + have] if len(rows) > header + have else None
+        for _ in range(need - have):
+            new = deepcopy(model)
+            if anchor is not None:
+                anchor.addprevious(new)
+            else:
+                tbl_el.append(new)
+    else:
+        for r in rows[header + need:header + have]:
+            r.getparent().remove(r)
+    rows = tbl_el.findall(qn('a:tr'))
+    each = int(total / need) if total else None
+    if each:
+        for r in rows[header:header + need]:
+            r.set('h', str(each))
+    return tbl
 
 
 def table_shape(deck, n, i):
@@ -390,9 +426,12 @@ def s16_interval(deck, wb):
     all_days = next((r for r in rows if r and txt(r[0]).startswith('All days')), None)
     missed = next((r for r in rows if r and txt(r[0]).startswith('Days missed')), None)
     tbl = table_shape(deck, 16, 4)
-    if len(tbl.rows) - 3 != len(days):
-        raise SystemExit('ROW REFUSED: the workbook has %d dated day rows and the deck draws %d'
-                         % (len(days), len(tbl.rows) - 3))
+    # His month grows and shrinks, so the block grows and shrinks with it: the day
+    # rows are cloned from the template's own row and share its height. A workbook
+    # with no dated rows at all is a real failure and says so.
+    if not days:
+        raise SystemExit('ROW REFUSED: the AHT tab carries no dated day row in this window')
+    fit_rows(tbl, len(days), header=1, tail=2)
     for k, r in enumerate(days, start=1):
         y, m, d = txt(r[0])[:10].split('-')
         cell_text(deck, 16, 4, k, 0, '%d/%d' % (int(m), int(d)))
