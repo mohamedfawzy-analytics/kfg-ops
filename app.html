@@ -4387,7 +4387,9 @@ function buildAhtRows(){
   for(var i2 = 0; i2 < onCard.length; i2++){
     if(list.indexOf(onCard[i2]) < 0) list.push(onCard[i2]);
   }
-  var want = list.join('|');
+  /* the row set and the wording together: a label he changes is drawn again, not
+     skipped because the set of brands happens to be the same */
+  var want = list.map(function(k2){ return k2 + '=' + (labels[k2] || k2); }).join('|');
   if(box.getAttribute('data-rows') === want) return;
   var html = '';
   for(var j = 0; j < list.length; j++){
