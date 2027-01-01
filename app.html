@@ -2348,6 +2348,16 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
       if(!rows || !rows.length) return false;
       var by = {}, i, x;
       for(i = 0; i < rows.length; i++) by[rows[i].source] = rows[i];
+      /* the targets and the summary come out of the same copy, so they are put in
+         hand before anything is painted: the key highlights compare against them,
+         and a card painted before them said "Target undefined" */
+      if(by['targets'] && by['targets'].payload && typeof by['targets'].payload === 'object'){
+        thresholds = by['targets'].payload;
+        window.__KFG_TARGETS = thresholds;
+      }
+      if(by['page-summary'] && by['page-summary'].payload && by['page-summary'].payload.qa){
+        window.__kfgSummary = by['page-summary'].payload;
+      }
       var res = [], to = null;
       for(i = 0; i < SNAP_TABLES.length; i++){
         x = by[SNAP_TABLES[i]];
