@@ -4313,13 +4313,21 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
 <script>
 /* Daily detail is drawn only from the verified rows. */
 (function(){
-var BR_DEFAULT = ["BK","KB&FF","PH","SW","TB","APB"];
-/* the brands the page charts: his Targets tab when it names them, the
-   approved order otherwise. Nothing about a brand is typed into a card. */
+/* The brands the page charts. His Targets tab when it names them; otherwise the
+   brands his own rows carry, in the order they first appear. His rule, 1 January:
+   nothing that is data is typed into the page, so there is no brand list here. */
 function brandsNow(){
   var t = window.__KFG_TARGETS || {};
   var r = (t._rules || {}).brands;
-  return (r && r.length) ? r.slice() : BR_DEFAULT.slice();
+  if(r && r.length) return r.slice();
+  var p = window.__kfgSummary || {};
+  var rows = [].concat(p.brand || [], p.ab || [], p.ob || []);
+  var seen = {}, out = [];
+  for(var i = 0; i < rows.length; i++){
+    var b = rows[i] && rows[i].b;
+    if(b && !seen[b]){ seen[b] = 1; out.push(b); }
+  }
+  return out;
 }
 var BR = brandsNow();
 window.__kfgBrands = brandsNow;
@@ -4920,20 +4928,34 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
   function queues(){
     var r = (window.__KFG_TARGETS || {})._rules || {};
     var q = r.queues;
-    return (q && q.length) ? q.slice() : ['IB AR', 'IB EN', 'CDM', 'OB Sales', 'Survey', 'WhatsApp'];
+    if(q && q.length) return q.slice();
+    /* his Targets tab names no queue list, so the page shows the queues his own
+       Quality rows carry, in the order they first appear */
+    var rows = (window.__kfgSummary || {}).qa || [], seen = {}, out = [];
+    for(var i = 0; i < rows.length; i++){
+      var n = rows[i] && rows[i].q;
+      if(n && !seen[n]){ seen[n] = 1; out.push(n); }
+    }
+    return out;
   }
   var M = ['BC', 'CC', 'EC', 'NC'];
   /* the brands this page charts: his Targets tab when it names them, the approved
      order otherwise. One list on the page, taken from the card that already owns it. */
   function brands(){ return window.__kfgBrands ? window.__kfgBrands() : []; }
 
-  function target(name, fallback){
+  /* His target for that figure, or nothing at all. There is no number of the
+     page's own: a figure with no target from him is drawn as a dash and says so. */
+  function tg(name){
     var t = window.__KFG_TARGETS || {};
     var k;
-    for(k in t){ if(k && String(k).trim().toLowerCase() === String(name).trim().toLowerCase()) return Number(t[k]); }
-    return fallback;
+    for(k in t){
+      if(k && String(k).trim().toLowerCase() === String(name).trim().toLowerCase()){
+        var v = Number(t[k]);
+        return (isFinite(v) && v > 0) ? v : null;
+      }
+    }
+    return null;
   }
-  function tg(name, fb){ var v = target(name, fb); return v > 0 ? v : fb; }
   function sel(){
     var s = window.KFG_DAYS;
     return (s && s.size) ? s : null;
@@ -4959,7 +4981,10 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     return a;
   }
   function fmt(v){ return v === null ? '\u2014' : Number(v).toFixed(2); }
-  function tone(v, t){ return v === null ? 'var(--ink3)' : (v + 0.005 >= t ? 'var(--ok)' : 'var(--bad)'); }
+  function tone(v, t){
+    if(v === null || t === null || t === undefined) return 'var(--ink3)';
+    return (v + 0.005 >= t) ? 'var(--ok)' : 'var(--bad)';
+  }
 
   function paintProject(){
     var p = window.__kfgSummary || {};
@@ -4975,7 +5000,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         var m = labels[i][0], side = labels[i][1];
         var a = side === 'KFG' ? k : t;
         var v = pct(a, m.toLowerCase());
-        var tgv = tg((side === 'KFG' ? 'QA KFG ' : 'QA Raya ') + (m === 'NC' ? 'NC' : m === 'EC' ? 'EUC' : m), 95);
+        var tgv = tg((side === 'KFG' ? 'QA KFG ' : 'QA Raya ') + (m === 'NC' ? 'NC' : m === 'EC' ? 'EUC' : m));
         html += '<div class="qc"><div class="ql">Overall ' + m + ' ' + side + ' %</div>'
               + '<div class="qv2" style="color:' + tone(v, tgv) + '">' + fmt(v) + '</div></div>';
       }
@@ -5003,16 +5028,16 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         if(!keep(r, days)) continue;
         o += r.o; amt += r.a;
       }
-      var to = tg('Order OB', 3550), ta = tg('Amount OB', 24050);
+      var to = tg('Order OB'), ta = tg('Amount OB');
       var po = to ? 100 * o / to : null, pa = ta ? 100 * amt / ta : null;
       var scope = days ? (days.size === 1 ? 'that day' : days.size + ' days') : 'month to date';
       obBody.innerHTML =
         '<div class="oc"><div class="ol">Orders</div><div class="ov" style="color:' + (po === null ? 'var(--ink3)' : po >= 100 ? 'var(--ok)' : 'var(--bad)') + '">'
         + (o ? o.toLocaleString('en-US') : '\u2014') + '</div><div class="ot">'
-        + (po === null ? 'no target' : po.toFixed(0) + '% of ' + to.toLocaleString('en-US') + ' \u00b7 ' + scope) + '</div></div>'
+        + (po === null ? 'no target from you' : po.toFixed(0) + '% of ' + to.toLocaleString('en-US') + ' \u00b7 ' + scope) + '</div></div>'
         + '<div class="oc"><div class="ol">Amount</div><div class="ov" style="color:' + (pa === null ? 'var(--ink3)' : pa >= 100 ? 'var(--ok)' : 'var(--bad)') + '">'
         + (amt ? amt.toLocaleString('en-US', {minimumFractionDigits:3, maximumFractionDigits:3}) + ' KWD' : '\u2014') + '</div><div class="ot">'
-        + (pa === null ? 'no target' : pa.toFixed(0) + '% of ' + ta.toLocaleString('en-US') + ' KWD \u00b7 ' + scope) + '</div></div>';
+        + (pa === null ? 'no target from you' : pa.toFixed(0) + '% of ' + ta.toLocaleString('en-US') + ' KWD \u00b7 ' + scope) + '</div></div>';
       window.__obCard = {orders: o, amount: amt, scope: scope};
       var oh = document.getElementById('obHint');
       if(oh) oh.textContent = 'COMP_TYPEID 190 / KB 207 \u00b7 order date';
@@ -5032,7 +5057,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
       var html = '';
       for(var i = 0; i < M.length; i++){
         var v = pct(tot, M[i].toLowerCase());
-        var tgv = tg(cfg[3] + (M[i] === 'NC' ? 'NC' : M[i] === 'EC' ? 'EUC' : M[i]), 95);
+        var tgv = tg(cfg[3] + (M[i] === 'NC' ? 'NC' : M[i] === 'EC' ? 'EUC' : M[i]));
         html += '<div class="qc"><div class="ql">' + M[i] + '</div><div class="qv2" style="color:' + tone(v, tgv) + '">' + fmt(v) + '</div></div>';
       }
       cards.innerHTML = html;
@@ -5048,7 +5073,7 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
         rows += '<tr><td>' + Q[q] + '</td>';
         for(var m = 0; m < M.length; m++){
           var v2 = pct(a, M[m].toLowerCase());
-          var t2 = tg(cfg[3] + (M[m] === 'NC' ? 'NC' : M[m] === 'EC' ? 'EUC' : M[m]), 95);
+          var t2 = tg(cfg[3] + (M[m] === 'NC' ? 'NC' : M[m] === 'EC' ? 'EUC' : M[m]));
           rows += '<td style="color:' + tone(v2, t2) + '">' + fmt(v2) + '</td>';
         }
         rows += '</tr>';

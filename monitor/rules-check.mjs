@@ -81,6 +81,25 @@ export const RULES = [
     },
   },
   {
+    id: 'nothing-typed',
+    rule: 'No figure, target, brand or queue is typed into the page: every one comes from his rows or his Targets tab.',
+    async check() {
+      /* his rule, said three times on 1 January: nothing that is data lives in the
+         code. These are the literals that used to stand in for his values. */
+      const fs = await import('node:fs');
+      const src = fs.readFileSync(new URL('../app.html', import.meta.url), 'utf8');
+      const banned = [
+        ['BR_DEFAULT', 'a typed brand list'],
+        ['3550', 'a typed Order OB target'],
+        ['24050', 'a typed Amount OB target'],
+        [', 95)', 'a typed quality target'],
+        ["['IB AR', 'IB EN'", 'a typed queue list'],
+      ];
+      const hits = banned.filter(([t]) => src.includes(t)).map(([, why]) => why);
+      return hits.length ? 'the page still types ' + hits.join(', ') : null;
+    },
+  },
+  {
     id: 'roster-one-row-per-person',
     rule: 'The same agent name is the same person: one row, and a roster change never moves a total.',
     async check(page) {
