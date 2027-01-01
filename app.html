@@ -5575,7 +5575,14 @@ html:not([data-live="on"]) #keyHigh .erow .efig{visibility:hidden !important}
     var a = document.getElementById('saSearch'); if(a) a.oninput = function(){ if(PAGES.sa.level !== 'agents'){ PAGES.sa.level = 'agents'; } render('sa'); };
   });
 
-  document.addEventListener('kfg-data', function(){ paintProject(); if(document.getElementById('v-qa') && !document.getElementById('v-qa').classList.contains('hidden')) loadAgents(); });
+  document.addEventListener('kfg-data', function(){
+    paintProject();
+    /* the targets arrive with the same signal, so the "Target ..." text on every
+       card is drawn again with them: a card painted before them said "undefined" */
+    try{ paintTargetText(); }catch(eT){}
+    try{ paintRulesSource(); }catch(eR){}
+    if(document.getElementById('v-qa') && !document.getElementById('v-qa').classList.contains('hidden')) loadAgents();
+  });
   document.addEventListener('DOMContentLoaded', function(){
     /* the outbound card belongs to the Project page and to the bottom of it: it is
        moved to be the last child of that view, so no other page can carry it */
