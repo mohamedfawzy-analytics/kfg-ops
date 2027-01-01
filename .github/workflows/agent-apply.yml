@@ -1,7 +1,9 @@
 name: agent-apply
 
 # Temporary, manual only. Applies the reviewed patch that already sits in this
-# branch, then removes the patch and this file in the same commit and pushes it.
+# branch and pushes it. Both patch files are removed in the same commit; this
+# file is removed by hand straight afterwards, because a push made with the
+# workflow token is not allowed to touch a workflow file.
 on:
   workflow_dispatch:
 
@@ -16,14 +18,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Apply the patch, drop it and this file, push
+      - name: Apply the patch, drop it, push
         run: |
           set -euo pipefail
           git config user.name agent
           git config user.email agent@local
-          git apply --check kfg-rules-tab.patch
-          git apply kfg-rules-tab.patch
-          git rm -q kfg-rules-tab.patch .github/workflows/agent-apply.yml
+          patch='kfg-rules-tab (2).patch'
+          git apply --check "$patch"
+          git apply "$patch"
+          git rm -q 'kfg-rules-tab.patch' "$patch"
           git add -A
           git commit -q \
             -m "His rules are read from a Rules tab in his own workbook, with KFG-Rules.xlsx as the fallback" \
