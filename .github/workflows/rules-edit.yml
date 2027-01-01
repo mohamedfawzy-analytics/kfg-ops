@@ -1,0 +1,35 @@
+name: kfg-rules-edit
+
+# Edit KFG-Rules.xlsx in place, keeping its id and the link he already has.
+# On demand only, and only for a named row: no rebuild, no new file.
+on:
+  workflow_dispatch:
+    inputs:
+      rule:
+        description: 'Rule column value of the rows to drop'
+        required: true
+        default: 'brand_labels'
+      item:
+        description: 'Item column value of the row to drop'
+        required: true
+        default: 'SB'
+
+permissions:
+  contents: read
+
+jobs:
+  edit:
+    name: Edit his rules file in place
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install --quiet openpyxl
+      - name: Edit the rules file
+        env:
+          KFG_TRIGGER_KEY: ${{ secrets.KFG_TRIGGER_KEY }}
+        run: python pull/rules_edit.py "${{ inputs.rule }}" "${{ inputs.item }}"
