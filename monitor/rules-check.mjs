@@ -81,6 +81,33 @@ export const RULES = [
     },
   },
   {
+    id: 'roster-one-row-per-person',
+    rule: 'The same agent name is the same person: one row, and a roster change never moves a total.',
+    async check(page) {
+      /* the roster itself, as the page reads it: two rows with the same name are one
+         person twice, whatever their logins say */
+      const dup = await page.evaluate(async () => {
+        const cfg = window.KFG_CONFIG || {};
+        let s = null;
+        try { s = JSON.parse(localStorage.getItem('kfg_session') || 'null'); } catch (e) { return null; }
+        if (!s || !s.access_token) return null;
+        const r = await fetch(cfg.supabaseUrl + '/rest/v1/agents?select=name,login_id,legacy_login_id&limit=2000',
+          { headers: { apikey: cfg.publishableKey, Authorization: 'Bearer ' + s.access_token } });
+        if (!r.ok) return null;
+        const rows = await r.json();
+        const seen = {}, twice = [];
+        for (const a of rows) {
+          const k = String(a.name || '').trim().toLowerCase();
+          if (!k) continue;
+          if (seen[k]) twice.push(k); else seen[k] = 1;
+        }
+        return twice;
+      });
+      if (dup === null) return null;
+      return dup.length ? 'these names hold two roster rows: ' + dup.slice(0, 6).join(', ') : null;
+    },
+  },
+  {
     id: 'no-person-twice',
     rule: 'One person, one row: nobody appears twice on a team-leader table.',
     async check(page) {

@@ -181,7 +181,7 @@ print('agents', len(people), 'account managers', len(managers))
 # ---- the logins the sheet has that the table does not: create them ------------
 # They are created first, so that a new hire who is also a team leader can be found
 # by name in the update pass below, exactly like everyone else.
-ins, unnamed, no_mgr = [], [], []
+ins, unnamed, no_mgr, legacy = [], [], [], []
 seen = set()
 for row in sheet:
     if row['login'] in seen:
@@ -191,6 +191,19 @@ for row in sheet:
         continue
     if not row['name']:
         unnamed.append(row['login'])
+        continue
+    # His rule, 1 January: the same agent name is the same person. His sheet carries
+    # some people twice, an old login and a new one, and creating the second row is
+    # what put the same person on the page twice. A login whose person is already
+    # here by name is not created; the login is carried as that person's legacy id.
+    twin = byname.get(plain(row['name']).lower())
+    if twin:
+        try:
+            con.run("update agents set legacy_login_id = coalesce(legacy_login_id, :l) where id = cast(:i as uuid)",
+                    l=row['login'], i=twin)
+        except Exception as e:
+            print('roster: the legacy login for %s could not be kept: %s' % (row['name'], str(e)[:120]))
+        legacy.append('%s -> %s' % (row['login'], row['name']))
         continue
     tl_id = byname.get(plain(row['tl']).lower()) if row['tl'] else None
     am_id = managers.get(row['am'].lower()) if row['am'] else None
@@ -274,6 +287,9 @@ for uid, name, tl_id, am_id, q in upd:
     update_person(uid, name, tl_id, am_id, q)
 print('roster: updated', len(upd), 'unchanged', same, 'created', len(ins),
       'sheet logins still with no agent row', len(missing))
+if legacy:
+    print('  logins carried as a legacy id, not created as a second person:',
+          ', '.join(legacy[:20]))
 if missing:
     print('  no agent row for:', ', '.join(missing[:20]))
 if unnamed:
