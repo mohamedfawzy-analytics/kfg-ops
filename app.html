@@ -4373,12 +4373,19 @@ function buildAhtRows(){
   if(!box) return;
   var r = (window.__KFG_TARGETS || {})._rules || {};
   var labels = r.brand_labels || {};
+  /* A row is drawn for a brand his rules carry, and for the key that carries the
+     address-update skillset. A label on its own draws nothing: WS, SB and IHOP
+     count in the totals only, which is his rule, so naming one in the file must
+     not put a row on his page. */
+  var onCard = (r.brands || []).slice();
+  if(r.aht_cdm && onCard.indexOf(r.aht_cdm) < 0) onCard.push(r.aht_cdm);
   var list = [], k;
-  for(k in labels){ if(Object.prototype.hasOwnProperty.call(labels, k)) list.push(k); }
-  var extra = (window.__kfgSummary || {}).ab || [];
-  for(var i = 0; i < extra.length; i++){
-    var b = extra[i] && extra[i].b;
-    if(b && list.indexOf(b) < 0) list.push(b);
+  for(k in labels){
+    if(!Object.prototype.hasOwnProperty.call(labels, k)) continue;
+    if(onCard.indexOf(k) >= 0) list.push(k);
+  }
+  for(var i2 = 0; i2 < onCard.length; i2++){
+    if(list.indexOf(onCard[i2]) < 0) list.push(onCard[i2]);
   }
   var want = list.join('|');
   if(box.getAttribute('data-rows') === want) return;
