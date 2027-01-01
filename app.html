@@ -2071,6 +2071,9 @@ html:not([data-live="on"]) #v-qa{visibility:hidden !important}
           }
         }
       }catch(eTg){}
+      /* the snapshot was painted before these arrived, so it is painted again now
+         that the targets are in hand: the key highlights compare against them */
+      try{ if(window.__kfgSnap) await paintSnapshot(); }catch(eRe){}
       try{ document.dispatchEvent(new Event('kfg-data')); }catch(eProj){}
     }
     for(;;){
